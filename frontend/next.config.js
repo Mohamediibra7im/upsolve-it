@@ -30,12 +30,33 @@ const nextConfig = {
     ];
   },
   async redirects() {
+    // Pages removed in the 2026-11-23 redesign that search results and old
+    // links still point to. First match wins: specific /help pages come
+    // before the /help catch-all.
+    const removed = {
+      "/help/faq": "/faq",
+      "/help/support": "/contact",
+      "/help/:path*": "/how-it-works",
+      "/docs": "/how-it-works",
+      "/suggestions": "/contact",
+      "/report": "/contact",
+      "/roadmap/:path*": "/ladder",
+      "/levels": "/ladder",
+      "/leaderboard": "/",
+      "/community": "/",
+      "/whats-new": "/",
+    };
     return [
       {
         source: "/admin",
         destination: "/admin/dashboard",
         permanent: true,
       },
+      ...Object.entries(removed).map(([source, destination]) => ({
+        source,
+        destination,
+        permanent: true,
+      })),
     ];
   },
   images: {

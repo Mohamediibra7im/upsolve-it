@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const SITE_URL = "https://upsolve-it.hnuicpc.tech";
 export const SITE_NAME = "Upsolve It";
 export const SITE_TITLE =
-  "Upsolve It — Competitive Programming Practice, With a Plan";
+  "Upsolve It: Competitive Programming Practice, With a Plan";
 export const SOCIAL_TITLE = "Make your next solve count. | Upsolve It";
 export const SITE_DESCRIPTION =
   "Train on timed problem sets built around your rating, keep every problem you miss in one upsolve queue, and watch your streaks and performance grow. Works with Codeforces today. Free and open source.";
@@ -78,9 +78,11 @@ export const PUBLIC_PAGES = {
       "Create your free Upsolve It account, connect your Codeforces or AtCoder handle and start practising with a plan.",
   },
   "/login": {
-    title: "Log in",
+    // Says what the product is: most searches that show this page are for a
+    // different product called Upsolve (Search Console, Nov 2026).
+    title: "Log in: Competitive Programming Practice",
     description:
-      "Log in to Upsolve It to continue your practice and review your progress.",
+      "Log in to Upsolve It, the free training tracker for competitive programmers: timed problem sets, an upsolve queue and streaks for Codeforces and AtCoder.",
   },
   "/terms": {
     title: "Terms of Service",
