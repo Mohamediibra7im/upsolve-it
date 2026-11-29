@@ -7,6 +7,7 @@ import {
   Check,
   Clock,
   Code2,
+  Copy,
   ArrowUpRight,
   ExternalLink,
   Eye,
@@ -89,6 +90,51 @@ function Prose({ html }: { html: string }) {
   const typeset = useMemo(() => renderStatementMath(html), [html]);
   return (
     <div className="sw-prose" dangerouslySetInnerHTML={{ __html: typeset }} />
+  );
+}
+
+/** A sample's input or output, with its label and a copy button on top. */
+function SampleField({ label, text }: { label: string; text: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setState("idle"), 1500);
+  };
+  return (
+    <div className="sw-field sw-field--sample">
+      <div className="sw-field__bar">
+        <span className="u-stat__label">{label}</span>
+        <button
+          type="button"
+          className="u-btn u-btn--ghost u-btn--sm"
+          aria-label={`Copy ${label.toLowerCase()}`}
+          data-state={state}
+          onClick={copy}
+        >
+          {state === "copied" ? (
+            <Check aria-hidden="true" />
+          ) : (
+            <Copy aria-hidden="true" />
+          )}
+          <span aria-live="polite">
+            {state === "copied"
+              ? "Copied"
+              : state === "failed"
+                ? "Not copied"
+                : "Copy"}
+          </span>
+        </button>
+      </div>
+      <pre>{text}</pre>
+    </div>
   );
 }
 
@@ -767,14 +813,16 @@ export default function Workspace({
                   </div>
                 ) : (
                   <div className="sw-case">
-                    <span className="u-stat__label">Input</span>
-                    <div className="sw-field">
-                      <pre>{cases[shownInput].input}</pre>
-                    </div>
-                    <span className="u-stat__label">Expected output</span>
-                    <div className="sw-field">
-                      <pre>{cases[shownInput].expected}</pre>
-                    </div>
+                    <SampleField
+                      key={`in-${shownInput}`}
+                      label="Input"
+                      text={cases[shownInput].input}
+                    />
+                    <SampleField
+                      key={`out-${shownInput}`}
+                      label="Expected output"
+                      text={cases[shownInput].expected ?? ""}
+                    />
                     {/* the judge's explanation of the sample travels with its case */}
                     {cases[shownInput].note && (
                       <>

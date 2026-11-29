@@ -104,4 +104,18 @@ describe("Workspace", () => {
     expect(body.problem).toBe("watermelon");
     expect(await screen.findByText("All cases passed")).toBeTruthy();
   });
+
+  it("copies a sample's input and expected output", async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    show();
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy input" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("8\n"));
+    expect(await screen.findByText("Copied")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Copy expected output" }),
+    );
+    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith("YES\n"));
+  });
 });

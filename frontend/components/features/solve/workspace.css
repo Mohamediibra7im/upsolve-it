@@ -428,6 +428,27 @@ span.sw-tab {
   border-radius: var(--radius-md);
   background: var(--surface-sunk);
 }
+/* a sample: label and copy button in a bar on top, like a code block */
+.sw-field--sample {
+  padding: 0;
+}
+.sw-field--sample pre {
+  padding: 9px 12px;
+}
+.sw-field__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 2px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.sw-field__bar [data-state="copied"] {
+  color: var(--solved);
+}
+.sw-field__bar [data-state="failed"] {
+  color: var(--failed);
+}
 textarea.sw-field {
   width: 100%;
   min-height: 84px;
