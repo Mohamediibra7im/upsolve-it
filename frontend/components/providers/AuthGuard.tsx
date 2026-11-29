@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useUser } from "@/hooks/auth";
+import { usePresence } from "@/hooks/social";
 import { signupStep } from "@/utils/signupStep";
 import Loader from "@/components/shared/Loader";
 
@@ -53,6 +54,7 @@ function routeIsPublic(pathname: string | null): boolean {
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { user, isLoading } = useUser();
+  usePresence(user?._id);
   const router = useRouter();
   const pathname = usePathname();
 

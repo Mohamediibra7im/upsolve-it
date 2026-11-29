@@ -9,6 +9,48 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { HttpExceptionFilter } from '../filters/http-exception.filter';
 
+/**
+ * The origins a browser may call this API from. CORS uses it, and so does the
+ * presence socket: a websocket handshake is not covered by CORS.
+ */
+export function allowedOrigins(config: ConfigService): Set<string> {
+  const development = config.get<string>('NODE_ENV') !== 'production';
+  const origins = new Set([
+    'https://upsolve-iit.vercel.app',
+    'https://upsolve-it.hnuicpc.tech',
+    'https://upsolve-it-backend.fly.dev',
+    'https://mohamediibrahim.dev',
+    'https://www.mohamediibrahim.dev',
+    ...(development
+      ? [
+          'http://localhost:3000',
+          'http://localhost:3001',
+          'http://127.0.0.1:3000',
+        ]
+      : []),
+  ]);
+  const configured = [
+    config.get<string>('FRONTEND_ORIGIN'),
+    config.get<string>('APP_URL'),
+    ...(config.get<string>('CORS_ORIGINS') ?? '').split(','),
+  ];
+  for (const value of configured) {
+    if (!value?.trim()) continue;
+    const url = new URL(value.trim());
+    if (
+      url.username ||
+      url.password ||
+      !['https:', ...(development ? ['http:'] : [])].includes(url.protocol) ||
+      url.pathname !== '/' ||
+      url.search ||
+      url.hash
+    )
+      throw new Error('CORS origins must be exact HTTP(S) origins');
+    origins.add(url.origin);
+  }
+  return origins;
+}
+
 export function configureHttpApplication(
   app: INestApplication,
   config: ConfigService,
@@ -45,40 +87,7 @@ export function configureHttpApplication(
     }),
   );
   app.useGlobalFilters(new HttpExceptionFilter());
-  const development = config.get<string>('NODE_ENV') !== 'production';
-  const origins = new Set([
-    'https://upsolve-iit.vercel.app',
-    'https://upsolve-it.hnuicpc.tech',
-    'https://upsolve-it-backend.fly.dev',
-    'https://mohamediibrahim.dev',
-    'https://www.mohamediibrahim.dev',
-    ...(development
-      ? [
-          'http://localhost:3000',
-          'http://localhost:3001',
-          'http://127.0.0.1:3000',
-        ]
-      : []),
-  ]);
-  const configured = [
-    config.get<string>('FRONTEND_ORIGIN'),
-    config.get<string>('APP_URL'),
-    ...(config.get<string>('CORS_ORIGINS') ?? '').split(','),
-  ];
-  for (const value of configured) {
-    if (!value?.trim()) continue;
-    const url = new URL(value.trim());
-    if (
-      url.username ||
-      url.password ||
-      !['https:', ...(development ? ['http:'] : [])].includes(url.protocol) ||
-      url.pathname !== '/' ||
-      url.search ||
-      url.hash
-    )
-      throw new Error('CORS origins must be exact HTTP(S) origins');
-    origins.add(url.origin);
-  }
+  const origins = allowedOrigins(config);
   app.enableCors({
     credentials: true,
     origin: (

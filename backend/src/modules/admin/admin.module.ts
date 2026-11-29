@@ -7,6 +7,7 @@ import {
   UpsolvedProblem,
   UpsolvedProblemSchema,
 } from '../upsolve/schemas/upsolved-problem.schema';
+import { PresenceModule } from '../presence/presence.module';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
 import { AuditLogsModule } from '../audit-logs/audit-logs.module';
@@ -15,6 +16,7 @@ import { TransactionsModule } from '../../common/database/transactions.module';
 @Module({
   imports: [
     AuthModule,
+    PresenceModule,
     AuditLogsModule,
     TransactionsModule,
     MongooseModule.forFeature([

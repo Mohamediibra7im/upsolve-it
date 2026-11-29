@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import type { User } from "@/types/User";
 import { nameOf } from "./DeleteUserDialog";
 import { ago } from "./csv";
+import Presence from "@/components/shared/Presence";
 
 export type UsersLayoutProps = {
   /** This page of the matching users. */
@@ -225,6 +226,7 @@ export function ConsoleLayout(p: UsersLayoutProps) {
               </th>
               <th>User</th>
               <th>Status</th>
+              <th>Last seen</th>
               <th>Last login</th>
               <th>Last session</th>
               <th>Joined</th>
@@ -258,6 +260,13 @@ export function ConsoleLayout(p: UsersLayoutProps) {
                 </td>
                 <td>
                   <Badges user={user} meId={p.meId} />
+                </td>
+                <td>
+                  {user.online || user.lastSeenAt ? (
+                    <Presence {...user} />
+                  ) : (
+                    <span className="text-ink-muted">Never</span>
+                  )}
                 </td>
                 <td className="whitespace-nowrap text-ink-muted">
                   {ago(user.lastLoginAt)}

@@ -11,6 +11,7 @@ import {
   type AnyBulkWriteOperation,
   type Connection,
 } from 'mongoose';
+import { PresenceService } from '../presence/presence.service';
 import { AuthService } from '../auth/auth.service';
 import { User, type UserDocument } from '../auth/schemas/user.schema';
 import {
@@ -62,7 +63,7 @@ const nameOf = (u: UserDocument) =>
   u.username || u.codeforcesHandle || String(u._id);
 
 const LIST_FIELDS =
-  'username email codeforcesHandle links.atcoder role rating rank avatar glyphAvatar createdAt isVerified locked';
+  'username email codeforcesHandle links.atcoder role rating rank avatar glyphAvatar createdAt isVerified locked lastSeenAt';
 
 /** How far back the overview's charts reach. */
 export const STAT_RANGES = [7, 30, 90] as const;
@@ -82,6 +83,7 @@ export class AdminService {
     private readonly auditLogs: AuditLogsService,
     private readonly transactions: TransactionsService,
     @InjectConnection() private readonly connection: Connection,
+    private readonly presence: PresenceService,
   ) {}
 
   /** Public — returns only the total number of registered users. */
@@ -559,6 +561,7 @@ export class AdminService {
       ...u,
       lastLoginAt: lastLogin.get(String(u._id)) ?? null,
       lastSessionAt: lastSession.get(String(u._id)) ?? null,
+      online: this.presence.isOnline(String(u._id)),
     }));
     return returnAll
       ? { users, total: users.length, page: 1, limit: 0 }
@@ -585,6 +588,8 @@ export class AdminService {
     if (!updatedUser) throw new NotFoundException('User not found');
     this.statsCache.clear();
 
+    // a socket remembers the role it opened with; reopening re-reads it
+    this.presence.kick(userId);
     if (previousRole !== role)
       await this.auditLogs.logAction(
         'UPDATE_ROLE',
@@ -919,6 +924,7 @@ export class AdminService {
       );
 
     await this.auth.setAccountLocked(targetUserId, locked);
+    this.presence.kick(targetUserId);
     await this.auditLogs.logAction(
       locked ? 'LOCK_USER' : 'UNLOCK_USER',
       'User',
@@ -941,6 +947,7 @@ export class AdminService {
     const target = await this.userModel.findById(targetUserId);
     if (!target) throw new NotFoundException('User not found');
     await this.auth.signOutEverywhere(targetUserId);
+    this.presence.kick(targetUserId);
     await this.auditLogs.logAction(
       'SIGN_OUT_USER',
       'User',
@@ -990,6 +997,7 @@ export class AdminService {
     });
     this.statsCache.clear();
 
+    this.presence.kick(targetUserId);
     await this.auditLogs.logAction(
       'DELETE_USER',
       'User',

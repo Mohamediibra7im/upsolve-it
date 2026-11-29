@@ -26,6 +26,7 @@ import {
   normalizeCodeforcesHandleInput,
 } from "@/services/codeforces/handle";
 import { Badge } from "@/components/ui/badge";
+import Presence from "@/components/shared/Presence";
 import type { FriendSummary, UpsolveStanding } from "@/types/Friend";
 
 const NO_STANDING: UpsolveStanding = { waiting: 0, oldestAt: null, streak: 0 };
@@ -439,11 +440,14 @@ export default function FriendsPage() {
                             {who.codeforcesHandle}
                             {isMe && <Badge variant="accent">You</Badge>}
                           </b>
-                          <Rank
-                            rating={who.rating}
-                            showRating
-                            className="t-sm"
-                          />
+                          <span className="flex flex-wrap items-center gap-x-3">
+                            <Rank
+                              rating={who.rating}
+                              showRating
+                              className="t-sm"
+                            />
+                            {!isMe && <Presence {...who} />}
+                          </span>
                         </span>
                       </span>
                     </td>

@@ -137,6 +137,14 @@ export class User {
   )
   links!: Record<LinkKey, string>;
 
+  /**
+   * When the account last came online or went offline. Whether it is online
+   * right now is not stored: PresenceService knows. Shown to friends and
+   * admins only, so it is never selected by default.
+   */
+  @Prop({ type: Date, default: null, select: false })
+  lastSeenAt?: Date | null;
+
   /** A glyph-avatar value ("v1:…"). Empty means: use the Codeforces photo. */
   @Prop({ default: '' })
   glyphAvatar!: string;

@@ -5,6 +5,7 @@ import { AuditLogsModule } from '../audit-logs/audit-logs.module';
 import { AuthModule } from '../auth/auth.module';
 import { User, UserSchema } from '../auth/schemas/user.schema';
 import { TrainingsModule } from '../trainings/trainings.module';
+import { PresenceModule } from '../presence/presence.module';
 import { FriendsController } from './friends.controller';
 import { FriendsService } from './friends.service';
 import {
@@ -26,6 +27,7 @@ import {
     AuthModule,
     TrainingsModule,
     AdminModule,
+    PresenceModule,
     AuditLogsModule,
     MongooseModule.forFeature([
       { name: Friendship.name, schema: FriendshipSchema },

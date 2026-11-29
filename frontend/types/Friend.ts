@@ -17,6 +17,9 @@ export interface FriendSummary {
   rank: string;
   /** Present on the friends list, not on friend requests. */
   upsolve?: UpsolveStanding;
+  /** Friends list only: on the site right now, and when they last came or went. */
+  online?: boolean;
+  lastSeenAt?: string | null;
 }
 
 export interface FriendsListResponse {

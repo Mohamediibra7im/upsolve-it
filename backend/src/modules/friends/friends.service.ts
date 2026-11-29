@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { PresenceService } from '../presence/presence.service';
 import { AdminService } from '../admin/admin.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { User, type UserDocument } from '../auth/schemas/user.schema';
@@ -68,6 +69,7 @@ function publicUserPick(u: {
 export class FriendsService {
   constructor(
     private readonly admin: AdminService,
+    private readonly presence: PresenceService,
     private readonly auditLogs: AuditLogsService,
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     @InjectModel(Friendship.name)
@@ -459,11 +461,13 @@ export class FriendsService {
 
     const users = await this.userModel
       .find({ _id: { $in: otherIds.map((id) => new Types.ObjectId(id)) } })
-      .select('codeforcesHandle avatar glyphAvatar rating rank')
+      .select('codeforcesHandle avatar glyphAvatar rating rank lastSeenAt')
       .lean();
 
     const friends = users.map((u) => ({
       ...publicUserPick(u),
+      online: this.presence.isOnline(String(u._id)),
+      lastSeenAt: u.lastSeenAt ?? null,
       upsolve: numbers.get(String(u._id)),
     }));
 

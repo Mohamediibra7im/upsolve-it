@@ -32,6 +32,9 @@ export interface User {
   /** Admin users list only: the newest sign-in, and the newest session start (ms). */
   lastLoginAt?: string | null;
   lastSessionAt?: number | null;
+  /** Admin users list only: on the site right now, and when they last came or went. */
+  online?: boolean;
+  lastSeenAt?: string | null;
   /** The AtCoder handle in `links.atcoder` was shown to be theirs. */
   atcoderVerified: boolean;
   /** Opt-in: true when /u/{codeforcesHandle} is visible to anyone. */

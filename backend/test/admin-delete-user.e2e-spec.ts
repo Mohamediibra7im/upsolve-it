@@ -13,6 +13,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { Types, type Connection, type Model } from 'mongoose';
 import { AdminService } from '../src/modules/admin/admin.service';
 import * as codeforces from '../src/common/utils/codeforces-api';
+import { PresenceService } from '../src/modules/presence/presence.service';
 import { AuthService } from '../src/modules/auth/auth.service';
 import { AuditLogsService } from '../src/modules/audit-logs/audit-logs.service';
 import { TransactionsModule } from '../src/common/database/transactions.module';
@@ -117,6 +118,10 @@ describe('admin deletes a user', () => {
       providers: [
         AdminService,
         { provide: AuthService, useValue: { setAccountLocked: jest.fn() } },
+        {
+          provide: PresenceService,
+          useValue: { kick: jest.fn(), isOnline: () => false },
+        },
         {
           provide: AuditLogsService,
           useValue: { logAction, logActions: jest.fn() },
