@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { isResolveDue } from "@/types/UpsolveProblem";
 import { rankName } from "@/utils/rank";
 import { dailyGoal } from "./dailyGoal";
+import "./dashboard.css";
 
 type Streaks = {
   trainingStreak: number;
@@ -82,9 +83,9 @@ export default function Dashboard() {
 
   const streakLines = [
     ["Training streak", streaks && count(streaks.trainingStreak, "day")],
-    ["Upsolve streak", streaks && count(streaks.upsolveStreak, "day")],
-    ["Longest streak", streaks && count(streaks.bestStreak, "day")],
-    ["Consistency, last 7 days", streaks && `${streaks.consistencyScore}%`],
+    ["Upsolve", streaks && count(streaks.upsolveStreak, "day")],
+    ["Longest", streaks && count(streaks.bestStreak, "day")],
+    ["Consistency", streaks && `${streaks.consistencyScore}%`],
   ];
 
   return (
@@ -287,7 +288,7 @@ export default function Dashboard() {
           </div>
 
           <section
-            className="u-panel lg:col-span-4"
+            className="u-panel streak lg:col-span-4"
             aria-labelledby="streaks-title"
           >
             <div className="u-panel__head">
@@ -324,12 +325,44 @@ export default function Dashboard() {
                 })}
               </ol>
             </div>
-            {streakLines.map(([label, value]) => (
-              <div key={label} className="u-kv">
-                <span>{label}</span>
-                <b>{value ?? "—"}</b>
-              </div>
-            ))}
+            <div className="streak__hero">
+              <p className="t-eyebrow">Training streak</p>
+              <p className="streak__big t-num">
+                {streaks?.trainingStreak ?? "—"}
+                <small>
+                  {streaks?.trainingStreak === 1 ? "day" : "days"}
+                </small>
+              </p>
+              {streaks && (
+                <>
+                  <Bar
+                    value={
+                      streaks.bestStreak
+                        ? (streaks.trainingStreak / streaks.bestStreak) * 100
+                        : 0
+                    }
+                    label="Training streak against your longest"
+                  />
+                  <p className="t-sm t-muted">
+                    {streaks.trainingStreak >= streaks.bestStreak &&
+                    streaks.bestStreak > 0
+                      ? "Level with your longest streak. One more day sets a new one."
+                      : `${count(streaks.bestStreak - streaks.trainingStreak, "day")} to match your longest streak of ${count(streaks.bestStreak, "day")}.`}
+                  </p>
+                </>
+              )}
+            </div>
+            <dl className="streak__grid">
+              {streakLines.slice(1).map(([label, value], i) => (
+                <div key={label}>
+                  <dt className="t-eyebrow">{label}</dt>
+                  <dd className="t-num">{value ?? "—"}</dd>
+                  <dd className="streak__sub">
+                    {["days in a row", "your record", "last 7 days"][i]}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </section>
 
           <ActivityHeatmap
