@@ -15,7 +15,8 @@ import {
 } from "recharts";
 import UserAvatar from "@/components/shared/UserAvatar";
 import type { AdminStats } from "@/hooks/admin/useAdminStats";
-import { Bar as Meter, Rank, Stat } from "@/components/ui/kit";
+import { Bar as Meter, Rank } from "@/components/ui/kit";
+import { PulseCards } from "./PulseCards";
 
 const ACTIVITY_SERIES = [
   { key: "users", name: "Sign-ups", color: "var(--accent-ink)" },
@@ -174,39 +175,12 @@ export function AdminDashboardView({
   ];
 
   return (
-    <div className="grid gap-12">
+    <div className="grid gap-8">
       {/* 1. The pulse: who is here and practising */}
-      <div className="u-strip border-y border-line">
-        <Stat
-          label="Users"
-          value={n(stats.totalUsers)}
-          sub={`${n(inRange.users)} joined in the last ${range}`}
-        />
-        <Stat
-          label="Active today"
-          value={n(stats.dailyActiveUsers)}
-          sub="Started a session in 24 hours"
-        />
-        <Stat
-          label="Active this week"
-          value={n(stats.weeklyActiveUsers)}
-          sub={`${n(stats.activeUsers)} in 30 days`}
-        />
-        <Stat
-          label="Sessions"
-          value={n(stats.totalTrainings)}
-          sub={`${n(inRange.sessions)} in the last ${range}`}
-        />
-        <Stat
-          label="Solve rate"
-          value={statsLoading ? "–" : stats.solvingRate}
-          unit={statsLoading ? undefined : "%"}
-          sub={`${n(stats.solvedTrainingProblems)} of ${n(stats.totalTrainingProblems)} problems`}
-        />
-      </div>
+      <PulseCards stats={stats} loading={statsLoading} />
 
       {/* 2. Activity over the range beside the people driving it */}
-      <div className="grid gap-12 lg:grid-cols-12">
+      <div className="grid gap-8 lg:grid-cols-12">
         <Section
           className="lg:col-span-8"
           title={`Activity, last ${range}`}
@@ -226,7 +200,7 @@ export function AdminDashboardView({
             </ul>
           }
         >
-          <Chart loading={statsLoading} height={300}>
+          <Chart loading={statsLoading} height={230}>
             <LineChart
               data={stats.activityTrend}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
@@ -264,7 +238,7 @@ export function AdminDashboardView({
                 return (
                   <li
                     key={u._id}
-                    className="flex items-center gap-3 border-b border-line py-3"
+                    className="flex items-center gap-3 border-b border-line py-2"
                   >
                     <span className="t-num t-muted w-4">{i + 1}</span>
                     <UserAvatar {...u} size={32} />
@@ -278,7 +252,7 @@ export function AdminDashboardView({
                     <span className="t-sm t-num text-right">
                       {fmt(u.solved)} solved
                       <span className="t-muted block">
-                        {fmt(u.sessions)} sessions
+                        {fmt(u.sessions)} session{u.sessions === 1 ? "" : "s"}
                       </span>
                     </span>
                   </li>
@@ -294,7 +268,7 @@ export function AdminDashboardView({
       </div>
 
       {/* 3. Who the users are */}
-      <div className="grid gap-12 lg:grid-cols-12">
+      <div className="grid gap-8 lg:grid-cols-12">
         <Section
           className="lg:col-span-6"
           title="Rating distribution"
@@ -304,7 +278,7 @@ export function AdminDashboardView({
             </span>
           }
         >
-          <Chart loading={statsLoading} height={240}>
+          <Chart loading={statsLoading} height={190}>
             <BarChart
               data={stats.ratingBands}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
