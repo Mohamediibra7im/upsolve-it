@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   ChevronDown,
   ExternalLink,
+  LayoutDashboard,
   LogOut,
   Menu,
   RefreshCw,
@@ -195,100 +196,94 @@ export default function NavBar({
           <div className="u-nav__end">
             <ClientOnly>
               {user ? (
-                <>
-                  {!app && !admin && (
-                    <Link
-                      href="/dashboard"
-                      className="u-btn u-btn--sm hidden sm:inline-flex"
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      aria-label="Open account menu"
+                      className="flex items-center gap-2.5 rounded-md text-left"
                     >
-                      Dashboard <ArrowUpRight />
-                    </Link>
-                  )}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        aria-label="Open account menu"
-                        className="flex items-center gap-2.5 rounded-md text-left"
-                      >
-                        <UserAvatar {...user} size={32} />
-                        <span className="hidden text-[13px] leading-4 md:block">
-                          <b className="block max-w-32 truncate">
-                            {user.username ?? user.codeforcesHandle}
-                          </b>
-                          <Rank rating={user.rating} showRating />
-                        </span>
-                        <ChevronDown className="size-4 text-ink-muted" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                      align="end"
-                      sideOffset={12}
-                      className="w-60"
-                    >
-                      <DropdownMenuLabel className="pb-2 font-sans text-sm font-normal normal-case tracking-normal text-ink">
-                        <b className="block truncate">
+                      <UserAvatar {...user} size={32} />
+                      <span className="hidden text-[13px] leading-4 md:block">
+                        <b className="block max-w-32 truncate">
                           {user.username ?? user.codeforcesHandle}
                         </b>
-                        <Rank
-                          rating={user.rating}
-                          showRating
-                          className="t-sm"
-                        />
-                      </DropdownMenuLabel>
-                      <DropdownMenuSeparator />
+                        <Rank rating={user.rating} showRating />
+                      </span>
+                      <ChevronDown className="size-4 text-ink-muted" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    sideOffset={12}
+                    className="w-60"
+                  >
+                    <DropdownMenuLabel className="pb-2 font-sans text-sm font-normal normal-case tracking-normal text-ink">
+                      <b className="block truncate">
+                        {user.username ?? user.codeforcesHandle}
+                      </b>
+                      <Rank
+                        rating={user.rating}
+                        showRating
+                        className="t-sm"
+                      />
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link href="/dashboard">
+                        <LayoutDashboard />
+                        Dashboard
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/profile">
+                        <UserRound />
+                        Your profile
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/settings">
+                        <Settings />
+                        Settings
+                      </Link>
+                    </DropdownMenuItem>
+                    {user.codeforcesHandle && (
                       <DropdownMenuItem asChild>
-                        <Link href="/profile">
-                          <UserRound />
-                          Your profile
+                        <a
+                          href={`https://codeforces.com/profile/${user.codeforcesHandle}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink />
+                          Codeforces profile
+                        </a>
+                      </DropdownMenuItem>
+                    )}
+                    {user.role === "admin" && !admin && (
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin/dashboard">
+                          <ShieldCheck />
+                          Admin
                         </Link>
                       </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href="/settings">
-                          <Settings />
-                          Settings
-                        </Link>
-                      </DropdownMenuItem>
-                      {user.codeforcesHandle && (
-                        <DropdownMenuItem asChild>
-                          <a
-                            href={`https://codeforces.com/profile/${user.codeforcesHandle}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            <ExternalLink />
-                            Codeforces profile
-                          </a>
-                        </DropdownMenuItem>
-                      )}
-                      {user.role === "admin" && (
-                        <DropdownMenuItem asChild>
-                          <Link
-                            href={admin ? "/dashboard" : "/admin/dashboard"}
-                          >
-                            <ShieldCheck />
-                            {admin ? "Back to the app" : "Admin"}
-                          </Link>
-                        </DropdownMenuItem>
-                      )}
-                      <DropdownMenuItem
-                        onSelect={sync}
-                        disabled={isSyncing}
-                        className="md:hidden"
-                      >
-                        <RefreshCw />
-                        Sync profile
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        onSelect={() => logout()}
-                        className="text-failed focus:text-failed"
-                      >
-                        <LogOut />
-                        Sign out
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </>
+                    )}
+                    <DropdownMenuItem
+                      onSelect={sync}
+                      disabled={isSyncing}
+                      className="md:hidden"
+                    >
+                      <RefreshCw />
+                      Sync profile
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onSelect={() => logout()}
+                      className="text-failed focus:text-failed"
+                    >
+                      <LogOut />
+                      Sign out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               ) : (
                 <>
                   <Link
@@ -438,7 +433,8 @@ export default function NavBar({
                             onClick={() => setIsMenuOpen(false)}
                             className="u-btn u-btn--primary"
                           >
-                            Dashboard <ArrowUpRight />
+                            <LayoutDashboard />
+                            Dashboard
                           </Link>
                         )}
                       </>
