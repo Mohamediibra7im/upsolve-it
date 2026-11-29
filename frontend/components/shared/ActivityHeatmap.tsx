@@ -1,30 +1,31 @@
 "use client";
 
 import ClientOnly from "@/components/shared/ClientOnly";
-import { Stat } from "@/components/ui/kit";
 import { useHeatmapData } from "@/hooks/data";
 import { cn } from "@/lib/utils";
 import type { Training } from "@/types/Training";
 import type { UpsolveProblem } from "@/types/UpsolveProblem";
+import "./activity-heatmap.css";
 
 const DAY_MS = 86_400_000;
+const WEEKDAYS = ["", "Mon", "", "Wed", "", "Fri", ""];
 
 // Below its minimum width the grid scrolls; start at the most recent weeks.
 const scrollToEnd = (el: HTMLDivElement | null) => {
-  if (el) el.scrollLeft = el.scrollWidth;
+  if (el) requestAnimationFrame(() => (el.scrollLeft = el.scrollWidth));
 };
 
-/** The "Practice activity" panel: one cell per day for the past 12 months, from your sessions and upsolves. */
+const long = (d: Date) => d.toLocaleDateString(undefined, { dateStyle: "medium" });
+
+/** The "Practice activity" panel: one cell per day for the past 12 months, from your sessions and upsolves.
+ *  The year runs the full width of the panel, with month and weekday labels and four numbers under it. */
 export default function ActivityHeatmap({
   history,
   upsolvedProblems = [],
-  stats = false,
   className,
 }: {
   history: Training[];
   upsolvedProblems?: UpsolveProblem[];
-  /** Also show the year in four numbers; they sit beside the grid on wide screens. */
-  stats?: boolean;
   className?: string;
 }) {
   const { values } = useHeatmapData(history, upsolvedProblems);
@@ -36,6 +37,7 @@ export default function ActivityHeatmap({
   today.setHours(0, 0, 0, 0);
   const first = new Date(today);
   first.setFullYear(first.getFullYear() - 1);
+  const lead = first.getDay();
   const days = Array.from(
     { length: Math.round((today.getTime() - first.getTime()) / DAY_MS) + 1 },
     (_, i) => {
@@ -45,9 +47,11 @@ export default function ActivityHeatmap({
         first.getDate() + i,
       );
       const key = `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}`;
-      return { date, count: counts.get(key) ?? 0 };
+      return { date, week: Math.floor((i + lead) / 7), count: counts.get(key) ?? 0 };
     },
   );
+  const weeks = days.at(-1)!.week + 1;
+
   const active = days.filter((d) => d.count > 0);
   const best = active.reduce<(typeof days)[number] | null>(
     (top, d) => (!top || d.count > top.count ? d : top),
@@ -64,11 +68,22 @@ export default function ActivityHeatmap({
   const busiest = byWeekday.indexOf(Math.max(...byWeekday));
   const summary = `${total.toLocaleString()} recorded ${total === 1 ? "milestone" : "milestones"} in the past 12 months`;
 
+  const figures: [string, string | number, string][] = [
+    ["Milestones", total, "in the past 12 months"],
+    ["Active days", active.length, `${Math.round((active.length / days.length) * 100)}% of the year`],
+    ["Best day", best?.count ?? 0, best ? long(best.date) : "No activity yet"],
+    ["Longest run", longestRun, longestRun === 1 ? "day in a row" : "days in a row"],
+    [
+      "Busiest day",
+      total
+        ? new Date(2024, 0, 7 + busiest).toLocaleDateString(undefined, { weekday: "long" })
+        : "—",
+      "of the week",
+    ],
+  ];
+
   return (
-    <section
-      className={cn("u-panel", className)}
-      aria-labelledby="activity-title"
-    >
+    <section className={cn("u-panel act", className)} aria-labelledby="activity-title">
       <div className="u-panel__head">
         <h2 id="activity-title" className="t-h2">
           Practice activity
@@ -82,73 +97,53 @@ export default function ActivityHeatmap({
         </span>
       </div>
       <ClientOnly>
-        <div
-          className={cn(
-            "u-panel__body grid items-center gap-x-10 gap-y-6",
-            stats && "2xl:grid-cols-[minmax(0,920px)_minmax(0,1fr)]",
-          )}
-        >
-          <div className="overflow-x-auto" ref={scrollToEnd}>
-            <div
-              className="u-heat min-w-[560px] max-w-[920px] auto-cols-fr grid-rows-[repeat(7,auto)] [&>*]:aspect-square"
-              role="img"
-              aria-label={`Practice activity by day: ${summary}`}
-            >
-              {Array.from({ length: first.getDay() }, (_, i) => (
-                <span key={i} />
+        <div className="act__scroll" ref={scrollToEnd}>
+          <div
+            className="act__grid"
+            style={{ gridTemplateColumns: `28px repeat(${weeks}, minmax(0, 1fr))` }}
+            role="img"
+            aria-label={`Practice activity by day: ${summary}`}
+          >
+            {days
+              .filter((d) => d.date.getDate() === 1 && d.week > 0)
+              .map((d) => (
+                <span
+                  key={`m${d.week}`}
+                  className="act__month"
+                  style={{ gridColumn: `${d.week + 2} / span 4`, gridRow: 1 }}
+                >
+                  {d.date.toLocaleDateString(undefined, { month: "short" })}
+                </span>
               ))}
-              {days.map(({ date, count }) => (
-                <i
-                  key={date.getTime()}
-                  data-l={Math.min(count, 4)}
-                  title={`${date.toLocaleDateString(undefined, { dateStyle: "medium" })}: ${count} ${count === 1 ? "milestone" : "milestones"}`}
-                />
-              ))}
-            </div>
+            {WEEKDAYS.map(
+              (w, row) =>
+                w && (
+                  <span key={w} className="act__wday" style={{ gridColumn: 1, gridRow: row + 2 }}>
+                    {w}
+                  </span>
+                ),
+            )}
+            {days.map(({ date, week, count }, i) => (
+              <i
+                key={date.getTime()}
+                data-l={Math.min(count, 4)}
+                data-today={i === days.length - 1 || undefined}
+                style={{ gridColumn: week + 2, gridRow: date.getDay() + 2 }}
+                title={`${long(date)}: ${count} ${count === 1 ? "milestone" : "milestones"}`}
+              />
+            ))}
           </div>
-          {stats && (
-            <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 2xl:grid-cols-2 2xl:border-l 2xl:border-line 2xl:pl-10">
-              <Stat
-                label="Active days"
-                value={active.length}
-                sub="of the past year"
-              />
-              <Stat
-                label="Best day"
-                value={best?.count ?? 0}
-                sub={
-                  best
-                    ? best.date.toLocaleDateString(undefined, {
-                        dateStyle: "medium",
-                      })
-                    : "No activity yet"
-                }
-              />
-              <Stat
-                label="Longest run"
-                value={longestRun}
-                unit={longestRun === 1 ? "day" : "days"}
-                sub="in a row"
-              />
-              <Stat
-                label="Busiest day"
-                value={
-                  total
-                    ? new Date(2024, 0, 7 + busiest).toLocaleDateString(
-                        undefined,
-                        { weekday: "short" },
-                      )
-                    : "—"
-                }
-                sub="of the week"
-              />
-            </div>
-          )}
         </div>
+        <dl className="act__figures">
+          {figures.map(([label, value, sub]) => (
+            <div key={label}>
+              <dt className="t-eyebrow">{label}</dt>
+              <dd className="t-num">{value}</dd>
+              <dd className="act__sub">{sub}</dd>
+            </div>
+          ))}
+        </dl>
       </ClientOnly>
-      <div className="u-panel__foot">
-        <span>{summary}</span>
-      </div>
     </section>
   );
 }

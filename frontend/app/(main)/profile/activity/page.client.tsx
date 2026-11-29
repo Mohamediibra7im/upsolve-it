@@ -27,7 +27,6 @@ export default function ProfileActivityPage() {
       <ActivityHeatmap
         history={history}
         upsolvedProblems={upsolvedProblems}
-        stats
       />
       {recentSessions.length ? (
         <section className="u-panel">
