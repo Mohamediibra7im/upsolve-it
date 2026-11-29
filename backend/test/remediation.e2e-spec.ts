@@ -12,7 +12,6 @@ import { AuthService } from '../src/modules/auth/auth.service';
 import { TrainingsModule } from '../src/modules/trainings/trainings.module';
 import { TrainingSessionsService } from '../src/modules/trainings/training-sessions.service';
 import { UserStatsService } from '../src/modules/user-stats/user-stats.service';
-import { AdminService } from '../src/modules/admin/admin.service';
 import { APP_GUARD } from '@nestjs/core';
 import { RateLimiterGuard } from '../src/common/guards/rate-limiter.guard';
 import { configureHttpApplication } from '../src/common/http/configure-http';
@@ -287,7 +286,7 @@ describe('backend regression contracts (disposable replica set)', () => {
     const login = await app
       .get(AuthService)
       .login('tourist', 'OriginalP@ss1', `lock-${++ip}`);
-    await app.get(AdminService).lockUser(uid(), uid());
+    await app.get(AuthService).setAccountLocked(uid(), true);
     expect(
       await app.get(AuthService).getUserFromAuthHeader(`Bearer ${login.token}`),
     ).toBeNull();
@@ -296,7 +295,7 @@ describe('backend regression contracts (disposable replica set)', () => {
         .get(AuthService)
         .refresh(login.refreshToken, `locked-${++ip}`, 'test'),
     ).rejects.toThrow();
-    await app.get(AdminService).unlockUser(uid(), uid());
+    await app.get(AuthService).setAccountLocked(uid(), false);
     expect(
       await app.get(AuthService).getUserFromAuthHeader(`Bearer ${login.token}`),
     ).toBeNull();
@@ -339,7 +338,7 @@ describe('backend regression contracts (disposable replica set)', () => {
       { $set: { locked: true }, $unset: { authVersion: '' } },
     );
     const legacy = await app.get(JwtService).signAsync({ userId: uid() });
-    await app.get(AdminService).unlockUser(uid(), uid());
+    await app.get(AuthService).setAccountLocked(uid(), false);
     expect(
       await app.get(AuthService).getUserFromAuthHeader(`Bearer ${legacy}`),
     ).toBeNull();

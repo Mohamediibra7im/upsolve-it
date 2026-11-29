@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
   MongooseModule,
@@ -8,6 +12,7 @@ import {
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { Types, type Connection, type Model } from 'mongoose';
 import { AdminService } from '../src/modules/admin/admin.service';
+import * as codeforces from '../src/common/utils/codeforces-api';
 import { AuthService } from '../src/modules/auth/auth.service';
 import { AuditLogsService } from '../src/modules/audit-logs/audit-logs.service';
 import { TransactionsModule } from '../src/common/database/transactions.module';
@@ -111,8 +116,11 @@ describe('admin deletes a user', () => {
       ],
       providers: [
         AdminService,
-        { provide: AuthService, useValue: {} },
-        { provide: AuditLogsService, useValue: { logAction } },
+        { provide: AuthService, useValue: { setAccountLocked: jest.fn() } },
+        {
+          provide: AuditLogsService,
+          useValue: { logAction, logActions: jest.fn() },
+        },
       ],
     }).compile();
     close = () => module.close();
@@ -197,5 +205,52 @@ describe('admin deletes a user', () => {
       expect.objectContaining({ targetUsername: 'leaving' }),
       String(target._id),
     );
+  });
+
+  it('never locks yourself, an admin, or a bad id', async () => {
+    const second = await users.findOne({ username: 'second_admin' });
+    await expect(admin.setLocked(boss, String(boss._id), true)).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(
+      admin.setLocked(boss, String(second!._id), true),
+    ).rejects.toThrow('Remove the admin role');
+    await expect(admin.setLocked(boss, 'nope', true)).rejects.toThrow(
+      NotFoundException,
+    );
+    await expect(
+      admin.setLocked(boss, String(bystander._id), true),
+    ).resolves.toEqual(expect.objectContaining({ locked: true }));
+  });
+
+  it('syncs a batch when one handle is gone from Codeforces', async () => {
+    const a = await users.create({
+      username: 'a',
+      password: 'x',
+      codeforcesHandle: 'alive',
+    });
+    const b = await users.create({
+      username: 'b',
+      password: 'x',
+      codeforcesHandle: 'Renamed',
+    });
+    const spy = jest
+      .spyOn(codeforces, 'fetchCodeforcesUserInfo')
+      .mockImplementation((handles: string) =>
+        handles.includes('Renamed')
+          ? Promise.reject(
+              new BadRequestException('Invalid Codeforces handle', {
+                cause: 'handles: User with handle Renamed not found',
+              }),
+            )
+          : Promise.resolve([{ handle: 'alive', rating: 1500 }]),
+      );
+    const result = await admin.syncBatchUserRatings(boss, [
+      String(a._id),
+      String(b._id),
+    ]);
+    spy.mockRestore();
+    expect(result).toEqual(expect.objectContaining({ synced: 1, failed: 1 }));
+    expect((await users.findById(a._id))!.rating).toBe(1500);
   });
 });

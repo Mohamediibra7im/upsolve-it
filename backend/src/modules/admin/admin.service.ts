@@ -57,9 +57,20 @@ const OWNED_BY_USER: [model: string, filter: (id: Types.ObjectId) => object][] =
     [PasswordResetChallenge.name, (id) => ({ userId: id })],
   ];
 
+/** What the audit trail calls the admin who acted. */
+const nameOf = (u: UserDocument) =>
+  u.username || u.codeforcesHandle || String(u._id);
+
+const LIST_FIELDS =
+  'username email codeforcesHandle links.atcoder role rating rank avatar glyphAvatar createdAt isVerified locked';
+
+/** How far back the overview's charts reach. */
+export const STAT_RANGES = [7, 30, 90] as const;
+export type StatRange = (typeof STAT_RANGES)[number];
+
 @Injectable()
 export class AdminService {
-  private statsCache: { data: any; expiresAt: number } | null = null;
+  private statsCache = new Map<number, { data: any; expiresAt: number }>();
 
   constructor(
     private readonly auth: AuthService,
@@ -79,14 +90,15 @@ export class AdminService {
     return { count };
   }
 
-  async stats() {
+  async stats(days: StatRange = 7) {
     const now = Date.now();
-    if (this.statsCache && this.statsCache.expiresAt > now) {
-      return this.statsCache.data;
-    }
+    const cached = this.statsCache.get(days);
+    if (cached && cached.expiresAt > now) return cached.data;
 
     const { thirtyDaysAgo, trendStart, trendStartMs } =
-      this.getDateBoundaries();
+      this.getDateBoundaries(days);
+    const dayAgo = now - 24 * 60 * 60 * 1000;
+    const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
 
     const solvedProblemsExpression = this.getSolvedExpression();
 
@@ -101,6 +113,10 @@ export class AdminService {
       upsolveTrendRaw,
       activeTrainingUsers,
       activeUpsolveUsers,
+      dailyUsers,
+      weeklyUsers,
+      judgesRaw,
+      topUsersRaw,
     ] = await Promise.all([
       this.userModel.aggregate([
         {
@@ -170,6 +186,10 @@ export class AdminService {
             band: {
               $switch: {
                 branches: [
+                  {
+                    case: { $lte: [{ $ifNull: ['$rating', 0] }, 0] },
+                    then: 'Unrated',
+                  },
                   {
                     case: { $lt: [{ $ifNull: ['$rating', 0] }, 1200] },
                     then: '<1200',
@@ -261,7 +281,58 @@ export class AdminService {
           { solvedTime: { $gte: thirtyDaysAgo.getTime() } },
         ],
       }),
+      // active means started a session: the same rule for a day and a week
+      this.trainingModel.distinct('user', { startTime: { $gte: dayAgo } }),
+      this.trainingModel.distinct('user', { startTime: { $gte: weekAgo } }),
+      this.userModel.aggregate<{
+        codeforces: number;
+        atcoder: number;
+        both: number;
+      }>([
+        {
+          $project: {
+            cf: { $eq: [{ $type: '$codeforcesHandle' }, 'string'] },
+            ac: {
+              $gt: [{ $strLenCP: { $ifNull: ['$links.atcoder', ''] } }, 0],
+            },
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            codeforces: { $sum: { $cond: ['$cf', 1, 0] } },
+            atcoder: { $sum: { $cond: ['$ac', 1, 0] } },
+            both: { $sum: { $cond: [{ $and: ['$cf', '$ac'] }, 1, 0] } },
+          },
+        },
+      ]),
+      this.trainingModel.aggregate<{
+        _id: Types.ObjectId;
+        sessions: number;
+        solved: number;
+      }>([
+        { $match: { startTime: { $gte: thirtyDaysAgo.getTime() } } },
+        {
+          $group: {
+            _id: '$user',
+            sessions: { $sum: 1 },
+            solved: { $sum: solvedProblemsExpression },
+          },
+        },
+        { $sort: { solved: -1, sessions: -1 } },
+        { $limit: 5 },
+      ]),
     ]);
+    const topPeople = await this.userModel
+      .find({ _id: { $in: topUsersRaw.map((r) => r._id) } })
+      .select('username codeforcesHandle rating avatar glyphAvatar')
+      .lean();
+    const topUsers = topUsersRaw.flatMap((row) => {
+      const person = topPeople.find((p) => p._id.equals(row._id));
+      return person
+        ? [{ ...person, sessions: row.sessions, solved: row.solved }]
+        : [];
+    });
 
     const userTotals = userStats[0] ?? {};
     const trainingTotals = trainingStats[0] ?? {};
@@ -278,6 +349,7 @@ export class AdminService {
     const trainingModes = this.buildTrainingModes(trainingModesRaw);
 
     const activityTrend = this.buildActivityTrend(
+      days,
       trendStart,
       userTrendRaw,
       trainingTrendRaw,
@@ -300,6 +372,11 @@ export class AdminService {
         0,
       ),
       activeUsers: activeUserIds.size,
+      dailyActiveUsers: dailyUsers.length,
+      weeklyActiveUsers: weeklyUsers.length,
+      judges: judgesRaw[0] ?? { codeforces: 0, atcoder: 0, both: 0 },
+      topUsers,
+      days,
       averageRating: Math.round(Number(userTotals.averageRating) || 0),
       totalTrainings: trainingTotals.totalTrainings ?? 0,
       completedTrainings: trainingTotals.completedTrainings ?? 0,
@@ -326,16 +403,16 @@ export class AdminService {
       activityTrend,
     };
 
-    this.statsCache = { data: result, expiresAt: Date.now() + 30_000 };
+    this.statsCache.set(days, { data: result, expiresAt: Date.now() + 30_000 });
     return result;
   }
 
-  private getDateBoundaries() {
+  private getDateBoundaries(days: number) {
     const now = new Date();
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const trendStart = new Date(now);
     trendStart.setUTCHours(0, 0, 0, 0);
-    trendStart.setUTCDate(trendStart.getUTCDate() - 6);
+    trendStart.setUTCDate(trendStart.getUTCDate() - (days - 1));
     const trendStartMs = trendStart.getTime();
     return { now, thirtyDaysAgo, trendStart, trendStartMs };
   }
@@ -360,6 +437,7 @@ export class AdminService {
 
   private buildRatingBands(ratingBandsRaw: { _id: string; count: number }[]) {
     const ratingBandOrder = [
+      'Unrated',
       '<1200',
       '1200-1399',
       '1400-1599',
@@ -385,12 +463,15 @@ export class AdminService {
     }[],
   ) {
     const modeOrder = ['ladder', 'weakness', 'speed', 'contest', 'endurance'];
-    const modeMap = new Map(
-      trainingModesRaw.map((mode) => [
-        mode._id ?? 'ladder',
-        { sessions: mode.sessions ?? 0, solved: mode.solved ?? 0 },
-      ]),
-    );
+    // sessions saved before modes existed have no mode: they were ladder
+    const modeMap = new Map<string, { sessions: number; solved: number }>();
+    for (const row of trainingModesRaw) {
+      const key = row._id ?? 'ladder';
+      const sum = modeMap.get(key) ?? { sessions: 0, solved: 0 };
+      sum.sessions += row.sessions ?? 0;
+      sum.solved += row.solved ?? 0;
+      modeMap.set(key, sum);
+    }
     return modeOrder.map((mode) => {
       const modeStats = modeMap.get(mode) ?? { sessions: 0, solved: 0 };
       return {
@@ -403,6 +484,7 @@ export class AdminService {
   }
 
   private buildActivityTrend(
+    days: number,
     trendStart: Date,
     userTrend: { _id: string; users: number }[],
     trainingTrend: { _id: string; sessions: number }[],
@@ -418,7 +500,7 @@ export class AdminService {
         upsolves: number;
       }
     >();
-    for (let index = 0; index < 7; index += 1) {
+    for (let index = 0; index < days; index += 1) {
       const date = new Date(trendStart);
       date.setUTCDate(trendStart.getUTCDate() + index);
       const dateKey = date.toISOString().slice(0, 10);
@@ -456,57 +538,62 @@ export class AdminService {
 
     const usersQuery = this.userModel
       .find({})
-      .select(
-        'username codeforcesHandle role rating rank avatar glyphAvatar createdAt',
-      )
+      .select(LIST_FIELDS)
       .sort({ createdAt: -1 })
       .lean();
 
-    if (returnAll) {
-      // Hard safety cap even on the "all" path so a huge collection can't be
-      // pulled fully into memory.
-      const users = await usersQuery.limit(5000);
-      return { users, total: users.length, page: 1, limit: 0 };
-    }
-
-    const [users, total] = await Promise.all([
-      usersQuery.skip(skip).limit(limit),
-      this.userModel.countDocuments({}),
+    // ponytail: last login and last session for everyone in two grouped
+    // queries; fine for thousands of users, page them if that grows
+    const [rows, total, lastLogin, lastSession] = await Promise.all([
+      // a hard cap even when all are asked for, so memory stays bounded
+      returnAll ? usersQuery.limit(5000) : usersQuery.skip(skip).limit(limit),
+      returnAll ? Promise.resolve(0) : this.userModel.countDocuments({}),
+      this.auditLogs.lastByUser('LOGIN'),
+      this.trainingModel
+        .aggregate<{ _id: Types.ObjectId; at: number }>([
+          { $group: { _id: '$user', at: { $max: '$startTime' } } },
+        ])
+        .then((r) => new Map(r.map((x) => [String(x._id), x.at]))),
     ]);
-    return { users, total, page, limit };
+    const users = rows.map((u) => ({
+      ...u,
+      lastLoginAt: lastLogin.get(String(u._id)) ?? null,
+      lastSessionAt: lastSession.get(String(u._id)) ?? null,
+    }));
+    return returnAll
+      ? { users, total: users.length, page: 1, limit: 0 }
+      : { users, total, page, limit };
   }
 
   async updateUserRole(
-    currentAdminId: string,
+    admin: UserDocument,
     userId: string,
     role: 'admin' | 'user',
   ) {
-    if (!userId || !role) throw new NotFoundException('Invalid data');
-    if (String(currentAdminId) === userId && role !== 'admin') {
+    if (admin._id.equals(userId) && role !== 'admin') {
       throw new ForbiddenException(
         'You cannot remove your own admin privileges',
       );
     }
+    const target = await this.userModel.findById(userId).select('role');
+    if (!target) throw new NotFoundException('User not found');
+    const previousRole = target.role;
 
     const updatedUser = await this.userModel
       .findByIdAndUpdate(userId, { role }, { returnDocument: 'after' })
-      .select('codeforcesHandle role rating rank avatar glyphAvatar createdAt');
-
+      .select(LIST_FIELDS);
     if (!updatedUser) throw new NotFoundException('User not found');
+    this.statsCache.clear();
 
-    const adminHandle =
-      (await this.userModel.findById(currentAdminId))?.codeforcesHandle ||
-      'Unknown';
-    const previousRole = role === 'admin' ? 'user' : 'admin';
-
-    await this.auditLogs.logAction(
-      'UPDATE_ROLE',
-      'User',
-      currentAdminId,
-      adminHandle,
-      { userId, newRole: role, previousRole },
-      userId,
-    );
+    if (previousRole !== role)
+      await this.auditLogs.logAction(
+        'UPDATE_ROLE',
+        'User',
+        admin._id,
+        nameOf(admin),
+        { userId, newRole: role, previousRole },
+        userId,
+      );
 
     return {
       message: `User role updated to ${role}`,
@@ -599,6 +686,7 @@ export class AdminService {
 
     return {
       user: {
+        username: user.username,
         codeforcesHandle: user.codeforcesHandle,
         rating: user.rating,
         rank: user.rank,
@@ -639,7 +727,7 @@ export class AdminService {
     return await this.auditLogs.listLogs(limit, offset, filters);
   }
 
-  async syncUserRating(currentAdminId: string, userId: string) {
+  async syncUserRating(admin: UserDocument, userId: string) {
     if (!Types.ObjectId.isValid(userId)) {
       throw new NotFoundException('Invalid user ID');
     }
@@ -677,16 +765,13 @@ export class AdminService {
         },
         { returnDocument: 'after' },
       )
-      .select('codeforcesHandle role rating rank avatar glyphAvatar createdAt');
-
-    const admin = await this.userModel.findById(currentAdminId);
-    const adminHandle = admin?.codeforcesHandle || 'Unknown';
+      .select(LIST_FIELDS);
 
     await this.auditLogs.logAction(
       'SYNC_RATING',
       'User',
-      currentAdminId,
-      adminHandle,
+      admin._id,
+      nameOf(admin),
       {
         userId,
         handle: user.codeforcesHandle,
@@ -702,7 +787,7 @@ export class AdminService {
     };
   }
 
-  async syncBatchUserRatings(currentAdminId: string, userIds: string[]) {
+  async syncBatchUserRatings(admin: UserDocument, userIds: string[]) {
     if (!userIds?.length) {
       throw new BadRequestException('No user IDs provided');
     }
@@ -716,12 +801,32 @@ export class AdminService {
     });
     if (!users.length) throw new NotFoundException('No valid users found');
 
-    // Build handles list and fetch from Codeforces in one call
-    const handles = users.map((u) => u.codeforcesHandle).join(';');
-    const results = await fetchCodeforcesUserInfo(handles);
-    if (!results || results.length === 0) {
-      throw new BadRequestException('Codeforces API returned no users');
+    // One call for every handle. Codeforces refuses the whole call when one
+    // handle is gone (renamed or deleted), naming it: drop it and ask again.
+    let handles = users.map((u) => u.codeforcesHandle);
+    let results: any[] = [];
+    for (let tries = 0; handles.length && tries < 20; tries++) {
+      try {
+        results = await fetchCodeforcesUserInfo(handles.join(';'));
+        break;
+      } catch (error) {
+        const cause = (error as Error).cause;
+        const gone =
+          typeof cause === 'string'
+            ? /handle (\S+) not found/i.exec(cause)?.[1]
+            : undefined;
+        const left = handles.filter(
+          (h) => h.toLowerCase() !== gone?.toLowerCase(),
+        );
+        // nothing new to drop: asking again would get the same answer
+        if (!gone || left.length === handles.length) throw error;
+        handles = left;
+        // Codeforces allows about one call every two seconds
+        await new Promise((resolve) => setTimeout(resolve, 2100));
+      }
     }
+    if (handles.length && !results.length)
+      throw new BadRequestException('Codeforces API returned no users');
 
     // Map CF results by handle (lowercase) for easy lookup
     const cfMap = new Map<string, any>();
@@ -729,8 +834,7 @@ export class AdminService {
       cfMap.set((cfUser.handle as string).toLowerCase(), cfUser);
     }
 
-    const admin = await this.userModel.findById(currentAdminId);
-    const adminHandle = admin?.codeforcesHandle || 'Unknown';
+    const adminHandle = nameOf(admin);
 
     let synced = 0;
     let failed = 0;
@@ -777,7 +881,7 @@ export class AdminService {
       auditEntries.push({
         action: 'SYNC_RATING',
         entity: 'User',
-        performedBy: currentAdminId,
+        performedBy: String(admin._id),
         performedByHandle: adminHandle,
         details: {
           userId: String(user._id),
@@ -798,36 +902,58 @@ export class AdminService {
     return { message: `Synced ${synced} user(s)`, synced, failed };
   }
 
-  async lockUser(adminId: string, targetUserId: string) {
+  /**
+   * Locks an account out (signs it out everywhere) or lets it back in. An
+   * admin is never locked: the role comes off first, as for deleting.
+   */
+  async setLocked(admin: UserDocument, targetUserId: string, locked: boolean) {
+    if (!Types.ObjectId.isValid(targetUserId))
+      throw new NotFoundException('User not found');
+    if (admin._id.equals(targetUserId))
+      throw new ForbiddenException('You cannot lock your own account.');
     const target = await this.userModel.findById(targetUserId);
     if (!target) throw new NotFoundException('User not found');
+    if (locked && target.role === 'admin')
+      throw new ForbiddenException(
+        'Remove the admin role from this account before locking it.',
+      );
 
-    await this.auth.setAccountLocked(targetUserId, true);
+    await this.auth.setAccountLocked(targetUserId, locked);
     await this.auditLogs.logAction(
-      'LOCK_USER',
+      locked ? 'LOCK_USER' : 'UNLOCK_USER',
       'User',
-      adminId,
-      'admin',
-      { targetUserId, targetHandle: target.codeforcesHandle },
+      admin._id,
+      nameOf(admin),
+      {
+        targetUserId,
+        targetUsername: target.username,
+        targetHandle: target.codeforcesHandle,
+      },
       targetUserId,
     );
-    return { message: 'User locked' };
+    return { message: locked ? 'User locked' : 'User unlocked', locked };
   }
 
-  async unlockUser(adminId: string, targetUserId: string) {
+  /** Signs an account out of every device without locking it. */
+  async signOut(admin: UserDocument, targetUserId: string) {
+    if (!Types.ObjectId.isValid(targetUserId))
+      throw new NotFoundException('User not found');
     const target = await this.userModel.findById(targetUserId);
     if (!target) throw new NotFoundException('User not found');
-
-    await this.auth.setAccountLocked(targetUserId, false);
+    await this.auth.signOutEverywhere(targetUserId);
     await this.auditLogs.logAction(
-      'UNLOCK_USER',
+      'SIGN_OUT_USER',
       'User',
-      adminId,
-      'admin',
-      { targetUserId, targetHandle: target.codeforcesHandle },
+      admin._id,
+      nameOf(admin),
+      {
+        targetUserId,
+        targetUsername: target.username,
+        targetHandle: target.codeforcesHandle,
+      },
       targetUserId,
     );
-    return { message: 'User unlocked' };
+    return { message: 'Signed out everywhere' };
   }
 
   /**
@@ -862,13 +988,13 @@ export class AdminService {
       if (!deletedCount)
         throw new ForbiddenException('That account can no longer be deleted.');
     });
-    this.statsCache = null;
+    this.statsCache.clear();
 
     await this.auditLogs.logAction(
       'DELETE_USER',
       'User',
       admin._id,
-      admin.username ?? admin.codeforcesHandle ?? 'admin',
+      nameOf(admin),
       {
         targetUserId,
         targetUsername: target.username,

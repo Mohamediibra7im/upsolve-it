@@ -583,7 +583,7 @@ export class AuthService implements OnModuleInit {
       'LOGIN',
       'User',
       user._id,
-      user.codeforcesHandle,
+      user.username || user.codeforcesHandle,
       { ip, role: user.role },
       user._id,
     );
@@ -887,11 +887,20 @@ export class AuthService implements OnModuleInit {
     );
   }
 
-  async setAccountLocked(userId: string, locked: boolean) {
+  /** Ends every session of the account: tokens already handed out stop working. */
+  async signOutEverywhere(userId: string) {
+    await this.setAccountLocked(userId);
+  }
+
+  /** Without `locked`, only signs the account out everywhere. */
+  async setAccountLocked(userId: string, locked?: boolean) {
     await this.transactions.run(async () => {
       await this.userModel.updateOne(
         { _id: userId },
-        { $set: { locked }, $inc: { authVersion: 1 } },
+        {
+          ...(locked === undefined ? {} : { $set: { locked } }),
+          $inc: { authVersion: 1 },
+        },
       );
       await this.revokeRefreshSessions(new Types.ObjectId(userId));
     });

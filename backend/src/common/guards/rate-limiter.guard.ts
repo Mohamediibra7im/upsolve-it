@@ -49,6 +49,12 @@ export class RateLimiterGuard implements CanActivate {
     const endpointKey = `${controller.name}.${handler.name}`;
 
     const rateLimitMap: Record<string, RateLimitOptions> = {
+      // the announcement pop-up's view and close counts: their own budget
+      'AnnouncementsController.track': {
+        points: 60,
+        duration: 60,
+        keyPrefix: 'announcements:track',
+      },
       'AuthController.login': {
         points: 5,
         duration: 60 * 15,

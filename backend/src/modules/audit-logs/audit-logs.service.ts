@@ -2,12 +2,16 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, type QueryFilter } from 'mongoose';
 import { AuditLog, AuditLogDocument } from './schemas/audit-log.schema';
+import { escapeRegex } from '../friends/utils/escape-regex';
 
 export interface AuditLogFilters {
   action?: string;
   entity?: string;
   performedBy?: string;
   performedByHandle?: string;
+  /** Inclusive range on when it happened. */
+  from?: Date;
+  to?: Date;
 }
 
 @Injectable()
@@ -71,6 +75,18 @@ export class AuditLogsService {
     }
   }
 
+  /** The newest time each user did `action`, by user id. */
+  async lastByUser(action: string) {
+    const rows = await this.auditLogModel.aggregate<{
+      _id: Types.ObjectId;
+      at: Date;
+    }>([
+      { $match: { action } },
+      { $group: { _id: '$performedBy', at: { $max: '$createdAt' } } },
+    ]);
+    return new Map(rows.map((r) => [String(r._id), r.at]));
+  }
+
   async listLogs(limit = 100, offset = 0, filters: AuditLogFilters = {}) {
     const query: QueryFilter<AuditLogDocument> = {};
 
@@ -78,9 +94,14 @@ export class AuditLogsService {
     if (filters.entity) query.entity = filters.entity;
     if (filters.performedBy)
       query.performedBy = new Types.ObjectId(filters.performedBy);
+    if (filters.from || filters.to)
+      query.createdAt = {
+        ...(filters.from && { $gte: filters.from }),
+        ...(filters.to && { $lte: filters.to }),
+      };
     if (filters.performedByHandle) {
       query.performedByHandle = {
-        $regex: filters.performedByHandle,
+        $regex: escapeRegex(filters.performedByHandle),
         $options: 'i',
       };
     }
@@ -91,7 +112,8 @@ export class AuditLogsService {
         .sort({ createdAt: -1 })
         .skip(offset)
         .limit(limit)
-        .populate('performedBy', 'codeforcesHandle avatar glyphAvatar')
+        .populate('performedBy', 'username codeforcesHandle avatar glyphAvatar')
+        .lean()
         .exec(),
       this.auditLogModel.countDocuments(query),
     ]);

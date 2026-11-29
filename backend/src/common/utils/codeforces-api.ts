@@ -17,7 +17,10 @@ export async function fetchCodeforcesUserInfo(handles: string): Promise<any[]> {
   if (data?.status !== 'OK' || !data.result) {
     const comment = data?.comment ?? '';
     if (comment.includes('not found') || comment.includes('handle')) {
-      throw new BadRequestException('Invalid Codeforces handle');
+      // the comment names the missing handle; batch callers drop it and retry
+      throw new BadRequestException('Invalid Codeforces handle', {
+        cause: comment,
+      });
     }
     throw new BadRequestException(
       'Codeforces API is currently unavailable. Please try again later.',
