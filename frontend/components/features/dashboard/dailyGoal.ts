@@ -1,7 +1,7 @@
 const DAY_MS = 86_400_000;
 
 /** Days since 1970 in UTC, from a time in seconds or milliseconds. */
-const utcDay = (time: number) =>
+export const utcDay = (time: number) =>
   Math.floor((time < 1e10 ? time * 1000 : time) / DAY_MS);
 
 /**

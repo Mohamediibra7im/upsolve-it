@@ -612,73 +612,71 @@
     margin: 4px -4px;
     background: var(--line);
   }
-  /* Account menu ("Volt slab"). Open, the trigger turns volt and the menu
-     hangs from its bottom edge, so the two read as one shape. */
+  /* Account menu. Open, the trigger and the menu share one surface and
+     one border, like an opened tab: the menu's top edge is drawn only to
+     the left of the trigger, so nothing separates the two. */
   .u-acct-trigger {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 4px 5px 4px 4px;
+    padding: 4px 8px 4px 4px;
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
     text-align: left;
     transition:
       background-color 0.15s,
-      border-color 0.15s,
-      color 0.15s;
+      border-color 0.15s;
   }
   .u-acct-trigger:hover {
     border-color: var(--line-strong);
     background: var(--surface);
   }
   .u-acct-trigger[data-state="open"] {
-    border-color: var(--accent);
+    border-color: var(--line-strong);
+    border-bottom-color: var(--surface);
     border-radius: var(--radius-md) var(--radius-md) 0 0;
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-  .u-acct-trigger[data-state="open"] .u-rank {
-    color: var(--on-accent);
+    background: var(--surface);
   }
   .u-acct-caret {
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sm);
-    color: var(--accent);
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: var(--ink-muted);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     transition:
-      background-color 0.15s,
-      border-color 0.15s;
-  }
-  .u-acct-caret svg {
-    width: 10px;
-    height: 10px;
-    fill: currentColor;
-    transition: transform 0.2s ease;
+      transform 0.2s ease,
+      stroke 0.15s;
   }
   .u-acct-trigger:hover .u-acct-caret {
-    border-color: var(--accent);
+    stroke: var(--ink);
   }
   .u-acct-trigger[data-state="open"] .u-acct-caret {
-    border-color: var(--on-accent);
-    background: var(--on-accent);
-  }
-  .u-acct-trigger[data-state="open"] .u-acct-caret svg {
     transform: rotate(180deg);
+    stroke: var(--accent);
   }
 
   .u-menu.u-acct {
-    width: 320px;
+    position: relative;
+    width: 288px;
     max-width: calc(100vw - 24px);
+    min-width: var(--radix-dropdown-menu-trigger-width);
     padding: 0;
-    border: 1px solid var(--accent);
+    border-color: var(--line-strong);
     border-top: 0;
     border-radius: var(--radius-lg) 0 var(--radius-lg) var(--radius-lg);
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
-    transform-origin: top right;
-    animation: u-acct-drop 0.18s ease-out;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+    animation: u-acct-drop 0.16s ease-out;
+  }
+  .u-menu.u-acct::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(100% - var(--radix-dropdown-menu-trigger-width) + 1px);
+    height: 1px;
+    background: var(--line-strong);
   }
   @keyframes u-acct-drop {
     from {
@@ -688,170 +686,47 @@
       clip-path: inset(0 0 0 0);
     }
   }
-  .u-acct-slab {
-    position: relative;
-    padding: 16px 16px 14px;
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-  .u-acct-slab__lbl {
-    font: 600 10px/1 var(--font-mono);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--inverse-muted);
-  }
-  .u-acct-slab__big {
-    margin-top: 8px;
-    font: 800 64px/0.85 var(--font-display);
-    text-transform: uppercase;
-  }
-  .u-acct-slab__big small {
-    margin-left: 6px;
-    font-size: 22px;
-  }
-  .u-acct-slab p {
-    margin-top: 8px;
-    font: 600 12px/16px var(--font-mono);
-  }
-  .u-acct .u-acct-cta {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    min-height: 0;
-    gap: 6px;
-    padding: 7px 10px;
-    border: 1.5px solid var(--on-accent);
-    border-radius: var(--radius-sm);
-    color: var(--on-accent);
-    font: 700 11px/1 var(--font-mono);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .u-acct .u-acct-cta svg {
-    width: 13px;
-    height: 13px;
-    transition: transform 0.15s;
-  }
-  .u-acct .u-acct-cta[data-highlighted] {
-    background: var(--on-accent);
-    color: var(--accent);
-    box-shadow: none;
-  }
-  .u-acct .u-acct-cta[data-highlighted] svg {
-    transform: translateX(2px);
-  }
-  .u-acct-meta {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border-bottom: 1px solid var(--line);
-  }
-  .u-acct-meta div {
-    padding: 10px 16px;
-  }
-  .u-acct-meta div + div {
-    border-left: 1px solid var(--line);
-  }
-  .u-acct-meta span {
+  .u-acct-lbl {
     font: 600 10px/1 var(--font-mono);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--ink-faint);
-  }
-  .u-acct-meta b {
-    display: block;
-    margin-top: 5px;
-    font: 800 20px/1 var(--font-display);
-    text-transform: uppercase;
-    color: var(--ink);
   }
   .u-acct .u-acct-item {
-    gap: 12px;
-    padding: 6px 8px;
-  }
-  .u-acct-item b {
-    display: block;
+    min-height: 34px;
+    padding: 6px 10px;
     font-size: 14px;
-    font-weight: 600;
-    line-height: 18px;
-    color: var(--ink);
   }
-  .u-acct-item small {
-    display: block;
-    font-size: 12px;
-    line-height: 15px;
+  .u-acct-item > svg:first-child,
+  .u-acct-item > span:first-child {
     color: var(--ink-faint);
+    transition: color 0.15s;
   }
-  .u-acct-ico {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--ground);
-    color: var(--ink-muted);
-    transition:
-      background-color 0.15s,
-      border-color 0.15s,
-      color 0.15s;
-  }
-  .u-acct-item[data-state="checked"] .u-acct-ico {
-    border-color: var(--accent);
+  .u-acct-item[data-highlighted] > svg:first-child,
+  .u-acct-item[data-highlighted] > span:first-child,
+  .u-acct-item[data-state="checked"] > svg:first-child {
     color: var(--accent);
   }
-  .u-acct-item[data-highlighted] .u-acct-ico {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-  .u-acct .u-acct-tail {
-    width: 14px;
-    height: 14px;
-    color: var(--ink-faint);
-  }
-  .u-acct-badge {
-    padding: 3px 6px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sm);
-    font: 600 10px/1 var(--font-mono);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ink-muted);
-  }
-  .u-acct-who {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 8px 8px 14px;
-    border-top: 1px solid var(--line);
-    background: var(--ground);
-    font-size: 13px;
-  }
-  .u-acct-who small {
-    display: block;
-    font: 600 10px/12px var(--font-mono);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-  }
-  .u-acct .u-acct-out {
-    min-height: 0;
-    gap: 8px;
-    padding: 8px 10px;
-    color: var(--failed);
-    font: 600 12px/1 var(--font-mono);
+  .u-acct .u-acct-aside {
+    font: 500 11px/1 var(--font-mono);
     letter-spacing: 0.06em;
     text-transform: uppercase;
+    color: var(--ink-faint);
   }
-  .u-acct .u-acct-out svg {
-    width: 14px;
-    height: 14px;
+  .u-acct svg.u-acct-aside {
+    width: 13px;
+    height: 13px;
+  }
+  .u-acct .u-acct-out {
+    color: var(--failed);
+  }
+  .u-acct .u-acct-out > svg:first-child {
+    color: var(--failed);
   }
   .u-acct .u-acct-out[data-highlighted] {
     background: var(--failed-soft);
     color: var(--failed);
-    box-shadow: none;
+    box-shadow: inset 2px 0 0 var(--failed);
   }
   .u-menu__scroll {
     display: flex;

@@ -1,0 +1,200 @@
+"use client";
+
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  LayoutDashboard,
+  LogOut,
+  RefreshCw,
+  Settings,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
+import UserAvatar from "@/components/shared/UserAvatar";
+import BrandIcon from "@/components/shared/BrandIcon";
+import { Rank } from "@/components/ui/kit";
+import { utcDay } from "@/components/features/dashboard/dailyGoal";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import type { User } from "@/types/User";
+
+type Props = {
+  user: User;
+  pathname: string;
+  admin: boolean;
+  loading: boolean;
+  waiting: number;
+  goal: { done: boolean; streak: number };
+  solvedTimes: (number | null | undefined)[];
+  syncing: boolean;
+  onSync: () => void;
+  onLogout: () => void;
+};
+
+/**
+ * The account menu hangs from its trigger like an opened tab: same surface,
+ * same border, no gap. Volt is only an accent inside it.
+ */
+export default function AccountMenu(p: Props) {
+  const name = p.user.username ?? p.user.codeforcesHandle;
+  const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+  const v = (s: string) => (p.loading ? "…" : s);
+
+  const pages = [
+    {
+      href: "/dashboard",
+      label: "Dashboard",
+      icon: <LayoutDashboard />,
+      on: p.pathname === "/dashboard",
+    },
+    {
+      href: "/profile",
+      label: "Your profile",
+      icon: <UserRound />,
+      on: p.pathname === "/profile" || p.pathname.startsWith("/profile/"),
+    },
+    {
+      href: "/settings",
+      label: "Settings",
+      icon: <Settings />,
+      on: p.pathname === "/settings",
+    },
+  ];
+
+  const pageItem = (pg: (typeof pages)[number]) => (
+    <DropdownMenuItem key={pg.href} asChild className="u-acct-item">
+      <Link href={pg.href} data-state={pg.on ? "checked" : undefined}>
+        {pg.icon}
+        <span className="flex-1">{pg.label}</span>
+      </Link>
+    </DropdownMenuItem>
+  );
+
+  const codeforces = p.user.codeforcesHandle && (
+    <DropdownMenuItem asChild className="u-acct-item">
+      <a
+        href={`https://codeforces.com/profile/${p.user.codeforcesHandle}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <BrandIcon name="codeforces" />
+        <span className="flex-1">Codeforces</span>
+        <span className="u-acct-aside max-w-24 truncate normal-case">
+          {p.user.codeforcesHandle}
+        </span>
+        <ArrowUpRight className="u-acct-aside" />
+      </a>
+    </DropdownMenuItem>
+  );
+
+  const adminItem = p.user.role === "admin" && (
+    <DropdownMenuItem asChild className="u-acct-item">
+      <Link
+        href="/admin/dashboard"
+        data-state={p.admin ? "checked" : undefined}
+      >
+        <ShieldCheck />
+        <span className="flex-1">Admin</span>
+        <span className="u-acct-aside">Staff</span>
+      </Link>
+    </DropdownMenuItem>
+  );
+
+  const syncItem = (
+    <DropdownMenuItem
+      onSelect={p.onSync}
+      disabled={p.syncing}
+      className="u-acct-item md:hidden"
+    >
+      <RefreshCw />
+      Sync profile
+    </DropdownMenuItem>
+  );
+
+  const signOut = (
+    <DropdownMenuItem onSelect={p.onLogout} className="u-acct-item u-acct-out">
+      <LogOut />
+      Sign out
+    </DropdownMenuItem>
+  );
+
+  // Last seven UTC days, oldest first: did the goal get met that day?
+  const solvedDays = new Set(
+    p.solvedTimes
+      .filter((t): t is number => typeof t === "number" && t > 0)
+      .map(utcDay),
+  );
+  const today = utcDay(Date.now());
+  const week = Array.from({ length: 7 }, (_, i) =>
+    solvedDays.has(today - 6 + i),
+  );
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button aria-label="Open account menu" className="u-acct-trigger">
+          <UserAvatar {...p.user} size={32} />
+          <span className="hidden text-[13px] leading-4 md:block">
+            <b className="block max-w-32 truncate">{name}</b>
+            <Rank rating={p.user.rating} showRating />
+          </span>
+          <svg className="u-acct-caret" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M2.5 4.5 6 8l3.5-3.5" />
+          </svg>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={0} className="u-acct">
+        {/* The last seven days, then the list. */}
+        <div className="border-b border-line px-3.5 pb-3 pt-3.5">
+          <div className="flex items-baseline justify-between">
+            <span className="u-acct-lbl">This week</span>
+            <span className="font-mono text-xs text-ink-muted">
+              {v(`${days(p.goal.streak)} streak`)}
+            </span>
+          </div>
+          <div className="mt-2.5 grid grid-cols-7 gap-1">
+            {week.map((done, i) => (
+              <i
+                key={i}
+                className={cn(
+                  "h-2 rounded-[1px]",
+                  done ? "bg-accent" : "bg-surface-sunk",
+                  i === 6 && !done && "outline outline-1 outline-accent/60",
+                )}
+              />
+            ))}
+          </div>
+          <div className="mt-2.5 flex justify-between font-mono text-xs">
+            <span className="text-ink-faint">
+              Today{" "}
+              <b className={p.goal.done ? "text-solved" : "text-accent-ink"}>
+                {v(p.goal.done ? "done" : "0/1")}
+              </b>
+            </span>
+            <Link
+              href="/upsolve"
+              className="-my-1 rounded-sm border border-line-strong px-2 py-1 uppercase tracking-wider text-ink-muted transition-colors hover:border-accent hover:text-ink"
+            >
+              <b className="text-ink">{v(String(p.waiting))}</b> in queue
+            </Link>
+          </div>
+        </div>
+        <div className="p-1">
+          {pages.map((pg) => pageItem(pg))}
+          <DropdownMenuSeparator />
+          {codeforces}
+          {adminItem}
+          {syncItem}
+          <DropdownMenuSeparator />
+          {signOut}
+        </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
