@@ -9,6 +9,20 @@ export interface AdminStats {
   verifiedUsers: number;
   unverifiedUsers: number;
   activeUsers: number;
+  dailyActiveUsers: number;
+  weeklyActiveUsers: number;
+  judges: { codeforces: number; atcoder: number; both: number };
+  topUsers: Array<{
+    _id: string;
+    username?: string;
+    codeforcesHandle?: string;
+    rating: number;
+    avatar?: string;
+    glyphAvatar?: string;
+    sessions: number;
+    solved: number;
+  }>;
+  days: number;
   averageRating: number;
   totalTrainings: number;
   completedTrainings: number;
@@ -49,6 +63,11 @@ const defaultStats: AdminStats = {
   verifiedUsers: 0,
   unverifiedUsers: 0,
   activeUsers: 0,
+  dailyActiveUsers: 0,
+  weeklyActiveUsers: 0,
+  judges: { codeforces: 0, atcoder: 0, both: 0 },
+  topUsers: [],
+  days: 7,
   averageRating: 0,
   totalTrainings: 0,
   completedTrainings: 0,
@@ -63,6 +82,7 @@ const defaultStats: AdminStats = {
   completedUpsolves: 0,
   upsolveSolveRate: 0,
   ratingBands: [
+    { label: "Unrated", count: 0 },
     { label: "<1200", count: 0 },
     { label: "1200-1399", count: 0 },
     { label: "1400-1599", count: 0 },
@@ -83,11 +103,12 @@ const defaultStats: AdminStats = {
 
 const fetcher = (url: string) => apiFetcher<AdminStats>(url);
 
-export function useAdminStats() {
+export function useAdminStats(days: 7 | 30 | 90 = 7) {
   const { data, error, mutate } = useSWR<AdminStats>(
-    "/api/admin/stats",
+    `/api/admin/stats?days=${days}`,
     fetcher,
     {
+      keepPreviousData: true,
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
       dedupingInterval: 60_000,
