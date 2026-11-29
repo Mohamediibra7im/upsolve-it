@@ -71,6 +71,17 @@ export const PUBLIC_PAGES = {
     description:
       "Learn how Upsolve It handles account information, Codeforces profile data, training history, and other information you share with the platform.",
   },
+  // sign-up and log-in are how people arrive from a search: indexed too
+  "/signup": {
+    title: "Create an account",
+    description:
+      "Create your free Upsolve It account, connect your Codeforces or AtCoder handle and start practising with a plan.",
+  },
+  "/login": {
+    title: "Log in",
+    description:
+      "Log in to Upsolve It to continue your practice and review your progress.",
+  },
   "/terms": {
     title: "Terms of Service",
     description:

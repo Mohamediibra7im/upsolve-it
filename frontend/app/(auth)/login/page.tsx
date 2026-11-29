@@ -1,10 +1,7 @@
 import { LoginStage } from "@/components/features/auth";
-import { appPageMetadata } from "@/lib/seo";
+import { publicPageMetadata } from "@/lib/seo";
 
-export const metadata = appPageMetadata("/login", {
-  title: "Log in",
-  description: "Log in to continue your practice and review your progress.",
-});
+export const metadata = publicPageMetadata("/login");
 
 export default function Page() {
   return <LoginStage />;

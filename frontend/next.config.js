@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'standalone',
+  output: "standalone",
   compress: true,
   reactStrictMode: true,
   poweredByHeader: false,
@@ -15,14 +15,25 @@ const nextConfig = {
   async rewrites() {
     const api = process.env.API_INTERNAL_URL;
     return api
-      ? [{ source: '/api/:path*', destination: `${api}/api/:path*` }]
+      ? [{ source: "/api/:path*", destination: `${api}/api/:path*` }]
       : [];
+  },
+  // Share images are pictures, not pages: crawlable for link previews, never
+  // listed as search results (Search Console flagged /opengraph-image).
+  async headers() {
+    // matches /opengraph-image and every nested one, hash suffix included
+    return [
+      {
+        source: "/:path*/opengraph-image(.*)",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+    ];
   },
   async redirects() {
     return [
       {
-        source: '/admin',
-        destination: '/admin/dashboard',
+        source: "/admin",
+        destination: "/admin/dashboard",
         permanent: true,
       },
     ];
@@ -43,7 +54,7 @@ const nextConfig = {
       // Ignore optional drizzle-orm dependency pulled in by rate-limiter-flexible
       config.resolve.alias = {
         ...config.resolve.alias,
-        'drizzle-orm': false,
+        "drizzle-orm": false,
       };
     }
     return config;
