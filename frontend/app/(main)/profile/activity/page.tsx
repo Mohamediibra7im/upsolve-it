@@ -1,13 +1,11 @@
 import ClientPage from "./page.client";
-import type { Metadata } from "next";
-import { NO_INDEX_ROBOTS } from "@/lib/seo";
+import { appPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = appPageMetadata("/profile/activity", {
   title: "Your activity",
   description:
     "Your practice activity over the last year and your most recent sessions.",
-  robots: NO_INDEX_ROBOTS,
-};
+});
 
 export default function Page() {
   return <ClientPage />;
