@@ -200,7 +200,7 @@ export default function NavBar({
                   <DropdownMenuTrigger asChild>
                     <button
                       aria-label="Open account menu"
-                      className="flex items-center gap-2.5 rounded-md text-left"
+                      className="group flex items-center gap-2.5 rounded-md border border-transparent px-2 py-1 text-left transition-colors hover:border-line-strong hover:bg-surface data-[state=open]:border-primary/70 data-[state=open]:bg-surface"
                     >
                       <UserAvatar {...user} size={32} />
                       <span className="hidden text-[13px] leading-4 md:block">
@@ -209,7 +209,7 @@ export default function NavBar({
                         </b>
                         <Rank rating={user.rating} showRating />
                       </span>
-                      <ChevronDown className="size-4 text-ink-muted" />
+                      <ChevronDown className="size-4 text-ink-muted transition-transform duration-150 group-data-[state=open]:rotate-180 group-data-[state=open]:text-accent-ink" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
