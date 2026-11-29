@@ -35,6 +35,13 @@ export class Announcement {
   @Prop({ default: false })
   published!: boolean;
 
+  /** Times the pop-up showed it, and times a visitor closed it. */
+  @Prop({ default: 0 })
+  views!: number;
+
+  @Prop({ default: 0 })
+  closes!: number;
+
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', required: true })
   createdBy!: Types.ObjectId;
 

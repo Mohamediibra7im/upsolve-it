@@ -1,13 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CalendarClock,
   CircleOff,
+  MoreHorizontal,
   PencilLine,
   Plus,
   Radio,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,25 +46,41 @@ const when = (iso: string) =>
     hour12: false,
   });
 
-/** Where an announcement stands right now. The state never comes as colour alone. */
-function StateBadge({ announcement }: { announcement: Announcement }) {
-  const { published, startsAt, endsAt } = announcement;
+type State = "draft" | "ended" | "scheduled" | "live";
+/** Where an announcement stands right now. */
+const stateOf = ({ published, startsAt, endsAt }: Announcement): State => {
   const now = Date.now();
-  if (!published)
+  if (!published) return "draft";
+  if (endsAt && Date.parse(endsAt) <= now) return "ended";
+  if (startsAt && Date.parse(startsAt) > now) return "scheduled";
+  return "live";
+};
+const TABS: [State | "all", string][] = [
+  ["all", "All"],
+  ["live", "Live"],
+  ["scheduled", "Scheduled"],
+  ["draft", "Drafts"],
+  ["ended", "Ended"],
+];
+
+/** The state as a badge. It never comes as colour alone. */
+function StateBadge({ announcement }: { announcement: Announcement }) {
+  const state = stateOf(announcement);
+  if (state === "draft")
     return (
       <Badge variant="line">
         <PencilLine />
         Draft
       </Badge>
     );
-  if (endsAt && Date.parse(endsAt) <= now)
+  if (state === "ended")
     return (
       <Badge>
         <CircleOff />
         Ended
       </Badge>
     );
-  if (startsAt && Date.parse(startsAt) > now)
+  if (state === "scheduled")
     return (
       <Badge variant="pending">
         <CalendarClock />
@@ -73,6 +97,7 @@ function StateBadge({ announcement }: { announcement: Announcement }) {
 
 export default function AdminAnnouncements() {
   const [page, setPage] = useState(1);
+  const [tab, setTab] = useState<State | "all">("all");
   const [pageSize, setPageSize] = useState(20);
   // null: closed. { announcement: null }: writing a new one.
   const [editor, setEditor] = useState<{
@@ -81,8 +106,22 @@ export default function AdminAnnouncements() {
   const [deleting, setDeleting] = useState<Announcement | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const { toast } = useToast();
-  const { announcements, total, isLoading, isError, mutate } =
-    useAdminAnnouncements(pageSize, (page - 1) * pageSize);
+  // ponytail: the newest 100 (the API's most), tabbed and paged here; page
+  // on the server once there are more than that
+  const {
+    announcements: all,
+    isLoading,
+    isError,
+    mutate,
+  } = useAdminAnnouncements(100, 0);
+  const inTab = all.filter((a) => tab === "all" || stateOf(a) === tab);
+  const total = inTab.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const announcements = inTab.slice((page - 1) * pageSize, page * pageSize);
+  // deleting the last row of the last page steps back a page
+  useEffect(() => {
+    if (!isLoading && page > totalPages) setPage(totalPages);
+  }, [isLoading, page, totalPages]);
 
   /** Runs one change on a row, then reloads the list and says what happened. */
   const change = async (
@@ -146,13 +185,38 @@ export default function AdminAnnouncements() {
         </Button>
       </PageHead>
 
-      <section className="u-panel" aria-label="Announcements">
-        <div className="u-panel__head">
+      <section aria-label="Announcements">
+        <div
+          role="tablist"
+          aria-label="State"
+          className="u-tabs mb-4 overflow-y-hidden"
+        >
+          {TABS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => {
+                setTab(key);
+                setPage(1);
+              }}
+            >
+              {label}{" "}
+              <span className="t-num t-muted">
+                {key === "all"
+                  ? all.length
+                  : all.filter((a) => stateOf(a) === key).length}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-3 border-y border-line py-3">
           <p className="t-sm t-muted">
             Every live announcement opens in a pop-up when someone visits,
-            newest first.
+            newest first. Shown counts each time the pop-up showed it.
           </p>
-          <span className="t-sm t-num t-muted">{total} total</span>
+          <span className="t-sm t-num t-muted ml-auto">{total} here</span>
         </div>
 
         {isLoading ? (
@@ -167,8 +231,14 @@ export default function AdminAnnouncements() {
           />
         ) : announcements.length === 0 ? (
           <AdminState
-            title="No announcements yet"
-            description="Write one with New announcement. Published, it greets visitors when they open the site."
+            title={
+              tab === "all" ? "No announcements yet" : "Nothing in this tab"
+            }
+            description={
+              tab === "all"
+                ? "Write one with New announcement. Published, it greets visitors when they open the site."
+                : "Pick another tab to see the rest."
+            }
             className="border-0"
           />
         ) : (
@@ -177,10 +247,12 @@ export default function AdminAnnouncements() {
               <thead>
                 <tr>
                   <th>Title</th>
-                  <th>Audience</th>
+                  <th className="hidden lg:table-cell">Audience</th>
                   <th>Window</th>
                   <th>State</th>
-                  <th>Updated</th>
+                  <th className="num">Shown</th>
+                  <th className="num">Closed</th>
+                  <th className="hidden xl:table-cell">Updated</th>
                   <th>
                     <span className="sr-only">Actions</span>
                   </th>
@@ -189,7 +261,7 @@ export default function AdminAnnouncements() {
               <tbody>
                 {announcements.map((a) => (
                   <tr key={a._id}>
-                    <td className="min-w-56 max-w-sm">
+                    <td className="min-w-48 max-w-sm">
                       <b className="block truncate" title={a.title}>
                         {a.title}
                       </b>
@@ -197,50 +269,56 @@ export default function AdminAnnouncements() {
                         {a.message}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap">
+                    <td className="hidden whitespace-nowrap lg:table-cell">
                       {a.audience === "members" ? "Members only" : "Everyone"}
                     </td>
-                    <td className="t-num whitespace-nowrap text-ink-muted">
-                      {a.startsAt ? when(a.startsAt) : "On publish"} to{" "}
-                      {a.endsAt ? when(a.endsAt) : "No end"}
+                    <td className="t-num t-sm whitespace-nowrap text-ink-muted">
+                      {/* two short lines instead of one wide one */}
+                      {a.startsAt ? when(a.startsAt) : "On publish"}
+                      <br />
+                      to {a.endsAt ? when(a.endsAt) : "No end"}
                     </td>
                     <td>
                       <StateBadge announcement={a} />
                     </td>
-                    <td className="t-num whitespace-nowrap text-ink-muted">
+                    <td className="num">{a.views ?? 0}</td>
+                    <td className="num">{a.closes ?? 0}</td>
+                    <td className="t-num hidden whitespace-nowrap text-ink-muted xl:table-cell">
                       {when(a.updatedAt)}
                     </td>
-                    <td>
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={!!busyId}
-                          onClick={() => setEditor({ announcement: a })}
-                        >
-                          Edit
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={!!busyId}
-                          onClick={() => void togglePublished(a)}
-                        >
-                          {busyId === a._id
-                            ? "Saving…"
-                            : a.published
-                              ? "Unpublish"
-                              : "Publish"}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          disabled={!!busyId}
-                          onClick={() => setDeleting(a)}
-                        >
-                          Delete
-                        </Button>
-                      </div>
+                    <td className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            className="u-btn--sm"
+                            disabled={!!busyId}
+                            aria-label={`Actions for ${a.title}`}
+                          >
+                            <MoreHorizontal />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onSelect={() => setEditor({ announcement: a })}
+                          >
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onSelect={() => void togglePublished(a)}
+                          >
+                            {a.published ? "Unpublish" : "Publish"}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className="text-failed"
+                            onSelect={() => setDeleting(a)}
+                          >
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </td>
                   </tr>
                 ))}
@@ -251,7 +329,7 @@ export default function AdminAnnouncements() {
 
         <AdminPager
           page={page}
-          totalPages={Math.max(1, Math.ceil(total / pageSize))}
+          totalPages={totalPages}
           pageSize={pageSize}
           disabled={isLoading}
           onPage={setPage}

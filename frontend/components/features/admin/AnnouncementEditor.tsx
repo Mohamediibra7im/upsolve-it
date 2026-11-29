@@ -350,7 +350,8 @@ export function AnnouncementEditor({
                 disabled={saving}
                 onClick={() => void save(false)}
               >
-                Save draft
+                {/* on a live one this takes it down: say so */}
+                {announcement?.published ? "Unpublish and save" : "Save draft"}
               </Button>
               <Button disabled={saving} onClick={() => void save(true)}>
                 {saving

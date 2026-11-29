@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import useSWR from "swr";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useUser } from "@/hooks/auth";
-import { apiFetcher } from "@/lib/apiClient";
+import { apiFetcher, resolveApiUrl } from "@/lib/apiClient";
 import type { CurrentAnnouncement } from "@/types/Announcement";
 import { AnnouncementBody } from "./AnnouncementDialog";
 
@@ -47,6 +47,21 @@ const ADD_EMAIL: CurrentAnnouncement = {
 
 /** One announcement at one edit: an edited announcement is shown again. */
 const markerOf = (a: CurrentAnnouncement) => `${a.id}:${a.updatedAt}`;
+
+/** Tells the server it was shown or closed, once per page load. Never in the way. */
+const reported = new Set<string>();
+function report(a: CurrentAnnouncement, what: "seen" | "closed") {
+  const key = `${what}:${markerOf(a)}`;
+  if (a === ADD_EMAIL || reported.has(key)) return;
+  reported.add(key);
+  // counting must never break the pop-up, even where fetch is missing
+  void globalThis
+    .fetch?.(resolveApiUrl(`/api/announcements/${a.id}/${what}`), {
+      method: "POST",
+      keepalive: true,
+    })
+    ?.catch(() => undefined);
+}
 
 function readDismissed(): string[] {
   try {
@@ -89,11 +104,18 @@ export default function AnnouncementPopup() {
   const count = visible.length;
   // A member with no proven judge yet is still in sign-up.
   const allowed = count > 0 && !isQuiet(pathname) && (!user || member);
-  if (!allowed || closed) return null;
+  const at = Math.min(index, Math.max(count - 1, 0));
+  const shown = allowed && !closed ? visible[at] : undefined;
+  useEffect(() => {
+    if (shown) report(shown, "seen");
+  }, [shown]);
+  if (!shown) return null;
 
-  const at = Math.min(index, count - 1);
-  const shown = visible[at];
   const close = () => {
+    // only what was on screen counts as closed
+    visible
+      .filter((a) => reported.has(`seen:${markerOf(a)}`))
+      .forEach((a) => report(a, "closed"));
     const next = [...new Set([...dismissed, ...visible.map(markerOf)])].slice(
       -DISMISSED_MAX,
     );

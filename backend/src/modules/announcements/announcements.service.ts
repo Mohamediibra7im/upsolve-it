@@ -14,7 +14,7 @@ import {
   type AnnouncementDocument,
 } from './schemas/announcement.schema';
 
-type Admin = Pick<UserDocument, '_id' | 'codeforcesHandle'>;
+type Admin = Pick<UserDocument, '_id' | 'username' | 'codeforcesHandle'>;
 
 /** Every stored field, with "not set" written as null so an update clears it. */
 const fields = (dto: AnnouncementDto) => ({
@@ -98,6 +98,16 @@ export class AnnouncementsService implements OnModuleInit {
       }));
   }
 
+  /** Counts a view or a close. Only a published announcement counts; nothing else changes. */
+  async count(id: Types.ObjectId, what: 'views' | 'closes') {
+    await this.model.updateOne(
+      { _id: id, published: true },
+      { $inc: { [what]: 1 } },
+      // a count is not an edit: it must not bring the pop-up back
+      { timestamps: false },
+    );
+  }
+
   async list(limit: number, offset: number) {
     const [announcements, total] = await Promise.all([
       this.model
@@ -161,7 +171,7 @@ export class AnnouncementsService implements OnModuleInit {
       action,
       Announcement.name,
       admin._id,
-      admin.codeforcesHandle,
+      admin.username || admin.codeforcesHandle,
       { title: announcement.title, audience: announcement.audience },
       announcement._id,
     );

@@ -22,6 +22,9 @@ export interface Announcement extends Omit<CurrentAnnouncement, "id"> {
   endsAt: string | null;
   published: boolean;
   createdAt: string;
+  /** Times the pop-up showed it, and times a visitor closed it. */
+  views?: number;
+  closes?: number;
 }
 
 /** The body of a create or an update. An update replaces every field. */

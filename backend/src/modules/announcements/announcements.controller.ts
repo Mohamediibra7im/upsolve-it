@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  NotFoundException,
   Param,
   Post,
   Put,
@@ -36,6 +38,18 @@ export class AnnouncementsController {
     // quietly missing a members-only announcement.
     if (member && !user) throw new UnauthorizedException('Unauthorized');
     return { announcements: await this.announcements.current(!!user) };
+  }
+
+  /** The pop-up reports what it showed and what was closed. No auth; rate limited. */
+  @Post(':id/:what')
+  @HttpCode(204)
+  async track(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Param('what') what: string,
+  ) {
+    if (what === 'seen') await this.announcements.count(id, 'views');
+    else if (what === 'closed') await this.announcements.count(id, 'closes');
+    else throw new NotFoundException();
   }
 }
 
