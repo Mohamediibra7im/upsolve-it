@@ -619,9 +619,9 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 4px 8px 4px 4px;
+    padding: 4px 12px 4px 4px;
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: 999px;
     text-align: left;
     transition:
       background-color 0.15s,
@@ -634,7 +634,7 @@
   .u-acct-trigger[data-state="open"] {
     border-color: var(--line-strong);
     border-bottom-color: var(--surface);
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    border-radius: 21px 21px 0 0;
     background: var(--surface);
   }
   .u-acct-caret {
@@ -1180,62 +1180,6 @@
   }
 
   /* ---------- Nav ---------- */
-  /* The upper deck: a slim strip of facts above the bar, tablets and up. */
-  .u-navtop {
-    display: none;
-  }
-  @media (min-width: 768px) {
-    .u-navtop {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-      height: 34px;
-      padding: 0
-        max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
-      border-bottom: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--ink-muted);
-      font: 500 11px/1 var(--font-mono);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-  }
-  .u-navtop > div,
-  .u-navtop a,
-  .u-navtop button,
-  .u-navtop span {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .u-navtop > div {
-    gap: 22px;
-  }
-  .u-navtop button {
-    font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-  }
-  .u-navtop a:hover,
-  .u-navtop button:hover {
-    color: var(--ink);
-  }
-  .u-navtop b {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .u-navtop svg {
-    width: 13px;
-    height: 13px;
-  }
-  .u-navtop__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-  }
   .u-nav {
     display: flex;
     align-items: center;

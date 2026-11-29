@@ -110,10 +110,10 @@ export default function AccountMenu(p: Props) {
     <DropdownMenuItem
       onSelect={p.onSync}
       disabled={p.syncing}
-      className="u-acct-item md:hidden"
+      className="u-acct-item"
     >
-      <RefreshCw />
-      Sync profile
+      <RefreshCw className={cn(p.syncing && "animate-spin")} />
+      {p.syncing ? "Syncing…" : "Sync profile"}
     </DropdownMenuItem>
   );
 

@@ -47,8 +47,6 @@ const adminLinks = [
   { href: "/admin/logs", label: "Logs" },
 ];
 
-const REPO = "https://github.com/Mohamediibra7im/upsolve-it";
-
 /** The longest matching link wins, so /training/reviews marks Reviews, not Training. */
 function activeHref(pathname: string, links: { href: string }[]) {
   return links
@@ -73,7 +71,7 @@ export default function NavBar({
   const { toast } = useToast();
   const { incoming } = useFriendRequests(!!user);
   const requests = incoming.length;
-  // The strip above the bar: where the member stands today, on every page.
+  // Where the member stands today, shown in the account menu.
   const { upsolvedProblems, isLoading: queueLoading } = useUpsolvedProblems();
   const waiting = upsolvedProblems.filter((p) => !p.solvedTime).length;
   const goal = dailyGoal(upsolvedProblems.map((p) => p.solvedTime));
@@ -103,62 +101,6 @@ export default function NavBar({
 
   return (
     <>
-      {/* The upper deck scrolls away; the bar under it stays. */}
-      <div className="u-navtop">
-        <ClientOnly>
-          {user ? (
-            <>
-              <div>
-                <Link href="/upsolve">
-                  <i className="u-navtop__dot" aria-hidden="true" />
-                  Queue
-                  <b>{queueLoading ? "…" : `${waiting} waiting`}</b>
-                </Link>
-                <span>
-                  Streak
-                  <b>
-                    {queueLoading
-                      ? "…"
-                      : `${goal.streak} ${goal.streak === 1 ? "day" : "days"}`}
-                  </b>
-                </span>
-                <span>
-                  Today
-                  <b>{queueLoading ? "…" : `${goal.done ? 1 : 0} / 1`}</b>
-                </span>
-              </div>
-              <div>
-                <button onClick={sync} disabled={isSyncing}>
-                  <RefreshCw
-                    className={cn(isSyncing && "animate-spin")}
-                    aria-hidden="true"
-                  />
-                  {isSyncing ? "Syncing…" : "Sync profile"}
-                </button>
-                <Link href="/settings">Settings</Link>
-              </div>
-            </>
-          ) : (
-            <>
-              <div>
-                <span>
-                  <i className="u-navtop__dot" aria-hidden="true" />
-                  Works with <b>Codeforces</b> + <b>AtCoder</b>
-                </span>
-                <span>Free to use</span>
-                <span className="max-lg:hidden">110 ladder levels</span>
-              </div>
-              <div>
-                <Link href="/about">About</Link>
-                <Link href="/contact">Contact</Link>
-                <a href={REPO} target="_blank" rel="noopener noreferrer">
-                  GitHub <ArrowUpRight aria-hidden="true" />
-                </a>
-              </div>
-            </>
-          )}
-        </ClientOnly>
-      </div>
       <header className="sticky top-0 z-50">
         <div className="u-nav">
           <Link href="/" aria-label="Upsolve It home" className="shrink-0">
