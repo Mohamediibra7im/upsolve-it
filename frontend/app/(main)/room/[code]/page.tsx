@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
-import { NO_INDEX_ROBOTS } from "@/lib/seo";
+import { appPageMetadata } from "@/lib/seo";
 import ClientPage from "./page.client";
 
-export const metadata: Metadata = {
-  title: "Training room",
-  description: "A shared training session: the same problems and one clock.",
-  robots: NO_INDEX_ROBOTS,
+type Props = {
+  params: Promise<{ code: string }>;
 };
 
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ code: string }>;
-}) {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { code } = await params;
+  const clean = /^[a-z0-9]{8}$/i.test(code) ? code.toLowerCase() : null;
+  return appPageMetadata(clean ? `/room/${clean}` : "/training", {
+    title: clean ? `Training room · ${clean}` : "Training room",
+    description: "A shared training session: the same problems and one clock.",
+  });
+}
+
+export default async function Page({ params }: Props) {
   const { code } = await params;
   return <ClientPage code={code} />;
 }
