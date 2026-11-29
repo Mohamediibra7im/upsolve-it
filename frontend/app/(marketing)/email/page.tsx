@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
-import { NO_INDEX_ROBOTS } from "@/lib/seo";
+import { appPageMetadata } from "@/lib/seo";
 import EmailLinkClient from "./page.client";
 
-export const metadata: Metadata = {
+export const metadata = appPageMetadata("/email", {
   title: "Email reminders",
-  robots: NO_INDEX_ROBOTS,
-};
+  description:
+    "Confirm or stop your weekly Upsolve It reminder email for problems waiting in your upsolve queue.",
+});
 
 export default async function Page({
   searchParams,
