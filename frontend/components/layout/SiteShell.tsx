@@ -23,7 +23,8 @@ export default function SiteShell({
         id="main-content"
         className={cn(
           "min-h-[calc(100dvh-4rem)] min-w-0 flex-1",
-          app && "wrap pb-[72px] pt-10",
+          app && "wrap",
+          app && (admin ? "u-admin pb-12 pt-6" : "pb-[72px] pt-10"),
         )}
       >
         {children}

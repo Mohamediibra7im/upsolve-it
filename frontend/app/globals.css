@@ -1087,6 +1087,33 @@
     cursor: pointer;
   }
 
+  /* ---------- Admin: denser, so a working screen fits without zooming out ---------- */
+  .u-admin .t-h1 {
+    font-size: clamp(24px, 2vw, 30px);
+  }
+  .u-admin .t-h2 {
+    font-size: 18px;
+  }
+  .u-admin .u-table th {
+    padding: 8px 12px;
+  }
+  .u-admin .u-table td {
+    padding: 7px 12px;
+  }
+  .u-admin .u-strip > * {
+    padding: 14px 18px;
+  }
+  .u-admin .u-stat__value {
+    font-size: 26px;
+  }
+  .u-admin .u-tabs > * {
+    padding: 8px 0;
+    font-size: 13px;
+  }
+  .u-admin .u-panel__foot {
+    padding-block: 10px;
+  }
+
   /* ---------- Timer ---------- */
   .u-timer {
     display: inline-flex;
