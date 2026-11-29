@@ -48,3 +48,20 @@ it("names an account with no Codeforces handle by its username", () => {
   );
   expect(screen.getByPlaceholderText("mona_adel")).toBeInTheDocument();
 });
+
+it("accepts the name when the stored one carries spaces or invisible characters", () => {
+  const onConfirm = jest.fn();
+  render(
+    <DeleteUserDialog
+      user={{ ...user, codeforcesHandle: "Mona_CF\u200b " }}
+      isDeleting={false}
+      onClose={jest.fn()}
+      onConfirm={onConfirm}
+    />,
+  );
+  const button = screen.getByRole("button", { name: /Delete account/ });
+  fireEvent.change(screen.getByLabelText(/to confirm/), {
+    target: { value: "Mona_CF" },
+  });
+  expect(button).toBeEnabled();
+});
