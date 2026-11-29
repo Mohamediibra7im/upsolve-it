@@ -1,6 +1,8 @@
 import { Training } from "@/types/Training";
+import { RANKS } from "@/utils/rank";
 import {
   CartesianGrid,
+  ReferenceArea,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -45,11 +47,22 @@ const tick = {
   fontFamily: "var(--font-mono)",
 };
 
-const ProgressChart = ({ history }: { history: Training[] }) => {
+const ProgressChart = ({
+  history,
+  height = 300,
+  bands = false,
+}: {
+  history: Training[];
+  height?: number;
+  /** Tint the rank bands behind the line. */
+  bands?: boolean;
+}) => {
   const sorted = [...history].sort((a, b) => a.startTime - b.startTime);
 
+  // A session without a solve has no performance; leave a gap, not a drop to 0.
   const chartData = sorted.map((training, index) => ({
     ...training,
+    performance: training.performance > 0 ? training.performance : null,
     sessionNumber: index + 1,
     formattedDate: formatAxisLabel(
       training.startTime,
@@ -59,7 +72,7 @@ const ProgressChart = ({ history }: { history: Training[] }) => {
 
   const perfValues = chartData
     .map((d) => d.performance)
-    .filter((v) => typeof v === "number" && Number.isFinite(v));
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
   const minPerf = perfValues.length > 0 ? Math.min(...perfValues) : 0;
   const maxPerf = perfValues.length > 0 ? Math.max(...perfValues) : 100;
   const span = maxPerf - minPerf || 100;
@@ -70,11 +83,22 @@ const ProgressChart = ({ history }: { history: Training[] }) => {
   ];
 
   return (
-    <ResponsiveContainer width="100%" height={300}>
+    <ResponsiveContainer width="100%" height={height}>
       <LineChart
         data={chartData}
         margin={{ top: 10, right: 10, left: 0, bottom: 5 }}
       >
+        {bands &&
+          RANKS.map((r, i) => (
+            <ReferenceArea
+              key={r.name}
+              y1={Math.max(r.min, yDomain[0])}
+              y2={Math.min(RANKS[i + 1]?.min ?? 4000, yDomain[1])}
+              fill={`var(--rank-${r.key})`}
+              fillOpacity={0.07}
+              ifOverflow="hidden"
+            />
+          ))}
         <CartesianGrid stroke="var(--line)" vertical={false} />
         <XAxis
           dataKey="formattedDate"
@@ -125,6 +149,7 @@ const ProgressChart = ({ history }: { history: Training[] }) => {
             stroke: "var(--accent-ink)",
             strokeWidth: 2,
           }}
+          connectNulls
           isAnimationActive={false}
         />
       </LineChart>

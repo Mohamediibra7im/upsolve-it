@@ -1,142 +1,56 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, RotateCw } from "lucide-react";
 import {
+  byMode,
+  byRating,
+  byTag,
+  comfortZone,
   History,
-  ModeBreakdown,
+  ModeLanes,
   ProgressChart,
+  RatingSteps,
+  TagTiles,
+  totals,
 } from "@/components/features/statistics";
+import ActivityHeatmap from "@/components/shared/ActivityHeatmap";
 import Loader from "@/components/shared/Loader";
 import UpsolveReminder from "@/components/shared/UpsolveReminder";
 import { Button } from "@/components/ui/button";
-import { Bar, EmptyState, PageHead, Stat } from "@/components/ui/kit";
+import { EmptyState, PageHead, Rank } from "@/components/ui/kit";
 import { useUser } from "@/hooks/auth";
-import { useHistory } from "@/hooks/data";
-import { averageEffectiveProblemRatingForSession } from "@/services/training/effectiveProblemRating";
-import {
-  isTrainingProblemCountedSolved,
-  trainingSessionHasSolve,
-} from "@/services/training/problemCountedSolved";
-import {
-  formatTrainingModeLabel,
-  normalizeTrainingMode,
-  TRAINING_MODE_ORDER,
-} from "@/services/training/trainingModeLabel";
-import type { Training } from "@/types/Training";
-import type { TrainingMode } from "@/types/TrainingMode";
+import { useHistory, useUpsolvedProblems } from "@/hooks/data";
+import "./stats.css";
 
-const fmt = (value: number | null) =>
-  value === null || Number.isNaN(value) ? "—" : value;
-
-const countSolvedInSession = (session: Training) =>
-  session.problems.filter(isTrainingProblemCountedSolved).length;
+const dash = (v: number | null) => (v === null ? "—" : v);
+const signed = (v: number) => (v > 0 ? `+${v}` : String(v));
+const since = (ts: number | null) =>
+  ts
+    ? new Date(ts).toLocaleDateString(undefined, {
+        month: "short",
+        year: "numeric",
+      })
+    : "";
 
 export default function StatisticsPage() {
   const { user, isLoading: isUserLoading } = useUser();
   const { history, isLoading, deleteTraining, isDeleting, error, refresh } =
     useHistory();
+  const { upsolvedProblems } = useUpsolvedProblems();
   const [isRetrying, setIsRetrying] = useState(false);
 
-  const stats = useMemo(() => {
+  const data = useMemo(() => {
     if (history.length === 0) return null;
-
-    const totalSessions = history.length;
-    const totalProblems = history.reduce(
-      (acc, session) => acc + session.problems.length,
-      0,
-    );
-    const solvedProblems = history.reduce(
-      (acc, session) => acc + countSolvedInSession(session),
-      0,
-    );
-
-    const sessionsWithSolve = history.filter(trainingSessionHasSolve);
-
-    const averagePerformance =
-      sessionsWithSolve.length > 0
-        ? Math.round(
-            sessionsWithSolve.reduce(
-              (acc, session) => acc + (session.performance ?? 0),
-              0,
-            ) / sessionsWithSolve.length,
-          )
-        : null;
-
-    const bestPerformance =
-      sessionsWithSolve.length > 0
-        ? Math.max(...sessionsWithSolve.map((s) => s.performance ?? 0))
-        : null;
-
-    const solvedChronological = [...sessionsWithSolve].sort(
-      (a, b) => a.startTime - b.startTime,
-    );
-    const recentTrend =
-      solvedChronological.length >= 2
-        ? (solvedChronological.at(-1)?.performance ?? 0) -
-          (solvedChronological.at(-2)?.performance ?? 0)
-        : null;
-
-    const averageRating = Math.round(
-      history.reduce(
-        (acc, session) =>
-          acc + averageEffectiveProblemRatingForSession(session),
-        0,
-      ) / totalSessions,
-    );
-
+    const steps = byRating(history);
     return {
-      totalSessions,
-      totalProblems,
-      solvedProblems,
-      averagePerformance,
-      bestPerformance,
-      recentTrend,
-      averageRating,
-      solvingRate:
-        totalProblems > 0
-          ? Math.round((solvedProblems / totalProblems) * 100)
-          : 0,
+      t: totals(history),
+      modes: byMode(history),
+      tags: byTag(history, 12),
+      steps,
+      comfort: comfortZone(steps),
     };
-  }, [history]);
-
-  const statsByMode = useMemo(() => {
-    const groups = new Map<TrainingMode, Training[]>();
-    for (const session of history) {
-      const mode = normalizeTrainingMode(session.trainingMode);
-      groups.set(mode, [...(groups.get(mode) ?? []), session]);
-    }
-    return TRAINING_MODE_ORDER.filter((m) => groups.has(m)).map((mode) => {
-      const sessions = groups.get(mode)!;
-      const totalProblems = sessions.reduce(
-        (acc, s) => acc + s.problems.length,
-        0,
-      );
-      const solved = sessions.reduce(
-        (acc, s) => acc + countSolvedInSession(s),
-        0,
-      );
-      const withSolve = sessions.filter(trainingSessionHasSolve);
-      const performances = withSolve.map((s) => s.performance ?? 0);
-
-      return {
-        mode,
-        label: formatTrainingModeLabel(mode),
-        sessions: sessions.length,
-        totalProblems,
-        solved,
-        averagePerformance:
-          withSolve.length > 0
-            ? Math.round(
-                performances.reduce((a, b) => a + b, 0) / withSolve.length,
-              )
-            : 0,
-        bestPerformance: withSolve.length > 0 ? Math.max(...performances) : 0,
-        solvingRate:
-          totalProblems > 0 ? Math.round((solved / totalProblems) * 100) : 0,
-      };
-    });
   }, [history]);
 
   if (isUserLoading || !user) return <Loader fullScreen={false} />;
@@ -150,121 +64,26 @@ export default function StatisticsPage() {
     }
   };
 
-  return (
+  const actions = (
     <>
-      <PageHead eyebrow="Statistics" title="See the practice paying off.">
-        {stats && (
-          <>
-            <Link href="/upsolve" className="u-btn u-btn--sm">
-              Open your upsolve queue
-            </Link>
-            <Link href="/training" className="u-btn">
-              Start a training session <ArrowUpRight />
-            </Link>
-          </>
-        )}
-      </PageHead>
+      <Link href="/upsolve" className="u-btn u-btn--sm">
+        Open your upsolve queue
+      </Link>
+      <Link href="/training" className="u-btn u-btn--primary">
+        Start a training session <ArrowUpRight />
+      </Link>
+    </>
+  );
 
-      <div className="grid gap-6">
+  if (isLoading)
+    return <Loader fullScreen={false} message="Loading your sessions…" />;
+
+  if (!data)
+    return (
+      <>
+        <PageHead eyebrow="Statistics" title="See the practice paying off." />
         <UpsolveReminder />
-
-        {isLoading ? (
-          <Loader fullScreen={false} message="Loading your sessions…" />
-        ) : stats ? (
-          <>
-            <section className="u-panel u-strip" aria-label="Headline numbers">
-              <Stat
-                label="Sessions"
-                value={stats.totalSessions}
-                sub="Sessions recorded"
-              />
-              <Stat
-                label="Average performance"
-                value={fmt(stats.averagePerformance)}
-                sub={
-                  stats.recentTrend === null ? (
-                    "Sessions with at least one solve"
-                  ) : (
-                    <>
-                      Latest session{" "}
-                      <span className="t-num">
-                        {stats.recentTrend > 0 && "+"}
-                        {stats.recentTrend}
-                      </span>{" "}
-                      on the one before
-                    </>
-                  )
-                }
-              />
-              <Stat
-                label="Best performance"
-                value={fmt(stats.bestPerformance)}
-                sub="Sessions with at least one solve"
-              />
-              <Stat
-                label="Problems solved"
-                value={stats.solvedProblems}
-                sub={`of ${stats.totalProblems} attempted`}
-              />
-              <Stat
-                label="Solve rate"
-                value={stats.solvingRate}
-                unit="%"
-                sub={
-                  <Bar
-                    value={stats.solvingRate}
-                    label="Overall solve rate"
-                    className="mt-1"
-                  />
-                }
-              />
-              <Stat
-                label="Average problem rating"
-                value={fmt(stats.averageRating)}
-                sub="Across every set"
-              />
-            </section>
-
-            <div className="grid min-w-0 gap-6 lg:grid-cols-12">
-              <section className="u-panel lg:col-span-7">
-                <div className="u-panel__head">
-                  <h2 className="t-h2">Performance over time</h2>
-                  <span className="t-sm t-muted">
-                    Every session adds to the picture.
-                  </span>
-                </div>
-                <div className="u-panel__body">
-                  <ProgressChart history={history} />
-                </div>
-              </section>
-
-              <section className="u-panel lg:col-span-5">
-                <div className="u-panel__head">
-                  <h2 className="t-h2">By mode</h2>
-                  <span className="t-sm t-muted">
-                    Performance in sessions with a solve
-                  </span>
-                </div>
-                <ModeBreakdown statsByMode={statsByMode} />
-              </section>
-            </div>
-
-            <section className="u-panel">
-              <div className="u-panel__head">
-                <h2 className="t-h2">Session history</h2>
-                <span className="t-sm t-muted">
-                  <span className="t-num">{stats.totalSessions}</span>{" "}
-                  {stats.totalSessions === 1 ? "session" : "sessions"}
-                </span>
-              </div>
-              <History
-                history={history}
-                deleteTraining={deleteTraining}
-                isDeleting={isDeleting}
-              />
-            </section>
-          </>
-        ) : error ? (
+        {error ? (
           <div role="alert">
             <EmptyState
               title="Your history did not load."
@@ -295,6 +114,130 @@ export default function StatisticsPage() {
             and how both move over time.
           </EmptyState>
         )}
+      </>
+    );
+
+  const { t, modes, tags, steps, comfort } = data;
+  const perf = t.averagePerformance;
+
+  const sentence = (
+    <>
+      <span className="t-num">{t.sessions}</span>{" "}
+      {t.sessions === 1 ? "session" : "sessions"} since {since(t.first)}.{" "}
+      <span className="t-num">{t.solved}</span> of{" "}
+      <span className="t-num">{t.problems}</span> problems solved
+      {t.trend !== null && (
+        <>
+          , and your latest session landed{" "}
+          <b className="t-num" data-trend={t.trend >= 0 ? "up" : "down"}>
+            {signed(t.trend)}
+          </b>{" "}
+          on the one before
+        </>
+      )}
+      .
+    </>
+  );
+
+  const figures: [string, ReactNode, ReactNode?][] = [
+    ["Average performance", dash(perf)],
+    ["Best", dash(t.bestPerformance)],
+    ["Latest", dash(t.latestPerformance)],
+    ["Solved", t.solved, `/${t.problems}`],
+    ["Solve rate", t.rate, "%"],
+    ["Avg problem", dash(t.averageRating)],
+  ];
+
+  /* The line is the page: numbers sit on it, the rest hangs below. */
+  return (
+    <>
+      <div className="mb-6">
+        <UpsolveReminder />
+      </div>
+
+      <div className="st-b">
+        <section className="st-b__wall" aria-label="Performance over time">
+          <div className="st-b__over">
+            <div>
+              <p className="t-eyebrow">Statistics</p>
+              <h1 className="st-b__title">
+                <span className="t-num">{dash(perf)}</span> average
+              </h1>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {perf && <Rank rating={perf} />}
+                <p className="st-b__say">{sentence}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-start gap-3">{actions}</div>
+          </div>
+          <ProgressChart history={history} height={440} bands />
+        </section>
+
+        <dl className="st-b__ticker">
+          {figures.map(([label, value, unit]) => (
+            <div key={label}>
+              <dt className="t-eyebrow">{label}</dt>
+              <dd className="t-num">
+                {value}
+                {unit && <small>{unit}</small>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="st-b__pair">
+          <section aria-labelledby="st-steps">
+            <h2 id="st-steps" className="t-h2">
+              Difficulty ladder
+            </h2>
+            <p className="t-sm t-muted">
+              Column height is how often you met a rating; the lit part is how
+              often you solved it.
+            </p>
+            <div className="mt-6">
+              <RatingSteps steps={steps} comfort={comfort} />
+            </div>
+          </section>
+          <section aria-labelledby="st-modes">
+            <h2 id="st-modes" className="t-h2">
+              Modes
+            </h2>
+            <div className="mt-2">
+              <ModeLanes modes={modes} />
+            </div>
+          </section>
+        </div>
+
+        <section aria-labelledby="st-tags">
+          <h2 id="st-tags" className="t-h2">
+            Topics
+          </h2>
+          <p className="t-sm t-muted">
+            Your most practised topics, and how often you solve each.
+          </p>
+          <div className="mt-5">
+            <TagTiles tags={tags} />
+          </div>
+        </section>
+
+        <ActivityHeatmap
+          history={history}
+          upsolvedProblems={upsolvedProblems}
+        />
+
+        <section className="u-panel" aria-labelledby="st-hist">
+          <div className="u-panel__head">
+            <h2 id="st-hist" className="t-h2">
+              Every session
+            </h2>
+            <span className="t-sm t-muted">Newest first</span>
+          </div>
+          <History
+            history={[...history].sort((a, b) => b.startTime - a.startTime)}
+            deleteTraining={deleteTraining}
+            isDeleting={isDeleting}
+          />
+        </section>
       </div>
     </>
   );
