@@ -163,7 +163,7 @@ function Row({ p, query }: { p: CatalogProblem; query: CatalogQuery }) {
           </span>
         ) : (
           <span className="text-ink-faint">
-            <span aria-hidden="true">—</span>
+            <span aria-hidden="true">-</span>
             <span className="sr-only">Unrated</span>
           </span>
         )}

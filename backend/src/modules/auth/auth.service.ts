@@ -54,7 +54,7 @@ const refreshLimiter = new RateLimiterMemory({
   blockDuration: 600,
 });
 
-// Per-user failed-login throttle — 5 wrong within window → temporary block
+// Per-user failed-login throttle: 5 wrong within window → temporary block
 // (auto-clears after blockDuration). Not a permanent lock.
 const loginUserLimiter = new RateLimiterMemory({
   points: 5,
@@ -135,7 +135,7 @@ export class AuthService implements OnModuleInit {
   private readonly logger = new Logger(AuthService.name);
   // Reset/verification tokens are signed with a DIFFERENT secret than access
   // tokens. This is what prevents a password-reset token from ever verifying
-  // as a session token (account-takeover fix) — without needing a `type` claim,
+  // as a session token (account-takeover fix), without needing a `type` claim,
   // so access tokens issued before this change keep working (no forced logout).
   private readonly resetSecret: string;
 
@@ -576,7 +576,7 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // ponytail: successful login — reset per-user fail counter.
+    // ponytail: successful login, reset per-user fail counter.
     await loginUserLimiter.delete(String(user._id));
 
     await this.auditLogs.logAction(

@@ -1,7 +1,7 @@
 import { ogImage, RANK_HEX } from "@/lib/og";
 
 export const alt =
-  "Find a problem: Codeforces and AtCoder in one list — Upsolve It";
+  "Find a problem: Codeforces and AtCoder in one list | Upsolve It";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

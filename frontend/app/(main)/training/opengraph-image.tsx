@@ -1,6 +1,6 @@
 import { ogImage } from "@/lib/og";
 
-export const alt = "Training sessions and live workspace — Upsolve It";
+export const alt = "Training sessions and live workspace | Upsolve It";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

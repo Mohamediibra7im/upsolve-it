@@ -117,7 +117,7 @@ const ProblemRow = ({
           className="u-prow__rating text-ink-faint"
           aria-label="Rating hidden"
         >
-          —
+          -
         </span>
       ) : (
         <span

@@ -69,7 +69,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
 
     // Log by severity: 5xx are real server errors (with stack); expected client
-    // failures (401/403/404/429 and other 4xx) are not errors — logging them at
+    // failures (401/403/404/429 and other 4xx) are not errors: logging them at
     // ERROR buries genuine problems. A logged-out user hitting a guarded route
     // is normal traffic.
     const logLine = `${request.method} ${request.url} - ${status} - ${message}`;

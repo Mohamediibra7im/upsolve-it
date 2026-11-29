@@ -59,7 +59,7 @@ export default function ProfileActivityPage() {
                       {s.problems.filter(isTrainingProblemCountedSolved).length}
                       /{s.problems.length}
                     </td>
-                    <td className="num">{s.performance ?? "—"}</td>
+                    <td className="num">{s.performance ?? "-"}</td>
                   </tr>
                 ))}
               </tbody>

@@ -33,7 +33,7 @@ export class AdminController {
     return await this.admin.stats(STAT_RANGES.includes(n) ? n : 7);
   }
 
-  /** Public — no auth required. Returns only the total user count. */
+  /** Public, no auth required. Returns only the total user count. */
   @Get('users/count')
   async usersCount() {
     return await this.admin.getUserCount();

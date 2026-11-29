@@ -1,7 +1,7 @@
 import { ogImage } from "@/lib/og";
 
 export const alt =
-  "Upsolve It — Make your next solve count. Competitive programming practice, with a plan.";
+  "Upsolve It: Make your next solve count. Competitive programming practice, with a plan.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

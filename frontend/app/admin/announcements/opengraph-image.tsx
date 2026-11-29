@@ -1,6 +1,6 @@
 import { ogImage } from "@/lib/og";
 
-export const alt = "Admin announcements — Upsolve It";
+export const alt = "Admin announcements | Upsolve It";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

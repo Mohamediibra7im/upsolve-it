@@ -71,7 +71,7 @@ export default function UpsolveRow({
           {when && ` · ${solved ? "solved" : "added"} ${when}`}
         </p>
       </div>
-      <span className="u-prow__rating">{problem.rating || "—"}</span>
+      <span className="u-prow__rating">{problem.rating || "-"}</span>
       <div className="flex items-center gap-1">
         <Badge variant={solved ? "solved" : "pending"} className="mr-1">
           {solved ? (

@@ -1,7 +1,7 @@
 import { ogImage, RANK_HEX } from "@/lib/og";
 import { RANKS } from "@/utils/rank";
 
-export const alt = "Topics by rating — Upsolve It";
+export const alt = "Topics by rating | Upsolve It";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

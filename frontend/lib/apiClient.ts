@@ -214,7 +214,7 @@ export const swrFetcher = (url: string) => apiFetcher<any>(url);
  */
 export const proactiveSwrFetcher = async (url: string) => {
   await refreshToken().catch(() => {
-    /* noop — endpoint works without auth */
+    /* noop: endpoint works without auth */
   });
   return apiFetcher<any>(url);
 };

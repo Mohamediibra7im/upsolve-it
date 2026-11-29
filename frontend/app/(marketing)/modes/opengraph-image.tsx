@@ -1,7 +1,7 @@
 import { ogImage } from "@/lib/og";
 import { MODES } from "@/components/features/landing/modes";
 
-export const alt = "Five ways to train — Upsolve It";
+export const alt = "Five ways to train | Upsolve It";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

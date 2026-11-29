@@ -77,7 +77,7 @@ export default function ActivityHeatmap({
       "Busiest day",
       total
         ? new Date(2024, 0, 7 + busiest).toLocaleDateString(undefined, { weekday: "long" })
-        : "—",
+        : "-",
       "of the week",
     ],
   ];

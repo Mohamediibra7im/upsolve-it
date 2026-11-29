@@ -2,7 +2,7 @@ import { ogImage } from "@/lib/og";
 import { RANK_HEX } from "@/lib/og";
 import { RANKS } from "@/utils/rank";
 
-export const alt = "The ladder: 110 levels from 900 to 4050 — Upsolve It";
+export const alt = "The ladder: 110 levels from 900 to 4050 | Upsolve It";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

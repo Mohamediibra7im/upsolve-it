@@ -37,8 +37,8 @@ export default function ProfileOverviewPage() {
         />
         <Stat
           label="Avg. performance"
-          value={training.avgPerformance ?? "—"}
-          sub={`Best ${training.bestPerformance ?? "—"}`}
+          value={training.avgPerformance ?? "-"}
+          sub={`Best ${training.bestPerformance ?? "-"}`}
         />
         <Stat
           label="Upsolved"

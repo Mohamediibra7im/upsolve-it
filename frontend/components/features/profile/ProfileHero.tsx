@@ -112,7 +112,7 @@ export default function ProfileHero({
       >
         <div>
           <p className="t-eyebrow">Codeforces rating</p>
-          <p className="t-num-xl mt-3">{rating || "—"}</p>
+          <p className="t-num-xl mt-3">{rating || "-"}</p>
           <p className="t-h2 mt-2">{rankName(rating)}</p>
         </div>
         <div className="grid gap-3">

@@ -233,7 +233,7 @@ export default function SessionReviewPage() {
             <b>
               {solved.length > 0
                 ? `${minutes(summary.averageTimePerProblem)}m`
-                : "—"}
+                : "-"}
             </b>
             {solved.length > 0 && (
               <small>expected about {minutes(expected)}m</small>

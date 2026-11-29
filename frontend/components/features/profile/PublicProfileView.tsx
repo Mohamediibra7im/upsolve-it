@@ -99,7 +99,7 @@ export default function PublicProfileView({
           />
           <Stat
             label="Upsolve rate"
-            value={stats.upsolveTotal > 0 ? upsolveRate : "—"}
+            value={stats.upsolveTotal > 0 ? upsolveRate : "-"}
             unit={stats.upsolveTotal > 0 ? "%" : undefined}
             sub={`${stats.upsolved.toLocaleString("en-US")} of ${plural(stats.upsolveTotal, "problem")} upsolved`}
           />

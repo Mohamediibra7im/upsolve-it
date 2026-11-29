@@ -99,8 +99,8 @@ export function ModeLanes({ modes }: { modes: ModeLine[] }) {
               {m.solved}/{m.problems} · {m.rate}%
             </span>
             <span className="t-muted">
-              avg <b className="text-ink">{m.averagePerformance ?? "—"}</b> ·
-              best <b className="text-ink">{m.bestPerformance ?? "—"}</b>
+              avg <b className="text-ink">{m.averagePerformance ?? "-"}</b> ·
+              best <b className="text-ink">{m.bestPerformance ?? "-"}</b>
             </span>
           </div>
         </li>

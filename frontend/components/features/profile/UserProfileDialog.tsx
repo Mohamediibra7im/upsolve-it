@@ -206,7 +206,7 @@ export function UserProfileDialog({
                               {problem.rating}
                             </span>
                           ) : (
-                            <span className="u-prow__rating">—</span>
+                            <span className="u-prow__rating">-</span>
                           )}
                         </div>
                       ))

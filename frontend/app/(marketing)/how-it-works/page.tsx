@@ -196,7 +196,7 @@ export default function Page() {
                       </td>
                       <td className="num">{p.attempts}</td>
                       <td className="num whitespace-nowrap">
-                        {p.minutes === null ? "—" : `${p.minutes}m`} /{" "}
+                        {p.minutes === null ? "-" : `${p.minutes}m`} /{" "}
                         {expectedTimeSecondsFromRating(EXAMPLE_SET[i]) / 60}m
                       </td>
                       <td>

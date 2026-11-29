@@ -30,7 +30,7 @@ Identity management with JWT auth, password reset, and a Codeforces profile veri
 - **Endpoints**: `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/auth/logout`, `POST /api/auth/reset-password`, `POST /api/auth/sync-profile`, `POST /api/auth/generate-verification-code`, `POST /api/auth/verify-codeforces-profile`
 
 ### 2. Friends System
-Full friend request lifecycle — send, accept, decline, cancel, and remove. Supports viewing friends' training statistics for social competitive tracking.
+Full friend request lifecycle: send, accept, decline, cancel, and remove. Supports viewing friends' training statistics for social competitive tracking.
 
 - **Endpoints**: `POST /api/friends/requests`, `POST /api/friends/requests/:id/accept`, `POST /api/friends/requests/:id/decline`, `DELETE /api/friends/requests/:id`, `GET /api/friends`, `GET /api/friends/:id/stats`, `DELETE /api/friends/:id`
 
@@ -57,7 +57,7 @@ Tracks unsolved problems from training sessions for later practice. Supports cre
 - **Endpoints**: `GET /api/upsolve`, `POST /api/upsolve`, `DELETE /api/upsolve/:id`, `POST /api/upsolve/refresh`
 
 ### 7. User Statistics
-Aggregated training statistics per user — total sessions, problems solved, performance averages, and per-mode breakdowns. Powers the friends stats view.
+Aggregated training statistics per user: total sessions, problems solved, performance averages, and per-mode breakdowns. Powers the friends stats view.
 
 ### 8. Contact & Signal Support
 Handles incoming support signals, generates premium HTML email templates, and routes transmissions to the HNU ICPC intelligence center.
@@ -124,7 +124,7 @@ Rate limit headers (`X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-R
 
 ## 🔧 Scripts
 
-- `scripts/award-verification-xp.js` — Migration script to retroactively award verification XP to existing verified users.
+- `scripts/award-verification-xp.js`: Migration script to retroactively award verification XP to existing verified users.
 
 ## Scripts
 

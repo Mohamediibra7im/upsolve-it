@@ -201,7 +201,7 @@ describe('UserStatsService', () => {
       upsolveModel.find.mockReturnValue(queryChain([]));
 
       // First 5 calls (trainings) yield day-0..day-4 → populate days set
-      // Next 7 calls (loop) yield day-0..day-6 — first 5 match → activeInLast7 = 5
+      // Next 7 calls (loop) yield day-0..day-6: first 5 match → activeInLast7 = 5
       const dayKeyMock = jest
         .fn()
         .mockReturnValueOnce('day-0')

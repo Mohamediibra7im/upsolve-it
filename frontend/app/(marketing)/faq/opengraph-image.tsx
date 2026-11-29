@@ -1,7 +1,7 @@
 import { ogImage } from "@/lib/og";
 import { FAQ_GROUPS } from "@/components/features/landing/Faq";
 
-export const alt = "Frequently asked questions — Upsolve It";
+export const alt = "Frequently asked questions | Upsolve It";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

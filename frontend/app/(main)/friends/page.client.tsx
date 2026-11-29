@@ -35,7 +35,7 @@ const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 const oldest = (at: string | null) =>
   at
     ? days(Math.max(0, Math.floor((Date.now() - Date.parse(at)) / 86_400_000)))
-    : "—";
+    : "-";
 
 function Person({ who }: { who: FriendSummary }) {
   return <UserAvatar {...who} size={32} />;

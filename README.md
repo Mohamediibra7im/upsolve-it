@@ -8,7 +8,7 @@
 
 **Make your next solve count. Competitive programming practice, with a plan.**
 
-Timed problem sets built around your rating, an upsolve queue that keeps every problem you miss, weekly email reminders, and progress analytics — built for competitive programmers who want every attempt to pay off. Works with Codeforces today, and built so other platforms can follow.
+Timed problem sets built around your rating, an upsolve queue that keeps every problem you miss, weekly email reminders, and progress analytics, built for competitive programmers who want every attempt to pay off. Works with Codeforces today, and built so other platforms can follow.
 
 [![Live App](https://img.shields.io/badge/Live-upsolve--it.hnuicpc.tech-c8f52a?style=flat-square&labelColor=0b0c0a)](https://upsolve-it.hnuicpc.tech)
 [![CI/CD](https://github.com/Mohamediibra7im/upsolve-it/actions/workflows/ci.yml/badge.svg)](https://github.com/Mohamediibra7im/upsolve-it/actions/workflows/ci.yml)
@@ -28,9 +28,9 @@ Timed problem sets built around your rating, an upsolve queue that keeps every p
 
 Most rating growth in competitive programming happens **after** the contest timer hits zero. Upsolve It connects deliberate practice with consistent follow-through:
 
-1. **Train with structure** — generate problem sets tailored to your rating, target level, and weak topics.
-2. **Never lose an unsolved problem** — automatically collect unsolved training problems and failed attempts from recent contests.
-3. **Keep showing up** — sync solved status straight from your judge, get weekly email nudges for lingering problems, and track streaks and consistency over time.
+1. **Train with structure**: generate problem sets tailored to your rating, target level, and weak topics.
+2. **Never lose an unsolved problem**: automatically collect unsolved training problems and failed attempts from recent contests.
+3. **Keep showing up**: sync solved status straight from your judge, get weekly email nudges for lingering problems, and track streaks and consistency over time.
 
 > **Platforms:** Upsolve It works with **Codeforces** today: your handle, your rating, the problems, and the verdicts all come from there. More platforms are planned.
 
@@ -70,7 +70,7 @@ Pick a mode on the training page and its lane opens with everything it needs. Se
 - **Friends**: Send, accept, decline, cancel, and remove friend requests, and view friends' training statistics.
 
 ### Security & Administration
-- **Cookie-based JWT Auth**: HttpOnly access (`15m`) and rotating refresh (`7d`) cookies — tokens are never stored in `localStorage`.
+- **Cookie-based JWT Auth**: HttpOnly access (`15m`) and rotating refresh (`7d`) cookies. Tokens are never stored in `localStorage`.
 - **Codeforces Ownership Verification**: Expiring verification codes placed in your Codeforces profile's *First name* field verify handle ownership and power password recovery.
 - **Hardened HTTP Layer**: Helmet CSP, exact-origin CORS allowlist (no wildcard preview origins), global DTO whitelist validation, Zod startup env validation, and per-endpoint rate limiting (`X-RateLimit-*` & `Retry-After` headers).
 - **Admin Console (`/admin`)**: User directory, role management, account lock/unlock, single & batch Codeforces profile sync, user stats inspection, and structured audit logs.
@@ -243,19 +243,19 @@ cd frontend && npm ci && npm run dev
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `MONGODB_URI_DEV` / `MONGODB_URI_PROD` | One DB URI required | — | Environment-specific MongoDB URIs (`MONGODB_URI` / `MONGO_URL` work as fallbacks) |
-| `JWT_SECRET` | Yes | — | Signing key for access tokens (minimum 32 characters) |
-| `JWT_REFRESH_SECRET` | Yes | — | Signing key for refresh tokens (minimum 32 characters) |
+| `MONGODB_URI_DEV` / `MONGODB_URI_PROD` | One DB URI required | - | Environment-specific MongoDB URIs (`MONGODB_URI` / `MONGO_URL` work as fallbacks) |
+| `JWT_SECRET` | Yes | - | Signing key for access tokens (minimum 32 characters) |
+| `JWT_REFRESH_SECRET` | Yes | - | Signing key for refresh tokens (minimum 32 characters) |
 | `PORT` | No | `3000` | Port the NestJS server binds to (on `::`) |
 | `NODE_ENV` | No | `development` | `development`, `production`, or `test` |
 | `FRONTEND_ORIGIN` | No | `http://localhost:3001` | Primary trusted frontend origin for CORS and email links |
-| `APP_URL` | No | — | Public app base URL used in reminder email links (falls back to `FRONTEND_ORIGIN`) |
-| `CORS_ORIGINS` | No | — | Comma-separated list of additional exact `http(s)://` origins |
+| `APP_URL` | No | - | Public app base URL used in reminder email links (falls back to `FRONTEND_ORIGIN`) |
+| `CORS_ORIGINS` | No | - | Comma-separated list of additional exact `http(s)://` origins |
 | `JWT_EXPIRATION` / `JWT_REFRESH_EXPIRATION` | No | `15m` / `7d` | Token lifetimes |
-| `SMTP_EMAIL` / `SMTP_PASSWORD` | No | — | Gmail SMTP credentials enabling weekly upsolve reminder emails |
-| `SWAGGER_USER` / `SWAGGER_PASSWORD` | No | — | Optional HTTP Basic Auth credentials protecting `/docs` and `/docs-json` |
+| `SMTP_EMAIL` / `SMTP_PASSWORD` | No | - | Gmail SMTP credentials enabling weekly upsolve reminder emails |
+| `SWAGGER_USER` / `SWAGGER_PASSWORD` | No | - | Optional HTTP Basic Auth credentials protecting `/docs` and `/docs-json` |
 | `CODEFORCES_API_BASE` | No | `https://codeforces.com/api` | Codeforces API base URL |
-| `CODEFORCES_API_KEY` / `CODEFORCES_API_SECRET` | No | — | Optional Codeforces API credentials |
+| `CODEFORCES_API_KEY` / `CODEFORCES_API_SECRET` | No | - | Optional Codeforces API credentials |
 | `LOG_LEVEL` | No | `info` | Pino log level (`fatal`, `error`, `warn`, `info`, `debug`, `trace`) |
 
 </details>
@@ -334,15 +334,15 @@ Configured in [`Dockerfile`](Dockerfile) and [`fly.toml`](fly.toml) for the `ups
 | `app` | `node frontend/server.js` | Public HTTPS (min 3 machines) | `GET /` every 30s |
 | `api` | `node backend/dist/main` | Private IPv6 network only (`api.process.upsolve-it.internal:3000`) | `GET /api/health/live` every 15s |
 
-Because `api` has no public service, Fly keeps it running continuously — ensuring the in-process weekly reminder scheduler stays active.
+Because `api` has no public service, Fly keeps it running continuously, so the in-process weekly reminder scheduler stays active.
 
 ### GitHub Actions Pipeline
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and push to `main`:
 
-1. **`frontend` job** — `npm ci`, `npm audit --audit-level=moderate`, `npm run lint`, `npm test -- --runInBand`, `tsc --noEmit`, and `npm run build`.
-2. **`backend` job** — `npm ci`, `npm run lint`, `npm test -- --runInBand`, `npm run test:e2e -- --runInBand`, `npm run typecheck`, `npm audit --audit-level=moderate`, and `npm run build`.
-3. **`deploy` job** — On pushes to `main`, runs `flyctl deploy --remote-only` using the `FLY_API_TOKEN` repository secret once both jobs pass.
+1. **`frontend` job**: `npm ci`, `npm audit --audit-level=moderate`, `npm run lint`, `npm test -- --runInBand`, `tsc --noEmit`, and `npm run build`.
+2. **`backend` job**: `npm ci`, `npm run lint`, `npm test -- --runInBand`, `npm run test:e2e -- --runInBand`, `npm run typecheck`, `npm audit --audit-level=moderate`, and `npm run build`.
+3. **`deploy` job**: On pushes to `main`, runs `flyctl deploy --remote-only` using the `FLY_API_TOKEN` repository secret once both jobs pass.
 
 ---
 

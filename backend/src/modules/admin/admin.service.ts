@@ -86,7 +86,7 @@ export class AdminService {
     private readonly presence: PresenceService,
   ) {}
 
-  /** Public — returns only the total number of registered users. */
+  /** Public: returns only the total number of registered users. */
   async getUserCount(): Promise<{ count: number }> {
     const count = await this.userModel.countDocuments();
     return { count };
@@ -615,7 +615,7 @@ export class AdminService {
     const user = await this.userModel.findById(uid);
     if (!user) throw new NotFoundException('User not found');
 
-    /** Match ObjectId field exactly — same as TrainingsService.listTrainings */
+    /** Match ObjectId field exactly, same as TrainingsService.listTrainings */
     const trainings = await this.trainingModel
       .find({ user: uid })
       .sort({ startTime: -1 });

@@ -24,7 +24,7 @@ import { useUser } from "@/hooks/auth";
 import { useHistory, useUpsolvedProblems } from "@/hooks/data";
 import "./stats.css";
 
-const dash = (v: number | null) => (v === null ? "—" : v);
+const dash = (v: number | null) => (v === null ? "-" : v);
 const signed = (v: number) => (v > 0 ? `+${v}` : String(v));
 const since = (ts: number | null) =>
   ts

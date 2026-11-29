@@ -199,7 +199,7 @@ export default function History({
                     {solved}/{problems.length}
                   </td>
                   <td className="num">
-                    {minutes === null ? "—" : `${minutes}m`}
+                    {minutes === null ? "-" : `${minutes}m`}
                   </td>
                   <td className="num">{training.performance}</td>
                   <td>

@@ -56,7 +56,7 @@ function isValidTrainingProblem(problem: CodeforcesProblem): boolean {
     return false;
   }
 
-  // Exclude gym contests — these are often ICPC regionals with no OJ support
+  // Exclude gym contests: these are often ICPC regionals with no OJ support
   if (problem.contestId >= 100000) {
     return false;
   }
@@ -66,7 +66,7 @@ function isValidTrainingProblem(problem: CodeforcesProblem): boolean {
     return false;
   }
 
-  // Exclude unrated problems — they are typically statement-only ICPC imports
+  // Exclude unrated problems: they are typically statement-only ICPC imports
   // or newly added problems without judge test data
   if (
     problem.rating === undefined ||

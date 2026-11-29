@@ -328,7 +328,7 @@ export default function Dashboard() {
             <div className="streak__hero">
               <p className="t-eyebrow">Training streak</p>
               <p className="streak__big t-num">
-                {streaks?.trainingStreak ?? "—"}
+                {streaks?.trainingStreak ?? "-"}
                 <small>
                   {streaks?.trainingStreak === 1 ? "day" : "days"}
                 </small>
@@ -356,7 +356,7 @@ export default function Dashboard() {
               {streakLines.slice(1).map(([label, value], i) => (
                 <div key={label}>
                   <dt className="t-eyebrow">{label}</dt>
-                  <dd className="t-num">{value ?? "—"}</dd>
+                  <dd className="t-num">{value ?? "-"}</dd>
                   <dd className="streak__sub">
                     {["days in a row", "your record", "last 7 days"][i]}
                   </dd>

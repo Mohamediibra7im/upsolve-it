@@ -186,7 +186,7 @@ export default function SettingsPage() {
             </div>
             <div className="u-kv">
               <span className="t-muted">Highest rating</span>
-              <b>{user.maxRating || "—"}</b>
+              <b>{user.maxRating || "-"}</b>
             </div>
             {user.createdAt && (
               <div className="u-kv">

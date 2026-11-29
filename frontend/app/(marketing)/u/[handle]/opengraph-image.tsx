@@ -32,7 +32,7 @@ export default async function Image({
       title: ["Practice,", "in public."],
       panel: {
         label: "Upsolve It",
-        value: "—",
+        value: "-",
         rows: [{ slot: "?", name: "This profile is not public" }],
       },
     });
@@ -45,7 +45,7 @@ export default async function Image({
     title: lines(profile.displayName?.trim() || handle),
     panel: {
       label: `${handle} on Codeforces`,
-      value: rating > 0 ? String(rating) : "—",
+      value: rating > 0 ? String(rating) : "-",
       rows: [
         {
           slot: rankName(rating)[0],

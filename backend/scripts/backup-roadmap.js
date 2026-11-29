@@ -37,7 +37,7 @@ async function run() {
   const env = parseEnv();
   const mongoUri = env.MONGODB_URI_PROD;
   if (!mongoUri) {
-    console.error('MONGODB_URI_PROD not found in .env — aborting.');
+    console.error('MONGODB_URI_PROD not found in .env, aborting.');
     process.exit(1);
   }
 

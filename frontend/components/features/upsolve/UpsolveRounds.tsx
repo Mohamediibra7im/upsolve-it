@@ -150,7 +150,7 @@ function ProblemRow({
             )}
           </span>
         ) : (
-          <span className="u-prow__rating">—</span>
+          <span className="u-prow__rating">-</span>
         )}
         <div className="flex flex-wrap items-center gap-0.5">
           {resolve && (

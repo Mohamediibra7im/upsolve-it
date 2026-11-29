@@ -255,7 +255,7 @@ export default function TrainingReviewsPage() {
                     <small>/{r.total}</small>
                   </span>
                   <span className="rv-a__perf t-num">
-                    {r.perf ?? "—"}
+                    {r.perf ?? "-"}
                     {delta(r)}
                   </span>
                   {open(r)}
