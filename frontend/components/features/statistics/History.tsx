@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Picker } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -251,20 +250,23 @@ export default function History({
       {history.length > PAGE_SIZES[0] && (
         <div className="u-panel__foot">
           <div className="flex items-center gap-2">
-            Rows per page
-            <Picker
-              aria-label="Rows per page"
-              className="t-num h-8 w-20 text-ink"
-              value={String(pageSize)}
-              onChange={(size) => {
-                setPageSize(Number(size));
-                setCurrentPage(1);
-              }}
-              options={PAGE_SIZES.map((size) => ({
-                value: String(size),
-                label: size,
-              }))}
-            />
+            Rows
+            <div className="u-sizes" role="group" aria-label="Rows per page">
+              {PAGE_SIZES.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  className="t-num"
+                  aria-pressed={pageSize === size}
+                  onClick={() => {
+                    setPageSize(size);
+                    setCurrentPage(1);
+                  }}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <span className="t-num mr-2">

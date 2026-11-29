@@ -167,8 +167,8 @@ export function ConsoleLayout(p: UsersLayoutProps) {
 
   return (
     <section className="grid gap-0">
-      <div className="mb-4">{p.segments}</div>
-      <div className="flex flex-wrap items-center gap-3 border-y border-line py-3">
+      {p.segments}
+      <div className="flex flex-wrap items-center gap-3 border-b border-line py-3">
         {p.toolbar}
         <span className="ml-auto">{p.range}</span>
       </div>

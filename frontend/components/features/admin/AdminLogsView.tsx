@@ -26,7 +26,7 @@ import {
 } from "@/hooks/admin/useAdminLogs";
 import { AdminPager } from "./AdminPager";
 import { AdminState, AdminRetry } from "./AdminState";
-import { downloadCsv } from "./csv";
+import { ago, downloadCsv } from "./csv";
 
 /** Deletes read as failed; role, lock and cancel actions as pending; the rest is plain. */
 function ActionBadge({ action }: { action: string }) {
@@ -128,7 +128,9 @@ export default function AdminLogsView() {
     pageSize,
     (page - 1) * pageSize,
   );
-  const actions = entity ? ACTIONS[entity] : Object.values(ACTIONS).flat();
+  const actions = entity
+    ? ACTIONS[entity]
+    : [...new Set(Object.values(ACTIONS).flat())];
   const reset =
     <T,>(set: (v: T) => void) =>
     (value: T) => {
@@ -180,7 +182,14 @@ export default function AdminLogsView() {
 
   return (
     <>
-      <PageHead eyebrow="Admin" title="Logs">
+      <PageHead
+        stats={[
+          { label: "Events", value: isLoading ? "–" : total.toLocaleString() },
+          { label: "Latest", value: isLoading ? "–" : ago(logs[0]?.createdAt) },
+        ]}
+        title="Logs"
+        description="Everything that happened on the site, newest first: who did it, to what, and when."
+      >
         <Button
           variant="outline"
           disabled={!total || exporting}
@@ -195,7 +204,7 @@ export default function AdminLogsView() {
         <div
           role="tablist"
           aria-label="Area"
-          className="u-tabs mb-4 overflow-y-hidden"
+          className="u-tabs overflow-y-hidden"
         >
           {TABS.map(([key, label]) => (
             <button
@@ -213,7 +222,7 @@ export default function AdminLogsView() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-y border-line py-3">
+        <div className="flex flex-wrap items-center gap-3 border-b border-line py-3">
           <Input
             type="search"
             aria-label="Filter by who acted"

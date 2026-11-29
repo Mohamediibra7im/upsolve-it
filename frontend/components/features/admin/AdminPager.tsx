@@ -5,13 +5,6 @@ import {
   ChevronsRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 const PAGE_SIZES = [10, 20, 50, 100];
 
@@ -43,25 +36,21 @@ export function AdminPager({
   return (
     <div className="u-panel__foot">
       <div className="flex items-center gap-3">
-        Rows per page
-        <Select
-          value={String(pageSize)}
-          onValueChange={(value) => onPageSize(Number(value))}
-        >
-          <SelectTrigger
-            aria-label="Rows per page"
-            className="t-num h-8 w-20 text-ink"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {PAGE_SIZES.map((size) => (
-              <SelectItem key={size} value={String(size)} className="t-num">
-                {size}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        Rows
+        <div className="u-sizes" role="group" aria-label="Rows per page">
+          {PAGE_SIZES.map((size) => (
+            <button
+              key={size}
+              type="button"
+              className="t-num"
+              aria-pressed={pageSize === size}
+              disabled={disabled}
+              onClick={() => onPageSize(size)}
+            >
+              {size}
+            </button>
+          ))}
+        </div>
       </div>
       <nav aria-label="Pages" className="flex items-center gap-2">
         <span className="t-num mr-2">

@@ -12,9 +12,22 @@ export default function AdminDashboardClient() {
   const [days, setDays] = useState<(typeof RANGES)[number]>(7);
   const { stats, isLoading, isError, mutate } = useAdminStats(days);
 
+  const n = (value: number) => (isLoading ? "–" : value.toLocaleString());
+
   return (
     <>
-      <PageHead eyebrow="Admin" title="Overview">
+      <PageHead
+        stats={[
+          { label: "New accounts", value: n(stats.recentlyJoinedUsers) },
+          {
+            label: "Solved in sessions",
+            value: n(stats.solvedTrainingProblems),
+          },
+          { label: "Upsolved", value: n(stats.completedUpsolves) },
+        ]}
+        title="Overview"
+        description="Who signed up, who practised and how sessions went over the period you pick."
+      >
         <div
           role="tablist"
           aria-label="Range"

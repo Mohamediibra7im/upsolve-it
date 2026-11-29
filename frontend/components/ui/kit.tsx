@@ -9,27 +9,50 @@ import { rankKey, rankName } from "@/utils/rank";
 export function PageHead({
   eyebrow,
   title,
+  description,
+  stats,
   children,
   className,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
+  /** One muted line under the title: what the page is for. */
+  description?: ReactNode;
+  /** The page's live numbers, shown large in the head (admin pages). */
+  stats?: { label: string; value: ReactNode }[];
   children?: ReactNode;
   className?: string;
 }) {
   return (
     <header
       className={cn(
-        "mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4",
+        "u-head mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4",
         className,
       )}
     >
-      <div className="min-w-0">
+      <div className="u-head__text min-w-0">
         {eyebrow && <p className="t-eyebrow">{eyebrow}</p>}
-        <h1 className="t-h1 mt-2">{title}</h1>
+        <h1 className={cn("t-h1", eyebrow && "mt-2")}>{title}</h1>
+        {description && (
+          <p className="u-head__desc t-sm t-muted mt-1 max-w-[120ch]">
+            {description}
+          </p>
+        )}
       </div>
+      {stats && (
+        <dl className="u-head__stats">
+          {stats.map(({ label, value }) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {children && (
-        <div className="flex flex-wrap items-center gap-3">{children}</div>
+        <div className="u-head__actions flex flex-wrap items-center gap-3">
+          {children}
+        </div>
       )}
     </header>
   );

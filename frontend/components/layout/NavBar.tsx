@@ -41,7 +41,7 @@ const memberLinks = [
   { href: "/friends", label: "Friends" },
 ];
 const adminLinks = [
-  { href: "/admin/dashboard", label: "Admin overview" },
+  { href: "/admin/dashboard", label: "Overview" },
   { href: "/admin/users", label: "Users" },
   { href: "/admin/announcements", label: "Announcements" },
   { href: "/admin/logs", label: "Logs" },
@@ -106,6 +106,7 @@ export default function NavBar({
           <Link href="/" aria-label="Upsolve It home" className="shrink-0">
             <Brand />
           </Link>
+          {admin && <span className="u-nav__zone">Admin</span>}
 
           <nav
             aria-label="Main navigation"

@@ -837,6 +837,38 @@
     color: var(--ink);
     box-shadow: 0 0 0 1px var(--line-strong);
   }
+  /* Rows per page: bare numbers, the chosen one ink over a volt tick */
+  .u-sizes {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .u-sizes button {
+    position: relative;
+    padding: 4px 6px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font: 500 12px/16px var(--font-mono);
+    cursor: pointer;
+  }
+  .u-sizes button:hover:not(:disabled) {
+    color: var(--ink);
+  }
+  .u-sizes button[aria-pressed="true"] {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .u-sizes button[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 6px 0;
+    height: 2px;
+    background: var(--accent);
+  }
+  .u-sizes button:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
   .u-tabs {
     display: flex;
     gap: 24px;
@@ -845,9 +877,7 @@
   }
   .u-tabs > * {
     padding: 12px 0;
-    margin-bottom: -1px;
     border: 0;
-    border-bottom: 2px solid transparent;
     background: transparent;
     color: var(--ink-muted);
     font-weight: 600;
@@ -859,7 +889,8 @@
   .u-tabs > [aria-current],
   .u-tabs > [aria-selected="true"] {
     color: var(--ink);
-    border-color: var(--ink);
+    /* inset, so a scrolling tab row can't clip it */
+    box-shadow: inset 0 -2px 0 var(--ink);
   }
   .u-chip {
     display: inline-flex;
@@ -1088,6 +1119,111 @@
   }
 
   /* ---------- Admin: denser, so a working screen fits without zooming out ---------- */
+
+  /* ---------- Admin page head ("Lineup") ----------
+     One poster line across the page: the title, then the page's numbers in the
+     same type. Under it, on one ruled row, the description and the actions. */
+  .u-admin .u-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "title stats stats" "desc desc actions";
+    gap: 20px 48px;
+    align-items: stretch;
+    margin-bottom: 20px;
+    padding-top: 12px;
+  }
+  .u-admin .u-head__text {
+    display: contents;
+  }
+  .u-admin .u-head h1 {
+    grid-area: title;
+    font: 800 clamp(56px, 7vw, 112px) / 0.85 var(--font-display);
+    letter-spacing: 0;
+  }
+  .u-admin .u-head__stats {
+    grid-area: stats;
+    display: flex;
+    margin: 0;
+  }
+  .u-admin .u-head__stats > div {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    padding-left: 24px;
+    border-left: 1px solid var(--line-strong);
+  }
+  .u-admin .u-head__stats dt {
+    font: 600 11px/14px var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+  .u-admin .u-head__stats dd {
+    margin: 0;
+    font: 800 clamp(56px, 7vw, 112px) / 0.85 var(--font-display);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .u-admin .u-head__stats > div:first-child dd {
+    color: var(--accent);
+  }
+  .u-admin .u-head__desc,
+  .u-admin .u-head__actions {
+    padding-top: 16px;
+    border-top: 1px solid var(--line-strong);
+  }
+  .u-admin .u-head__desc {
+    grid-area: desc;
+    display: flex;
+    align-items: center;
+    max-width: none;
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .u-admin .u-head__actions {
+    grid-area: actions;
+    /* its rule joins the description's across the column gap */
+    margin-left: -48px;
+    padding-left: 48px;
+  }
+  @media (max-width: 1023px) {
+    .u-admin .u-head {
+      display: block;
+    }
+    .u-admin .u-head__text {
+      display: block;
+    }
+    .u-admin .u-head h1 {
+      font-size: clamp(34px, 10.5vw, 64px);
+    }
+    .u-admin .u-head__desc,
+    .u-admin .u-head__actions {
+      margin: 12px 0 0;
+      padding: 0;
+      border: 0;
+    }
+    .u-admin .u-head__stats {
+      flex-wrap: wrap;
+      gap: 16px 0;
+      margin-top: 20px;
+    }
+    .u-admin .u-head__stats > div {
+      flex: 0 0 auto;
+      padding: 0 28px 0 0;
+      border: 0;
+    }
+    .u-admin .u-head__stats dd {
+      font-size: 48px;
+    }
+    .u-admin .u-head__actions {
+      margin-top: 16px;
+    }
+  }
+
   .u-admin .t-h1 {
     font-size: clamp(24px, 2vw, 30px);
   }
@@ -1231,6 +1367,20 @@
       width: 34px;
       height: 34px;
     }
+    .u-nav__zone {
+      margin-left: -16px;
+    }
+  }
+  /* "Admin" beside the logo: says once, in the bar, where you are */
+  .u-nav__zone {
+    margin-left: -4px;
+    padding: 3px 8px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font: 600 11px/14px var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
   .u-nav__links {
     align-self: stretch;

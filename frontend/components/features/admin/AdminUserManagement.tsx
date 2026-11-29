@@ -406,9 +406,28 @@ export default function AdminUserManagement() {
     onExport: exportCsv,
   };
 
+  const count = (test: (u: User) => boolean) =>
+    isLoading ? "–" : users.filter(test).length.toLocaleString();
+
   return (
     <>
-      <PageHead eyebrow="Admin" title="Users">
+      <PageHead
+        stats={[
+          { label: "Accounts", value: count(() => true) },
+          {
+            label: "Signed in this week",
+            value: count(
+              (u) => Date.now() - joined(u.lastLoginAt ?? "") < WEEK,
+            ),
+          },
+          {
+            label: "New this week",
+            value: count((u) => Date.now() - joined(u.createdAt) < WEEK),
+          },
+        ]}
+        title="Users"
+        description="Every account on the site. Search, filter, lock or sign someone out, and export the list."
+      >
         <Button
           variant="outline"
           disabled={!matching.length}

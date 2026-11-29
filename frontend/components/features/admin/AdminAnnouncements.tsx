@@ -176,9 +176,28 @@ export default function AdminAnnouncements() {
     );
   };
 
+  const count = (value: number) => (isLoading ? "–" : value.toLocaleString());
+
   return (
     <>
-      <PageHead eyebrow="Admin" title="Announcements">
+      <PageHead
+        stats={[
+          {
+            label: "Live now",
+            value: count(all.filter((a) => stateOf(a) === "live").length),
+          },
+          {
+            label: "Times shown",
+            value: count(all.reduce((sum, a) => sum + (a.views ?? 0), 0)),
+          },
+          {
+            label: "Times closed",
+            value: count(all.reduce((sum, a) => sum + (a.closes ?? 0), 0)),
+          },
+        ]}
+        title="Announcements"
+        description="Every live announcement opens in a pop-up when someone visits, newest first. Shown counts each time the pop-up showed it."
+      >
         <Button onClick={() => setEditor({ announcement: null })}>
           <Plus />
           New announcement
@@ -189,7 +208,7 @@ export default function AdminAnnouncements() {
         <div
           role="tablist"
           aria-label="State"
-          className="u-tabs mb-4 overflow-y-hidden"
+          className="u-tabs overflow-y-hidden"
         >
           {TABS.map(([key, label]) => (
             <button
@@ -210,13 +229,6 @@ export default function AdminAnnouncements() {
               </span>
             </button>
           ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-3 border-y border-line py-3">
-          <p className="t-sm t-muted">
-            Every live announcement opens in a pop-up when someone visits,
-            newest first. Shown counts each time the pop-up showed it.
-          </p>
-          <span className="t-sm t-num t-muted ml-auto">{total} here</span>
         </div>
 
         {isLoading ? (
