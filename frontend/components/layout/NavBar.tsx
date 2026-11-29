@@ -4,9 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ArrowRight,
   ArrowUpRight,
-  ChevronDown,
-  ExternalLink,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -17,6 +16,7 @@ import {
 } from "lucide-react";
 import ClientOnly from "@/components/shared/ClientOnly";
 import UserAvatar from "@/components/shared/UserAvatar";
+import BrandIcon from "@/components/shared/BrandIcon";
 import { Rank } from "@/components/ui/kit";
 import { useToast } from "@/components/providers/Toast";
 import { dailyGoal } from "@/components/features/dashboard/dailyGoal";
@@ -35,7 +35,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -197,10 +196,12 @@ export default function NavBar({
             <ClientOnly>
               {user ? (
                 <DropdownMenu>
+                  {/* Open, the trigger turns volt and runs straight into the
+                      slab under it: one shape, not a box floating below. */}
                   <DropdownMenuTrigger asChild>
                     <button
                       aria-label="Open account menu"
-                      className="group flex items-center gap-2.5 rounded-md border border-transparent px-2 py-1 text-left transition-colors hover:border-line-strong hover:bg-surface data-[state=open]:border-primary/70 data-[state=open]:bg-surface"
+                      className="u-acct-trigger group"
                     >
                       <UserAvatar {...user} size={32} />
                       <span className="hidden text-[13px] leading-4 md:block">
@@ -209,149 +210,167 @@ export default function NavBar({
                         </b>
                         <Rank rating={user.rating} showRating />
                       </span>
-                      <ChevronDown className="size-4 text-ink-muted transition-transform duration-150 group-data-[state=open]:rotate-180 group-data-[state=open]:text-accent-ink" />
+                      <span className="u-acct-caret" aria-hidden="true">
+                        <svg viewBox="0 0 12 12">
+                          <rect x="2" y="2" width="8" height="1.6" />
+                          <path d="M2.5 5.5h7L6 10z" />
+                        </svg>
+                      </span>
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
                     align="end"
-                    sideOffset={10}
-                    className="w-64 p-1.5"
+                    sideOffset={0}
+                    className="u-acct"
                   >
-                    <DropdownMenuLabel className="pb-2 font-sans text-sm font-normal normal-case tracking-normal text-ink md:hidden">
-                      <b className="block truncate">
-                        {user.username ?? user.codeforcesHandle}
-                      </b>
-                      <Rank
-                        rating={user.rating}
-                        showRating
-                        className="t-sm"
-                      />
-                    </DropdownMenuLabel>
-
-                    <div className="mb-1 grid grid-cols-2 gap-1 rounded-md border border-line bg-ground p-1">
-                      <DropdownMenuItem
-                        asChild
-                        className="flex-col items-start gap-0.5 rounded-sm px-2.5 py-1.5"
-                      >
+                    <div className="u-acct-slab">
+                      <span className="u-acct-slab__lbl">Today&apos;s goal</span>
+                      <div className="u-acct-slab__big">
+                        {queueLoading ? "…" : `${goal.done ? 1 : 0}/1`}
+                        <small>solved</small>
+                      </div>
+                      <p>
+                        {goal.done
+                          ? "Done for today. The streak is safe."
+                          : "One upsolve keeps the streak alive."}
+                      </p>
+                      <DropdownMenuItem asChild className="u-acct-cta">
                         <Link href="/upsolve">
-                          <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-faint">
-                            Queue
-                          </span>
-                          <span className="mt-0.5 flex items-center gap-1.5 font-mono text-xs font-semibold text-ink">
-                            <i
-                              className="size-1.5 rounded-full bg-primary"
-                              aria-hidden="true"
-                            />
-                            {queueLoading ? "…" : `${waiting} waiting`}
-                          </span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        asChild
-                        className="flex-col items-start gap-0.5 rounded-sm border-l border-line px-2.5 py-1.5"
-                      >
-                        <Link href="/dashboard">
-                          <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-faint">
-                            Streak
-                          </span>
-                          <span className="mt-0.5 font-mono text-xs font-semibold text-accent-ink">
-                            {queueLoading
-                              ? "…"
-                              : `${goal.streak} ${goal.streak === 1 ? "day" : "days"} · ${goal.done ? 1 : 0}/1`}
-                          </span>
+                          {goal.done ? "Queue" : "Start"}
+                          <ArrowRight />
                         </Link>
                       </DropdownMenuItem>
                     </div>
 
-                    <DropdownMenuItem asChild>
-                      <Link
-                        href="/dashboard"
-                        data-state={
-                          pathname === "/dashboard" ? "checked" : undefined
-                        }
+                    <div className="u-acct-meta">
+                      <div>
+                        <span>Queue</span>
+                        <b>{queueLoading ? "…" : `${waiting} waiting`}</b>
+                      </div>
+                      <div>
+                        <span>Streak</span>
+                        <b>
+                          {queueLoading
+                            ? "…"
+                            : `${goal.streak} ${goal.streak === 1 ? "day" : "days"}`}
+                        </b>
+                      </div>
+                    </div>
+
+                    <div className="p-1.5">
+                      {[
+                        {
+                          href: "/dashboard",
+                          label: "Dashboard",
+                          hint: "Today's plan",
+                          icon: <LayoutDashboard />,
+                          on: pathname === "/dashboard",
+                        },
+                        {
+                          href: "/profile",
+                          label: "Your profile",
+                          hint: "Your public page",
+                          icon: <UserRound />,
+                          on:
+                            pathname === "/profile" ||
+                            pathname.startsWith("/profile/"),
+                        },
+                        {
+                          href: "/settings",
+                          label: "Settings",
+                          hint: "Account and goal",
+                          icon: <Settings />,
+                          on: pathname === "/settings",
+                        },
+                      ].map((item) => (
+                        <DropdownMenuItem
+                          key={item.href}
+                          asChild
+                          className="u-acct-item"
+                        >
+                          <Link
+                            href={item.href}
+                            data-state={item.on ? "checked" : undefined}
+                          >
+                            <i className="u-acct-ico">{item.icon}</i>
+                            <span className="flex-1">
+                              <b>{item.label}</b>
+                              <small>{item.hint}</small>
+                            </span>
+                          </Link>
+                        </DropdownMenuItem>
+                      ))}
+
+                      <DropdownMenuSeparator className="mx-0" />
+
+                      {user.codeforcesHandle && (
+                        <DropdownMenuItem asChild className="u-acct-item">
+                          <a
+                            href={`https://codeforces.com/profile/${user.codeforcesHandle}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <i className="u-acct-ico">
+                              <BrandIcon name="codeforces" />
+                            </i>
+                            <span className="flex-1">
+                              <b>Codeforces</b>
+                              <small className="truncate">
+                                {user.codeforcesHandle}
+                              </small>
+                            </span>
+                            <ArrowUpRight className="u-acct-tail" />
+                          </a>
+                        </DropdownMenuItem>
+                      )}
+                      {user.role === "admin" && (
+                        <DropdownMenuItem asChild className="u-acct-item">
+                          <Link
+                            href="/admin/dashboard"
+                            data-state={admin ? "checked" : undefined}
+                          >
+                            <i className="u-acct-ico">
+                              <ShieldCheck />
+                            </i>
+                            <span className="flex-1">
+                              <b>Admin</b>
+                              <small>Users, logs, news</small>
+                            </span>
+                            <span className="u-acct-badge">Staff</span>
+                          </Link>
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem
+                        onSelect={sync}
+                        disabled={isSyncing}
+                        className="u-acct-item md:hidden"
                       >
-                        <LayoutDashboard />
-                        <span className="flex-1">Dashboard</span>
-                        <span className="font-mono text-[11px] uppercase tracking-wider text-ink-faint">
-                          App
+                        <i className="u-acct-ico">
+                          <RefreshCw />
+                        </i>
+                        <span className="flex-1">
+                          <b>Sync profile</b>
+                          <small>Pull new solves</small>
                         </span>
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link
-                        href="/profile"
-                        data-state={
-                          pathname === "/profile" ||
-                          pathname.startsWith("/profile/")
-                            ? "checked"
-                            : undefined
-                        }
-                      >
-                        <UserRound />
-                        <span className="flex-1">Your profile</span>
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link
-                        href="/settings"
-                        data-state={
-                          pathname === "/settings" ? "checked" : undefined
-                        }
-                      >
-                        <Settings />
-                        <span className="flex-1">Settings</span>
-                      </Link>
-                    </DropdownMenuItem>
-
-                    <DropdownMenuSeparator />
-
-                    {user.codeforcesHandle && (
-                      <DropdownMenuItem asChild>
-                        <a
-                          href={`https://codeforces.com/profile/${user.codeforcesHandle}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <ExternalLink />
-                          <span className="flex-1">Codeforces</span>
-                          <span className="max-w-28 truncate font-mono text-xs text-ink-faint">
-                            {user.codeforcesHandle} ↗
-                          </span>
-                        </a>
                       </DropdownMenuItem>
-                    )}
-                    {user.role === "admin" && (
-                      <DropdownMenuItem asChild>
-                        <Link
-                          href="/admin/dashboard"
-                          data-state={admin ? "checked" : undefined}
-                        >
-                          <ShieldCheck />
-                          <span className="flex-1">Admin</span>
-                          <span className="rounded-sm bg-surface-sunk px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                            Staff
-                          </span>
-                        </Link>
+                    </div>
+
+                    <div className="u-acct-who">
+                      <UserAvatar {...user} size={24} />
+                      <span className="min-w-0 flex-1">
+                        <small>Signed in as</small>
+                        <b className="block truncate">
+                          {user.username ?? user.codeforcesHandle}
+                        </b>
+                      </span>
+                      <DropdownMenuItem
+                        onSelect={() => logout()}
+                        className="u-acct-out"
+                      >
+                        <LogOut />
+                        Sign out
                       </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem
-                      onSelect={sync}
-                      disabled={isSyncing}
-                      className="md:hidden"
-                    >
-                      <RefreshCw />
-                      Sync profile
-                    </DropdownMenuItem>
-
-                    <DropdownMenuSeparator />
-
-                    <DropdownMenuItem
-                      onSelect={() => logout()}
-                      className="text-failed focus:text-failed"
-                    >
-                      <LogOut />
-                      Sign out
-                    </DropdownMenuItem>
+                    </div>
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
