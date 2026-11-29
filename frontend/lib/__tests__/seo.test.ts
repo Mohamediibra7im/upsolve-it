@@ -1,4 +1,13 @@
-import { PUBLIC_PAGES, publicPageMetadata } from "../seo";
+import fs from "node:fs";
+import path from "node:path";
+import {
+  NO_INDEX_ROBOTS,
+  PUBLIC_PAGES,
+  SITE_NAME,
+  SITE_URL,
+  appPageMetadata,
+  publicPageMetadata,
+} from "../seo";
 
 describe("publicPageMetadata", () => {
   // Every other public page has an opengraph-image.tsx beside it, which Next
@@ -19,3 +28,66 @@ describe("publicPageMetadata", () => {
     }
   });
 });
+
+describe("appPageMetadata", () => {
+  it("sets Open Graph, Twitter and noindex tags for an app page", () => {
+    const meta = appPageMetadata("/training", {
+      title: "Training",
+      description: "Build a focused practice session.",
+    });
+    expect(meta.title).toBe("Training");
+    expect(meta.description).toBe("Build a focused practice session.");
+    expect(meta.robots).toEqual(NO_INDEX_ROBOTS);
+    expect(meta.openGraph).toEqual({
+      title: `Training | ${SITE_NAME}`,
+      description: "Build a focused practice session.",
+      url: new URL("/training", SITE_URL).toString(),
+      siteName: SITE_NAME,
+      locale: "en_US",
+      type: "website",
+    });
+    expect(meta.twitter).toEqual({
+      card: "summary_large_image",
+      title: `Training | ${SITE_NAME}`,
+      description: "Build a focused practice session.",
+    });
+  });
+});
+
+describe("route opengraph-image coverage", () => {
+  const appDir = path.resolve(__dirname, "../../app");
+  // Routes that only redirect to another route do not render a page of their own.
+  const redirectOnly = new Set(["(marketing)/home", "admin"]);
+
+  function findPageDirs(dir: string, rel = ""): string[] {
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    const out: string[] = [];
+    if (entries.some((e) => e.isFile() && e.name === "page.tsx")) {
+      out.push(rel);
+    }
+    for (const entry of entries) {
+      if (entry.isDirectory() && entry.name !== "__tests__") {
+        out.push(
+          ...findPageDirs(
+            path.join(dir, entry.name),
+            rel ? `${rel}/${entry.name}` : entry.name,
+          ),
+        );
+      }
+    }
+    return out;
+  }
+
+  it("gives every non-redirect screen an opengraph-image.tsx", () => {
+    const pageDirs = findPageDirs(appDir).filter((d) => !redirectOnly.has(d));
+    expect(pageDirs.length).toBeGreaterThanOrEqual(30);
+    for (const dir of pageDirs) {
+      const ogFile =
+        dir === "(marketing)"
+          ? path.join(appDir, "opengraph-image.tsx")
+          : path.join(appDir, dir, "opengraph-image.tsx");
+      expect(fs.existsSync(ogFile)).toBe(true);
+    }
+  });
+});
+
