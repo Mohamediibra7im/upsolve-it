@@ -214,10 +214,10 @@ export default function NavBar({
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
                     align="end"
-                    sideOffset={12}
-                    className="w-60"
+                    sideOffset={10}
+                    className="w-64 p-1.5"
                   >
-                    <DropdownMenuLabel className="pb-2 font-sans text-sm font-normal normal-case tracking-normal text-ink">
+                    <DropdownMenuLabel className="pb-2 font-sans text-sm font-normal normal-case tracking-normal text-ink md:hidden">
                       <b className="block truncate">
                         {user.username ?? user.codeforcesHandle}
                       </b>
@@ -227,25 +227,84 @@ export default function NavBar({
                         className="t-sm"
                       />
                     </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
+
+                    <div className="mb-1 grid grid-cols-2 gap-1 rounded-md border border-line bg-ground p-1">
+                      <DropdownMenuItem
+                        asChild
+                        className="flex-col items-start gap-0.5 rounded-sm px-2.5 py-1.5"
+                      >
+                        <Link href="/upsolve">
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-faint">
+                            Queue
+                          </span>
+                          <span className="mt-0.5 flex items-center gap-1.5 font-mono text-xs font-semibold text-ink">
+                            <i
+                              className="size-1.5 rounded-full bg-primary"
+                              aria-hidden="true"
+                            />
+                            {queueLoading ? "…" : `${waiting} waiting`}
+                          </span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        asChild
+                        className="flex-col items-start gap-0.5 rounded-sm border-l border-line px-2.5 py-1.5"
+                      >
+                        <Link href="/dashboard">
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-faint">
+                            Streak
+                          </span>
+                          <span className="mt-0.5 font-mono text-xs font-semibold text-accent-ink">
+                            {queueLoading
+                              ? "…"
+                              : `${goal.streak} ${goal.streak === 1 ? "day" : "days"} · ${goal.done ? 1 : 0}/1`}
+                          </span>
+                        </Link>
+                      </DropdownMenuItem>
+                    </div>
+
                     <DropdownMenuItem asChild>
-                      <Link href="/dashboard">
+                      <Link
+                        href="/dashboard"
+                        data-state={
+                          pathname === "/dashboard" ? "checked" : undefined
+                        }
+                      >
                         <LayoutDashboard />
-                        Dashboard
+                        <span className="flex-1">Dashboard</span>
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-ink-faint">
+                          App
+                        </span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link href="/profile">
+                      <Link
+                        href="/profile"
+                        data-state={
+                          pathname === "/profile" ||
+                          pathname.startsWith("/profile/")
+                            ? "checked"
+                            : undefined
+                        }
+                      >
                         <UserRound />
-                        Your profile
+                        <span className="flex-1">Your profile</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link href="/settings">
+                      <Link
+                        href="/settings"
+                        data-state={
+                          pathname === "/settings" ? "checked" : undefined
+                        }
+                      >
                         <Settings />
-                        Settings
+                        <span className="flex-1">Settings</span>
                       </Link>
                     </DropdownMenuItem>
+
+                    <DropdownMenuSeparator />
+
                     {user.codeforcesHandle && (
                       <DropdownMenuItem asChild>
                         <a
@@ -254,15 +313,24 @@ export default function NavBar({
                           rel="noopener noreferrer"
                         >
                           <ExternalLink />
-                          Codeforces profile
+                          <span className="flex-1">Codeforces</span>
+                          <span className="max-w-28 truncate font-mono text-xs text-ink-faint">
+                            {user.codeforcesHandle} ↗
+                          </span>
                         </a>
                       </DropdownMenuItem>
                     )}
-                    {user.role === "admin" && !admin && (
+                    {user.role === "admin" && (
                       <DropdownMenuItem asChild>
-                        <Link href="/admin/dashboard">
+                        <Link
+                          href="/admin/dashboard"
+                          data-state={admin ? "checked" : undefined}
+                        >
                           <ShieldCheck />
-                          Admin
+                          <span className="flex-1">Admin</span>
+                          <span className="rounded-sm bg-surface-sunk px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                            Staff
+                          </span>
                         </Link>
                       </DropdownMenuItem>
                     )}
@@ -274,7 +342,9 @@ export default function NavBar({
                       <RefreshCw />
                       Sync profile
                     </DropdownMenuItem>
+
                     <DropdownMenuSeparator />
+
                     <DropdownMenuItem
                       onSelect={() => logout()}
                       className="text-failed focus:text-failed"
