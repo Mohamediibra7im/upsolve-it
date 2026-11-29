@@ -82,7 +82,7 @@ export function UserProfileDialog({
           <UserAvatar {...user} size={48} />
           <div className="min-w-0">
             <DialogTitle className="t-h2 break-all">
-              {user?.codeforcesHandle ?? "Profile"}
+              {user?.codeforcesHandle || user?.username || "Profile"}
             </DialogTitle>
             <DialogDescription className="t-sm t-muted">
               Sessions, solve rate and recent practice on Upsolve It.
@@ -115,14 +115,16 @@ export function UserProfileDialog({
                 <span className="t-muted">
                   Best <span className="t-num">{user.maxRating}</span>
                 </span>
-                <a
-                  className="u-btn u-btn--sm sm:ml-auto"
-                  href={`https://codeforces.com/profile/${user.codeforcesHandle}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Open on Codeforces
-                </a>
+                {user.codeforcesHandle && (
+                  <a
+                    className="u-btn u-btn--sm sm:ml-auto"
+                    href={`https://codeforces.com/profile/${user.codeforcesHandle}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open on Codeforces
+                  </a>
+                )}
               </div>
 
               <div className="u-strip grid-cols-2 border-b border-line sm:grid-cols-3">

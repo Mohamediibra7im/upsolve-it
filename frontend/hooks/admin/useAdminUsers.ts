@@ -52,6 +52,19 @@ export async function deleteUser(userId: string) {
   });
 }
 
+/** Locking also signs the account out everywhere. */
+export async function setUserLocked(userId: string, locked: boolean) {
+  return apiFetcher<{ locked: boolean }>(
+    `/api/admin/users/${userId}/${locked ? "lock" : "unlock"}`,
+    { method: "PATCH" },
+  );
+}
+
+/** Ends every session of the account without locking it. */
+export async function signOutUser(userId: string) {
+  return apiFetcher(`/api/admin/users/${userId}/sign-out`, { method: "POST" });
+}
+
 export async function syncUserRating(userId: string) {
   return apiFetcher<{ user: User }>(`/api/admin/users/${userId}/sync`, {
     method: "POST",

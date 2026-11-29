@@ -2,7 +2,9 @@ export interface UserTrainingStatsView {
   user: {
     avatar: any;
     glyphAvatar?: string;
-    codeforcesHandle: string;
+    /** Missing on an account with AtCoder alone. */
+    codeforcesHandle?: string;
+    username?: string;
     rating: number;
     rank: string;
     maxRating: number;

@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Rank } from "@/components/ui/kit";
 import type { User } from "@/types/User";
+import { nameOf } from "./DeleteUserDialog";
 
 export type RoleChange = { user: User; newRole: "admin" | "user" };
 
@@ -53,9 +54,7 @@ export function RoleConfirmationDialog({
                   <div className="u-panel u-panel--sunk flex items-center gap-3 px-4 py-3 text-ink">
                     <UserAvatar {...change.user} />
                     <div className="min-w-0">
-                      <b className="block truncate">
-                        {change.user.codeforcesHandle || "Unknown user"}
-                      </b>
+                      <b className="block truncate">{nameOf(change.user)}</b>
                       <Rank
                         rating={change.user.rating}
                         showRating
