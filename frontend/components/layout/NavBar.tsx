@@ -14,9 +14,9 @@ import ClientOnly from "@/components/shared/ClientOnly";
 import UserAvatar from "@/components/shared/UserAvatar";
 import { Rank } from "@/components/ui/kit";
 import { useToast } from "@/components/providers/Toast";
-import { dailyGoal } from "@/components/features/dashboard/dailyGoal";
 import { useUser } from "@/hooks/auth";
 import { useUpsolvedProblems } from "@/hooks/data";
+import useDaily from "@/hooks/data/useDaily";
 import { useFriendRequests } from "@/hooks/social";
 import {
   Sheet,
@@ -29,6 +29,7 @@ import {
 import { cn } from "@/lib/utils";
 import { SITE_URL } from "@/lib/seo";
 import AccountMenu from "./AccountMenu";
+import DailyStreak from "./DailyStreak";
 import Brand from "./Brand";
 import { guestLinks } from "./publicLinks";
 
@@ -74,7 +75,7 @@ export default function NavBar({
   // Where the member stands today, shown in the account menu.
   const { upsolvedProblems, isLoading: queueLoading } = useUpsolvedProblems();
   const waiting = upsolvedProblems.filter((p) => !p.solvedTime).length;
-  const goal = dailyGoal(upsolvedProblems.map((p) => p.solvedTime));
+  const { daily } = useDaily();
 
   const links = admin ? adminLinks : app && user ? memberLinks : guestLinks;
   const current = activeHref(pathname, links);
@@ -126,6 +127,7 @@ export default function NavBar({
 
           <div className="u-nav__end">
             <ClientOnly>
+              {user && !admin && <DailyStreak />}
               {user ? (
                 <AccountMenu
                   user={user}
@@ -133,8 +135,7 @@ export default function NavBar({
                   admin={admin}
                   loading={queueLoading}
                   waiting={waiting}
-                  goal={goal}
-                  solvedTimes={upsolvedProblems.map((p) => p.solvedTime)}
+                  daily={daily}
                   syncing={isSyncing}
                   onSync={sync}
                   onLogout={() => logout()}

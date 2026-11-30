@@ -15,7 +15,7 @@ import { swrFetcher } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
 import { isResolveDue } from "@/types/UpsolveProblem";
 import { rankName } from "@/utils/rank";
-import { dailyGoal } from "./dailyGoal";
+import useDaily from "@/hooks/data/useDaily";
 import "./dashboard.css";
 
 type Streaks = {
@@ -56,6 +56,7 @@ export default function Dashboard() {
     swrFetcher,
     { revalidateOnFocus: false },
   );
+  const { daily } = useDaily();
 
   if (!user) return null;
 
@@ -65,7 +66,6 @@ export default function Dashboard() {
   const cleared = total > 0 ? Math.round((solved / total) * 100) : 0;
   const sessionKeys = sessionProblemKeys(history);
   const resolving = upsolvedProblems.filter((p) => isResolveDue(p)).length;
-  const goal = dailyGoal(upsolvedProblems.map((p) => p.solvedTime));
   const rating = user.rating || 0;
 
   // The same days the API's seven-day consistency counts: a finished session
@@ -205,7 +205,7 @@ export default function Dashboard() {
             </div>
           </section>
 
-          {goal.done || pending.length > 0 ? (
+          {daily ? (
             <section
               className="u-panel u-inverse grid content-between gap-5 p-7 max-sm:p-5 lg:col-span-5"
               aria-labelledby="goal-title"
@@ -214,26 +214,26 @@ export default function Dashboard() {
                 <h2 id="goal-title" className="t-h2">
                   Today’s goal
                 </h2>
-                <p className="t-eyebrow">One upsolve a day</p>
+                <p className="t-eyebrow">One daily problem a day</p>
                 <p className="t-num-xl">
-                  {goal.done ? 1 : 0} / 1
+                  {daily.done ? 1 : 0} / 1
                   <span className="sr-only">
-                    {goal.done ? ", done for today" : ", not done yet"}
+                    {daily.done ? ", done for today" : ", not done yet"}
                   </span>
                 </p>
                 <p className="t-muted">
-                  {goal.done
-                    ? `Done for today. ${count(goal.streak, "day")} in a row.`
-                    : goal.streak > 0
-                      ? `${count(goal.streak, "day")} in a row so far. Solve one problem from your queue to make it ${goal.streak + 1}.`
-                      : "Solve one problem from your queue today to start a streak."}
+                  {daily.done
+                    ? `Done for today. ${count(daily.current, "day")} in a row.`
+                    : daily.current > 0
+                      ? `${count(daily.current, "day")} in a row so far. Solve either of today’s two problems to make it ${daily.current + 1}.`
+                      : "Solve either of today’s two problems to start a streak."}
                 </p>
               </div>
               <Link
-                href="/upsolve"
+                href="/daily"
                 className="u-btn u-btn--primary justify-self-start"
               >
-                {goal.done ? "Open your queue" : "Pick today’s problem"}{" "}
+                {daily.done ? "Open today’s problems" : "Solve today’s problem"}{" "}
                 <ArrowUpRight aria-hidden="true" />
               </Link>
             </section>
@@ -329,9 +329,7 @@ export default function Dashboard() {
               <p className="t-eyebrow">Training streak</p>
               <p className="streak__big t-num">
                 {streaks?.trainingStreak ?? "-"}
-                <small>
-                  {streaks?.trainingStreak === 1 ? "day" : "days"}
-                </small>
+                <small>{streaks?.trainingStreak === 1 ? "day" : "days"}</small>
               </p>
               {streaks && (
                 <>

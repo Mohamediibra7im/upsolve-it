@@ -12,8 +12,6 @@ import {
 } from "lucide-react";
 import UserAvatar from "@/components/shared/UserAvatar";
 import BrandIcon from "@/components/shared/BrandIcon";
-import { Rank } from "@/components/ui/kit";
-import { utcDay } from "@/components/features/dashboard/dailyGoal";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +20,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { rankKey, rankName } from "@/utils/rank";
+import type { Daily } from "@/hooks/data/useDaily";
 import type { User } from "@/types/User";
 
 type Props = {
@@ -30,8 +30,8 @@ type Props = {
   admin: boolean;
   loading: boolean;
   waiting: number;
-  goal: { done: boolean; streak: number };
-  solvedTimes: (number | null | undefined)[];
+  /** The daily streak; undefined while it loads. */
+  daily?: Daily;
   syncing: boolean;
   onSync: () => void;
   onLogout: () => void;
@@ -124,26 +124,32 @@ export default function AccountMenu(p: Props) {
     </DropdownMenuItem>
   );
 
-  // Last seven UTC days, oldest first: did the goal get met that day?
-  const solvedDays = new Set(
-    p.solvedTimes
-      .filter((t): t is number => typeof t === "number" && t > 0)
-      .map(utcDay),
-  );
-  const today = utcDay(Date.now());
+  // Last seven UTC days, oldest first: was a daily problem solved that day?
+  const solvedDays = new Set(p.daily?.solvedDays);
   const week = Array.from({ length: 7 }, (_, i) =>
-    solvedDays.has(today - 6 + i),
+    solvedDays.has(
+      new Date(Date.now() - (6 - i) * 86_400_000).toISOString().slice(0, 10),
+    ),
   );
+  const d = (s: string) => (p.daily ? s : "…");
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button aria-label="Open account menu" className="u-acct-trigger">
           <UserAvatar {...p.user} size={32} />
-          <span className="hidden text-[13px] leading-4 md:block">
-            <b className="block max-w-32 truncate">{name}</b>
-            <Rank rating={p.user.rating} showRating />
-          </span>
+          {/* the name carries the rank: its colour, and its title for the words */}
+          <b
+            className="u-acct-name hidden max-w-32 truncate md:block"
+            data-rank={rankKey(p.user.rating)}
+            title={
+              p.user.rating
+                ? `${rankName(p.user.rating)} ${p.user.rating}`
+                : undefined
+            }
+          >
+            {name}
+          </b>
           <svg className="u-acct-caret" viewBox="0 0 12 12" aria-hidden="true">
             <path d="M2.5 4.5 6 8l3.5-3.5" />
           </svg>
@@ -155,7 +161,7 @@ export default function AccountMenu(p: Props) {
           <div className="flex items-baseline justify-between">
             <span className="u-acct-lbl">This week</span>
             <span className="font-mono text-xs text-ink-muted">
-              {v(`${days(p.goal.streak)} streak`)}
+              {d(`${days(p.daily?.current ?? 0)} streak`)}
             </span>
           </div>
           <div className="mt-2.5 grid grid-cols-7 gap-1">
@@ -173,8 +179,8 @@ export default function AccountMenu(p: Props) {
           <div className="mt-2.5 flex justify-between font-mono text-xs">
             <span className="text-ink-faint">
               Today{" "}
-              <b className={p.goal.done ? "text-solved" : "text-accent-ink"}>
-                {v(p.goal.done ? "done" : "0/1")}
+              <b className={p.daily?.done ? "text-solved" : "text-accent-ink"}>
+                {d(p.daily?.done ? "done" : "0/1")}
               </b>
             </span>
             <Link
