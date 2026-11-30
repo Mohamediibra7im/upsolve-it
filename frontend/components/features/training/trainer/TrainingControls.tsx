@@ -201,8 +201,11 @@ const TrainingControls = ({
             {breakMenu}
           </DropdownMenu>
         )}
+        {/* where the bar is short of room it takes a line of its own, with
+            the way out at its end (workspace.css) */}
         <Button
           size="sm"
+          className="sw-finish"
           onClick={onFinishTraining}
           disabled={Boolean(shared?.voteBlocked)}
           title={
@@ -215,7 +218,10 @@ const TrainingControls = ({
           {shared ? "Vote to end" : "Finish"}
         </Button>
         {/* set apart from Finish, so the two are never confused */}
-        <span className="mx-1 h-5 w-px bg-line-strong" aria-hidden="true" />
+        <span
+          className="sw-apart mx-1 h-5 w-px bg-line-strong"
+          aria-hidden="true"
+        />
         {shared ? (
           <Button
             variant="outline"

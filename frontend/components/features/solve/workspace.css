@@ -45,13 +45,6 @@
 .sw-top__side--end .u-timer {
   margin-right: 8px;
 }
-.sw-name {
-  max-width: 28ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
 
 /* a slot tile, as on the rounds of the upsolve queue: a problem or a case */
 .sw-slots {
@@ -583,5 +576,23 @@ textarea.sw-field::placeholder {
   }
   .sw-top__mid .u-btn {
     flex: 1;
+  }
+}
+/* The session's side of the bar, when it is too narrow for one line (a
+   phone, or a small laptop where the bar is three columns): the clock keeps
+   the left and its small actions the right, then Finish runs across, with
+   the way out at its end. Measured on the side itself, not the window. */
+.sw-top__side--end {
+  container-type: inline-size;
+}
+@container (max-width: 360px) {
+  .sw-top__side--end .u-timer {
+    margin-right: auto;
+  }
+  .sw-finish {
+    flex: 1 1 66%;
+  }
+  .sw-apart {
+    display: none;
   }
 }

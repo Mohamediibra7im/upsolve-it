@@ -458,7 +458,6 @@ export default function Workspace({
               );
             })}
           </span>
-          <span className="sw-name">{statement?.title ?? problem.name}</span>
         </div>
         <div className="sw-top__mid">
           <button
@@ -496,7 +495,7 @@ export default function Workspace({
           >
             <BrandIcon name={problem.judge ?? "codeforces"} />
             {judgeName(problem)}
-            <ArrowUpRight aria-hidden="true" />
+            <ArrowUpRight className="max-sm:hidden" aria-hidden="true" />
           </a>
         </div>
         <div className="sw-top__side sw-top__side--end">{session}</div>
