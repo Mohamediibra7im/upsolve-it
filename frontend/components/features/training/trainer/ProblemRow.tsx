@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowUpRight, Check, Loader2, Lock, X } from "lucide-react";
+import { Check, Loader2, Lock, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { TrainingProblem } from "@/types/TrainingProblem";
 import { SubmissionStatus } from "@/services/codeforces/getTrainingSubmissionStatus";
 
@@ -84,6 +85,13 @@ const ProblemRow = ({
     );
   }
 
+  // the last cell: a lock, or what the judge said. Nothing else stands there.
+  const trailing = locked ? (
+    <Lock className="size-4" aria-hidden="true" />
+  ) : (
+    verdict
+  );
+
   const cells = (
     <>
       <span className="u-prow__slot">{slot}</span>
@@ -111,6 +119,11 @@ const ProblemRow = ({
             </>
           )}
         </div>
+        {!locked && (
+          <span className="sr-only">
+            Opens on {atcoder ? "AtCoder" : "Codeforces"} in a new tab
+          </span>
+        )}
       </div>
       {hideRating ? (
         <span
@@ -138,19 +151,11 @@ const ProblemRow = ({
           )}
         </span>
       )}
-      <span className="flex items-center gap-3 text-ink-muted">
-        {verdict}
-        {locked ? (
-          <Lock className="size-4" aria-hidden="true" />
-        ) : (
-          <>
-            <ArrowUpRight className="size-4" aria-hidden="true" />
-            <span className="sr-only">
-              Opens on {atcoder ? "AtCoder" : "Codeforces"} in a new tab
-            </span>
-          </>
-        )}
-      </span>
+      {trailing && (
+        <span className="flex items-center gap-3 text-ink-muted">
+          {trailing}
+        </span>
+      )}
     </>
   );
 
@@ -167,7 +172,11 @@ const ProblemRow = ({
       href={problem.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="u-prow group"
+      // without a last cell the rating stands at the row's edge
+      className={cn(
+        "u-prow group",
+        !trailing && "sm:grid-cols-[32px_minmax(0,1fr)_auto]",
+      )}
       data-state={solved ? "solved" : status === "WA" ? "failed" : "open"}
       onClick={() => onProblemOpen?.(problem)}
     >
