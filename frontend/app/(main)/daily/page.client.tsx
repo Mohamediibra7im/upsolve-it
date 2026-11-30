@@ -211,8 +211,8 @@ export default function DailyClient() {
             ) : waiting && open ? (
               <>
                 Still looking for your accept: this page checks again every two
-                minutes. An AtCoder accept takes several minutes to reach us,
-                and it counts for the day it was accepted.
+                minutes. An AtCoder accept reaches us later, sometimes after ten
+                minutes or more, and it counts for the day it was accepted.
               </>
             ) : undefined
           }
