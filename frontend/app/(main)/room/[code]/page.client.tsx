@@ -166,11 +166,22 @@ export default function RoomPage({ code }: { code: string }) {
           <>
             <Button variant="outline" size="sm" onClick={copyLink}>
               <Link2 aria-hidden="true" />
-              Copy invite link
+              {/* a phone shows the one word that fits; the name stays whole */}
+              <span>
+                <span className="max-sm:sr-only">Copy </span>
+                invite
+                <span className="max-sm:sr-only"> link</span>
+              </span>
             </Button>
             <Button variant="ghost" size="sm" onClick={exit}>
               <LogOut aria-hidden="true" />
-              {room.isHost ? "Close room" : "Leave"}
+              {room.isHost ? (
+                <span>
+                  Close<span className="max-sm:sr-only"> room</span>
+                </span>
+              ) : (
+                "Leave"
+              )}
             </Button>
           </>
         }

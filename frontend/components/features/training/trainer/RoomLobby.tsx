@@ -91,11 +91,12 @@ export default function RoomLobby({
       <div className="lobby__top">
         <span className="lobby__tag">
           <i aria-hidden="true" />
-          {name} room
+          <span>
+            {name}
+            <span className="max-sm:sr-only"> room</span>
+          </span>
         </span>
-        <span className="flex flex-wrap items-center justify-end gap-2">
-          {actions}
-        </span>
+        <span className="flex items-center justify-end gap-2">{actions}</span>
       </div>
 
       <div className="lobby__mid">

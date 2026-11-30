@@ -12,6 +12,10 @@
   overscroll-behavior: contain;
   background: var(--ground);
 }
+/* the site behind the room stays still while the room is open */
+body:has(.room) {
+  overflow: hidden;
+}
 .room__in {
   position: relative;
   min-height: 100%;
@@ -77,11 +81,13 @@
 }
 .lobby__beam {
   position: absolute;
-  inset: 0;
+  /* wider and deeper than the stage, so the sway never brings its own edge
+     into view; the light still hangs 12% of the stage above it */
+  inset: 0 -50vh -8%;
   pointer-events: none;
-  transform-origin: 50% -12%;
+  transform-origin: 50% -11.1%;
   background: conic-gradient(
-    from 0deg at 50% -12%,
+    from 0deg at 50% -11.1%,
     transparent 0 158deg,
     color-mix(in srgb, var(--accent) 6%, transparent) 166deg,
     color-mix(in srgb, var(--accent) 24%, transparent) 180deg,
@@ -107,9 +113,10 @@
 .lobby__top {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px 16px;
   padding: 16px clamp(16px, 3vw, 28px);
 }
 .lobby__tag {
@@ -137,9 +144,17 @@
   align-content: center;
   gap: 4px;
   min-height: 0;
+  /* the figure is measured against the room it is given */
+  container-type: size;
 }
 .lobby__num {
   font: 800 clamp(170px, 46vh, 440px) / 0.78 var(--font-display);
+  /* by the window's height, but two digits always fit across, and the line
+     under the figure (160px with the start button) always fits below; the
+     line above is for browsers without container units */
+  font: 800
+    clamp(80px, min(46dvh, 98cqw - 32px, (100cqh - 160px) / 0.78), 440px) / 0.78
+    var(--font-display);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 70px color-mix(in srgb, var(--accent) 40%, transparent);
@@ -343,6 +358,7 @@
   gap: 14px;
   padding: 24px;
   text-align: center;
+  overflow: hidden;
   background: var(--ground);
   animation: room-fade 0.4s ease-out both;
 }
@@ -398,5 +414,41 @@
     grid-template-columns: 1fr;
     gap: 14px;
     height: auto;
+  }
+}
+/* phones: room under the figure, and a full room stands four to a row */
+@media (max-width: 639.98px) {
+  .lobby__wait {
+    margin-top: 20px;
+    padding-inline: 16px;
+    text-align: center;
+  }
+  .lobby__cast {
+    padding-top: 12px;
+  }
+  .lobby__cast li b {
+    max-width: 42vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lobby__cast:has(li:nth-child(3)) {
+    gap: 10px 8px;
+  }
+  .lobby__cast:has(li:nth-child(3)) li {
+    grid-template-columns: minmax(0, 1fr);
+    width: calc((100% - 24px) / 4);
+  }
+  .lobby__cast:has(li:nth-child(3)) li b {
+    max-width: 100%;
+    font-size: 13px;
+  }
+  /* a face, a name and a rating: no room for the rank's name or the host tag */
+  .lobby__cast:has(li:nth-child(3)) li b span,
+  .lobby__cast:has(li:nth-child(3)) .u-rank > :first-child {
+    display: none;
+  }
+  .lobby__cast:has(li:nth-child(3)) li > i {
+    width: 100%;
   }
 }
