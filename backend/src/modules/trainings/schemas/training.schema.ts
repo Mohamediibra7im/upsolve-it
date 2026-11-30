@@ -139,6 +139,21 @@ export class Training {
 
   @Prop({ type: Boolean, default: false })
   weaknessFallback!: boolean;
+
+  /** Set when this session is one person's part of a shared room. */
+  @Prop({ type: String, default: null })
+  roomCode?: string | null;
+
+  /** The running break ends at this time; endTime already includes it. */
+  @Prop({ type: Number, default: null })
+  breakUntil?: number | null;
+
+  /** Break time taken so far, against the session's break budget. */
+  @Prop({ type: Number, default: 0 })
+  breakUsedMs?: number;
 }
 
 export const TrainingSchema = SchemaFactory.createForClass(Training);
+
+// the running session of one person, asked for on every visit to training
+TrainingSchema.index({ user: 1, status: 1 });

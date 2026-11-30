@@ -184,4 +184,9 @@ export class CreateTrainingDto {
   @IsOptional()
   @IsBoolean()
   weaknessFallback?: boolean;
+
+  /** Set when this session is one person's part of a shared room. */
+  @IsOptional()
+  @IsString()
+  roomCode?: string;
 }

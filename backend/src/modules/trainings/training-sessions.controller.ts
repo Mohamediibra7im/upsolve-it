@@ -1,8 +1,19 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthGuard } from '../../common/guards/auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { UserDocument } from '../auth/schemas/user.schema';
-import { TrainingSessionsService } from './training-sessions.service';
+import {
+  TrainingSessionsService,
+  type SessionClock,
+} from './training-sessions.service';
 
 import { CreateTrainingDto } from './dto/create-training.dto';
 
@@ -18,6 +29,20 @@ export class TrainingSessionsController {
   ) {
     const doc = await this.sessions.createSession(user._id.toString(), body);
     return { sessionId: String(doc._id), session: doc };
+  }
+
+  @Get('active')
+  async active(
+    @CurrentUser() user: UserDocument,
+    @Query('have') have?: string,
+  ) {
+    return await this.sessions.getActive(user._id.toString(), have);
+  }
+
+  @Post(':id/abandon')
+  async abandon(@Param('id') id: string, @CurrentUser() user: UserDocument) {
+    await this.sessions.abandonSession(user._id.toString(), id);
+    return { ok: true };
   }
 
   @Post(':id/problems/:problemId/start')
@@ -40,7 +65,11 @@ export class TrainingSessionsController {
   @Post(':id/sync')
   async sync(
     @Param('id') id: string,
-    @Body() body: { problemUpdates?: Record<string, Record<string, unknown>> },
+    @Body()
+    body: {
+      problemUpdates?: Record<string, Record<string, unknown>>;
+      clock?: SessionClock;
+    },
     @CurrentUser() user: UserDocument,
   ) {
     const doc = await this.sessions.syncSession(user._id.toString(), id, body);

@@ -25,6 +25,13 @@ import { isProblemMarkedSolved, toPlainProblem } from './utils/problem-solved';
 import { ensureProblemIds, makeProblemId } from './utils/problem-ids';
 import { TransactionsService } from '../../common/database/transactions.module';
 
+/** When the session ends, and the break that moved it there. */
+export type SessionClock = {
+  endTime: number;
+  breakUntil?: number | null;
+  breakUsedMs: number;
+};
+
 @Injectable()
 export class TrainingSessionsService {
   constructor(
@@ -57,9 +64,42 @@ export class TrainingSessionsService {
       showRatings: body.showRatings !== false,
       tagsFilter: body.tags ?? body.tagsFilter ?? [],
       weaknessFallback: Boolean(body.weaknessFallback),
+      roomCode: body.roomCode ?? null,
     });
 
     return doc;
+  }
+
+  /**
+   * The session this person has running, wherever it was started, so any
+   * device can pick it up. `have` is the session a device already holds:
+   * its status tells that device whether it was finished or discarded
+   * somewhere else.
+   */
+  async getActive(userId: string, have?: string) {
+    const user = new Types.ObjectId(userId);
+    const session = await this.trainingModel
+      .findOne({ user, status: 'active', endTime: { $gt: Date.now() } })
+      .sort({ startTime: -1 })
+      .lean();
+    const held =
+      have && Types.ObjectId.isValid(have)
+        ? await this.trainingModel
+            .findOne({ _id: have, user })
+            .select('status')
+            .lean()
+        : null;
+    return { session, haveStatus: held?.status ?? null };
+  }
+
+  /** Discards a running session. Safe to call twice. */
+  async abandonSession(userId: string, sessionId: string) {
+    const session = await this.requireOwnedSession(userId, sessionId);
+    if (session.status === 'active') {
+      session.status = 'abandoned';
+      await session.save();
+    }
+    return session;
   }
 
   private withExpectedDefaults(
@@ -104,13 +144,17 @@ export class TrainingSessionsService {
   async syncSession(
     userId: string,
     sessionId: string,
-    body: { problemUpdates?: Record<string, Partial<TrainingProblemStored>> },
+    body: {
+      problemUpdates?: Record<string, Partial<TrainingProblemStored>>;
+      clock?: SessionClock;
+    },
   ) {
     return this.transactions.run(async () => {
       const session = await this.requireOwnedSession(userId, sessionId);
       if (session.status !== 'active')
         throw new ConflictException('Session is not active');
       this.validateUpdates(body.problemUpdates);
+      if (body.clock !== undefined) this.setClock(session, body.clock);
       const updates = body.problemUpdates ?? {};
       for (const p of session.problems) {
         const u = updates[p.problemId];
@@ -121,6 +165,24 @@ export class TrainingSessionsService {
       await session.save();
       return session;
     });
+  }
+
+  /** A break moved the end of the session: keep it for the other devices. */
+  private setClock(session: TrainingDocument, clock: SessionClock) {
+    const time = (v: unknown) =>
+      typeof v === 'number' && Number.isFinite(v) && v >= 0;
+    if (
+      !clock ||
+      typeof clock !== 'object' ||
+      !time(clock.endTime) ||
+      clock.endTime < session.startTime ||
+      !(clock.breakUntil == null || time(clock.breakUntil)) ||
+      !time(clock.breakUsedMs)
+    )
+      throw new BadRequestException('Invalid session clock');
+    session.endTime = clock.endTime;
+    session.breakUntil = clock.breakUntil ?? null;
+    session.breakUsedMs = clock.breakUsedMs;
   }
 
   private validateUpdates(

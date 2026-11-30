@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { TrainingProblemDto } from './create-training.dto';
+import { CreateTrainingDto, TrainingProblemDto } from './create-training.dto';
 
 const problem = (extra: object) =>
   validate(
@@ -28,5 +28,20 @@ describe('TrainingProblemDto', () => {
     expect(await problem({ judge: 'spoj', contestId: 1 })).toHaveLength(1);
     expect(await problem({ contestId: 0 })).toHaveLength(1);
     expect(await problem({ contestId: 'not a name!' })).toHaveLength(1);
+  });
+});
+
+describe('CreateTrainingDto', () => {
+  it('takes the room a session belongs to, as the API pipe is set up', async () => {
+    const errors = await validate(
+      plainToInstance(CreateTrainingDto, {
+        startTime: 1000,
+        endTime: 2000,
+        problems: [],
+        roomCode: 'abcd1234',
+      }),
+      { whitelist: true, forbidNonWhitelisted: true },
+    );
+    expect(errors).toHaveLength(0);
   });
 });
