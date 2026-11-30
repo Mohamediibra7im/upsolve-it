@@ -21,19 +21,27 @@ export const roomBegunKey = (code: string) => `room-begun:${code}`;
 export async function beginRoomTraining(room: Room): Promise<void> {
   if (!room.problems || room.startTime == null || room.endTime == null)
     throw new Error("The room has not started.");
+  let kept: Training | null = null;
   try {
-    const kept = JSON.parse(
-      localStorage.getItem(TRAINING_STORAGE_KEY) ?? "null",
-    );
+    kept = JSON.parse(localStorage.getItem(TRAINING_STORAGE_KEY) ?? "null");
     if (kept?.roomCode === room.code) return;
   } catch {
     // an unreadable leftover is replaced below
   }
+  // The room takes the place of a session still running here: that one is
+  // over, and no device should pick it up again once the room ends.
+  const dropKept = () => {
+    if (kept?.serverSessionId)
+      apiClient
+        .post(`/api/training-sessions/${kept.serverSessionId}/abandon`)
+        .catch((e) => console.error("[abandon session]", e));
+  };
   // Already in this room on another device: take that session, not a second.
   const running = await getActiveSession()
     .then((r) => r.session)
     .catch(() => null);
   if (running?.roomCode === room.code) {
+    dropKept();
     localStorage.setItem(roomBegunKey(room.code), "1");
     localStorage.setItem(
       TRAINING_STORAGE_KEY,
@@ -48,6 +56,7 @@ export async function beginRoomTraining(room: Room): Promise<void> {
   if (localStorage.getItem(begunKey))
     throw new Error("You have already finished or left this room.");
   localStorage.setItem(begunKey, "1");
+  dropKept();
 
   const skew = Date.now() - room.serverNow;
   const base: Training = {

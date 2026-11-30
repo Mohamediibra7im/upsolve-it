@@ -117,6 +117,18 @@ describe("beginRoomTraining", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it("discards the session it replaces, so it is not picked up after the room", async () => {
+    stored.set(
+      TRAINING_STORAGE_KEY,
+      JSON.stringify({ serverSessionId: "solo", endTime: NOW + 60_000 }),
+    );
+    await beginRoomTraining(room());
+    expect(post).toHaveBeenCalledWith("/api/training-sessions/solo/abandon");
+    expect(JSON.parse(stored.get(TRAINING_STORAGE_KEY)!).roomCode).toBe(
+      "abcd1234",
+    );
+  });
+
   it("still starts when the server did not save the session", async () => {
     get.mockRejectedValue(new Error("offline"));
     post.mockRejectedValue(new Error("offline"));
