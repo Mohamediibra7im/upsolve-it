@@ -21,6 +21,7 @@ import { AnnouncementsModule } from './modules/announcements/announcements.modul
 import { HealthModule } from './modules/health/health.module';
 import { ContestsModule } from './modules/contests/contests.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
+import { DailyModule } from './modules/daily/daily.module';
 import { RateLimiterGuard } from './common/guards/rate-limiter.guard';
 
 @Module({
@@ -104,6 +105,7 @@ import { RateLimiterGuard } from './common/guards/rate-limiter.guard';
     HealthModule,
     ContestsModule,
     RoomsModule,
+    DailyModule,
   ],
   controllers: [AppController],
   providers: [

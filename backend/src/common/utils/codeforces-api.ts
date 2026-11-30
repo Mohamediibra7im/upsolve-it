@@ -29,14 +29,18 @@ export async function fetchCodeforcesUserInfo(handles: string): Promise<any[]> {
   return data.result;
 }
 
-/** Every submission of a handle, newest first (Codeforces `user.status`). */
+/**
+ * A handle's submissions, newest first (Codeforces `user.status`): every one,
+ * or only the newest `count`.
+ */
 export async function fetchCodeforcesSubmissions(
   handle: string,
+  count?: number,
 ): Promise<any[]> {
   let data: any;
   try {
     const res = await fetch(
-      `https://codeforces.com/api/user.status?handle=${encodeURIComponent(handle)}`,
+      `https://codeforces.com/api/user.status?handle=${encodeURIComponent(handle)}${count ? `&from=1&count=${count}` : ''}`,
       { signal: AbortSignal.timeout(15000) },
     );
     data = await res.json();

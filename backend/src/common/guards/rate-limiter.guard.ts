@@ -151,6 +151,14 @@ export class RateLimiterGuard implements CanActivate {
         duration: 60 * 10,
         keyPrefix: 'try:statement',
       },
+      // each check reads the member's submissions from the judges
+      'DailyController.check': {
+        points: 20,
+        duration: 60 * 10,
+        keyPrefix: 'daily:check',
+        message:
+          'You have checked a lot in a short time. Try again in a few minutes.',
+      },
       'UpsolveController.addByUrl': {
         points: 30,
         duration: 60 * 60,

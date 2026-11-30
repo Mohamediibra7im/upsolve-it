@@ -187,6 +187,11 @@ export class CatalogService {
     return this.built;
   }
 
+  /** Every problem of both judges, newest contest first. */
+  async all() {
+    return (await this.load()).all;
+  }
+
   async search(query: CatalogQueryDto) {
     return searchCatalog((await this.load()).all, query);
   }

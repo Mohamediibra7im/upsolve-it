@@ -20,6 +20,6 @@ import { ProblemsService } from './problems.service';
   ],
   controllers: [ProblemsController],
   providers: [ProblemsService, CatalogService],
-  exports: [ProblemsService],
+  exports: [ProblemsService, CatalogService],
 })
 export class ProblemsModule {}
