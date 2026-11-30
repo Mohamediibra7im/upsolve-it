@@ -1,12 +1,16 @@
 import { apiClient } from "@/lib/apiClient";
 import type { Room } from "@/types/Room";
 import type { Training } from "@/types/Training";
+import { fromServerSession, getActiveSession } from "./activeSession";
 import { sessionPayload } from "./sessionPayload";
 
 /** Where the running session is kept on this device (read by useTraining). */
 export const TRAINING_STORAGE_KEY = "training-tracker-training";
 export const SUBMISSION_STATUS_STORAGE_KEY =
   "training-tracker-submission-status";
+
+/** Set once this device has entered a room: its set is not started twice. */
+export const roomBegunKey = (code: string) => `room-begun:${code}`;
 
 /**
  * Turns a started room into this person's own session: the room's problems
@@ -25,9 +29,22 @@ export async function beginRoomTraining(room: Room): Promise<void> {
   } catch {
     // an unreadable leftover is replaced below
   }
+  // Already in this room on another device: take that session, not a second.
+  const running = await getActiveSession()
+    .then((r) => r.session)
+    .catch(() => null);
+  if (running?.roomCode === room.code) {
+    localStorage.setItem(roomBegunKey(room.code), "1");
+    localStorage.setItem(
+      TRAINING_STORAGE_KEY,
+      JSON.stringify(fromServerSession(running)),
+    );
+    localStorage.removeItem(SUBMISSION_STATUS_STORAGE_KEY);
+    return;
+  }
   // One session per room: opening the link again after finishing or
   // discarding must not start the set a second time.
-  const begunKey = `room-begun:${room.code}`;
+  const begunKey = roomBegunKey(room.code);
   if (localStorage.getItem(begunKey))
     throw new Error("You have already finished or left this room.");
   localStorage.setItem(begunKey, "1");

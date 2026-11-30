@@ -15,11 +15,16 @@ import type { TrainingMode } from "@/types/TrainingMode";
 import { expectedTimeSecondsFromRating } from "@/services/training/expectedTime";
 import { computeSpeedStatus } from "@/services/training/speedStatus";
 import {
+  roomBegunKey,
   SUBMISSION_STATUS_STORAGE_KEY,
   TRAINING_STORAGE_KEY,
 } from "@/services/training/roomTraining";
 import { sessionPayload } from "@/services/training/sessionPayload";
 import { endBreak, startBreak } from "@/services/training/breaks";
+import {
+  getActiveSession,
+  reconcileSession,
+} from "@/services/training/activeSession";
 
 function buildProblemUpdates(
   training: Training,
@@ -83,6 +88,17 @@ const useTraining = () => {
   const finishing = useRef(false);
   const refreshing = useRef(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<number | null>(null);
+
+  /** Tells the server a session was discarded, so no device picks it up again. */
+  const abandonOnServer = (t: Training | null) => {
+    if (!t?.serverSessionId) return;
+    apiClient
+      .post(`/api/training-sessions/${t.serverSessionId}/abandon`, undefined, {
+        // outlives the page, should the person leave right after
+        keepalive: true,
+      })
+      .catch((e) => console.error("[abandon session]", e));
+  };
 
   const pushSessionSync = useCallback(
     async (
@@ -260,6 +276,7 @@ const useTraining = () => {
       const isPreContestPeriod = now < training.startTime;
 
       if (isPreContestPeriod) {
+        abandonOnServer(training);
         setProblems([]);
         setTraining(null);
         setSubmissionStatuses([]);
@@ -386,6 +403,57 @@ const useTraining = () => {
     }
   }, [isClient]);
 
+  // The session follows the account, not the browser: ask the server which
+  // one is running when the page opens and whenever the tab comes back. It
+  // is picked up on a second device, and dropped here once it was finished
+  // or discarded somewhere else. Offline, this device's copy stands.
+  const held = useRef<Training | null>(null);
+  useEffect(() => {
+    held.current = training;
+  }, [training]);
+  /** Replaces this device's copy with what the server says is running. */
+  const adopt = useCallback((next: Training | null, was?: string) => {
+    if (next?.serverSessionId !== was) {
+      setSubmissionStatuses([]);
+      localStorage.removeItem(SUBMISSION_STATUS_STORAGE_KEY);
+    }
+    if (!next) {
+      setIsTraining(false);
+      localStorage.removeItem(TRAINING_STORAGE_KEY);
+    }
+    // a room is entered once, on whichever device
+    if (next?.roomCode) localStorage.setItem(roomBegunKey(next.roomCode), "1");
+    setTraining(next);
+  }, []);
+  const userId = user?._id;
+  useEffect(() => {
+    if (!isClient || !userId) return;
+    const read = async () => {
+      if (document.visibilityState !== "visible") return;
+      let have: string | undefined;
+      try {
+        have =
+          JSON.parse(localStorage.getItem(TRAINING_STORAGE_KEY) ?? "null")
+            ?.serverSessionId ?? undefined;
+      } catch {
+        // an unreadable leftover is treated as no session
+      }
+      try {
+        const answer = await getActiveSession(have);
+        const local = held.current;
+        // started, finished or discarded here while the server was asked
+        if (local?.serverSessionId !== have) return;
+        const next = reconcileSession(local, answer);
+        if (next !== local) adopt(next, have);
+      } catch (e) {
+        console.error("[active session]", e);
+      }
+    };
+    void read();
+    document.addEventListener("visibilitychange", read);
+    return () => document.removeEventListener("visibilitychange", read);
+  }, [isClient, userId, adopt]);
+
   useEffect(() => {
     if (!isClient || !training) {
       return;
@@ -395,19 +463,37 @@ const useTraining = () => {
     const now = Date.now();
     const timeLeft = training.endTime - now;
 
-    if (timeLeft <= 0) {
+    // Time is up on this device's copy. A break taken on another device may
+    // have moved the end since: ask first, so the session is not ended early
+    // for both. Offline, it ends as this device knows it.
+    const finishOnTime = async () => {
+      const id = training.serverSessionId;
+      if (id) {
+        try {
+          const next = reconcileSession(training, await getActiveSession(id));
+          // changed while the server was asked: that copy has its own timer
+          if (held.current !== training) return;
+          if (next !== training) return adopt(next, id);
+        } catch (e) {
+          console.error("[active session]", e);
+        }
+      }
       void finishTraining();
+    };
+
+    if (timeLeft <= 0) {
+      void finishOnTime();
       return;
     }
 
     setIsTraining(now <= training.endTime);
 
-    const timer = setTimeout(() => void finishTraining(), timeLeft);
+    const timer = setTimeout(() => void finishOnTime(), timeLeft);
 
     return () => {
       clearTimeout(timer);
     };
-  }, [training, isClient, finishTraining]);
+  }, [training, isClient, finishTraining, adopt]);
 
   const startTraining = useCallback(
     async (opts: {
@@ -462,6 +548,7 @@ const useTraining = () => {
   );
 
   const stopTraining = () => {
+    abandonOnServer(training);
     setIsTraining(false);
     setTraining(null);
     setSubmissionStatuses([]);
@@ -556,14 +643,26 @@ const useTraining = () => {
   // ponytail: break = extend endTime, no separate state needed
   // A break lives in the session, which is saved on this device whenever it
   // changes: it survives a reload and cannot be taken twice.
-  const takeBreak = useCallback((minutes: number) => {
-    setTraining((prev) =>
-      prev ? startBreak(prev, minutes, Date.now()) : null,
-    );
-  }, []);
-  const resumeFromBreak = useCallback(() => {
-    setTraining((prev) => (prev ? endBreak(prev, Date.now()) : null));
-  }, []);
+  // The server is told too, so another device shows the same clock.
+  const changeBreak = (change: (t: Training) => Training) => {
+    if (!training) return;
+    const next = change(training);
+    if (next === training) return;
+    setTraining(next);
+    if (!next.serverSessionId) return;
+    apiClient
+      .post(`/api/training-sessions/${next.serverSessionId}/sync`, {
+        clock: {
+          endTime: next.endTime,
+          breakUntil: next.breakUntil ?? null,
+          breakUsedMs: next.breakUsedMs ?? 0,
+        },
+      })
+      .catch((e) => console.error("[sync break]", e));
+  };
+  const takeBreak = (minutes: number) =>
+    changeBreak((t) => startBreak(t, minutes, Date.now()));
+  const resumeFromBreak = () => changeBreak((t) => endBreak(t, Date.now()));
 
   return {
     problems,

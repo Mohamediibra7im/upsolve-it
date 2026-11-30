@@ -5,8 +5,12 @@ import {
 import type { Room } from "@/types/Room";
 
 const post = jest.fn();
+const get = jest.fn();
 jest.mock("@/lib/apiClient", () => ({
-  apiClient: { post: (...args: unknown[]) => post(...args) },
+  apiClient: {
+    post: (...args: unknown[]) => post(...args),
+    get: (...args: unknown[]) => get(...args),
+  },
 }));
 
 const NOW = 1_800_000_000_000;
@@ -45,6 +49,7 @@ describe("beginRoomTraining", () => {
   beforeEach(() => {
     stored.clear();
     post.mockReset().mockResolvedValue({ sessionId: "s1" });
+    get.mockReset().mockResolvedValue({ session: null, haveStatus: null });
     (localStorage.getItem as jest.Mock).mockImplementation(
       (k: string) => stored.get(k) ?? null,
     );
@@ -85,7 +90,35 @@ describe("beginRoomTraining", () => {
     expect(post).toHaveBeenCalledTimes(1);
   });
 
+  it("takes the session already running for this room on another device", async () => {
+    get.mockResolvedValue({
+      session: {
+        _id: "s0",
+        roomCode: "abcd1234",
+        startTime: NOW - 60_000,
+        endTime: NOW + 60_000,
+        problems: [],
+        performance: 0,
+      },
+      haveStatus: null,
+    });
+    await beginRoomTraining(room());
+    expect(post).not.toHaveBeenCalled();
+    expect(JSON.parse(stored.get(TRAINING_STORAGE_KEY)!)).toMatchObject({
+      serverSessionId: "s0",
+      roomCode: "abcd1234",
+      startTime: NOW - 60_000,
+    });
+
+    // finished here: the link does not start the set again
+    stored.delete(TRAINING_STORAGE_KEY);
+    get.mockResolvedValue({ session: null, haveStatus: null });
+    await expect(beginRoomTraining(room())).rejects.toThrow(/already finished/);
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it("still starts when the server did not save the session", async () => {
+    get.mockRejectedValue(new Error("offline"));
     post.mockRejectedValue(new Error("offline"));
     jest.spyOn(console, "error").mockImplementation(() => undefined);
     await beginRoomTraining(room());

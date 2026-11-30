@@ -35,4 +35,5 @@ export const sessionPayload = (t: Training, tags: string[] = []) => ({
   durationMinutes: t.durationMinutes,
   customRatings: t.customRatings,
   problems: t.problems.map(problemPayload),
+  roomCode: t.roomCode,
 });
