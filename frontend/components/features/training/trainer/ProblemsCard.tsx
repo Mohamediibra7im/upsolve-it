@@ -80,10 +80,10 @@ const ProblemsCard = ({
         {!ready && (
           <div className="border-t border-line" aria-hidden="true">
             {[..."ABCDEFGH"].slice(0, slots).map((slot) => (
-              <div key={slot} className="u-prow" data-state="locked">
-                <span className="u-prow__slot">{slot}</span>
+              <div key={slot} className="u-setrow text-ink-faint">
+                <span className="h-7 w-14 rounded-[2px] bg-surface-sunk" />
                 <span className="h-2.5 w-2/5 rounded-[2px] bg-surface-sunk" />
-                <span className="h-2.5 w-10 rounded-[2px] bg-surface-sunk" />
+                <span className="u-prow__slot">{slot}</span>
               </div>
             ))}
           </div>

@@ -13,20 +13,21 @@ const problem = {
   solvedTime: null,
 } as unknown as TrainingProblem;
 
-it("is a link with no last cell until there is a verdict, and still says where it opens", () => {
+it("leads with the rating and its rank, and says where the row opens", () => {
   render(<ProblemRow problem={problem} index={0} showRatings />);
   const row = screen.getByRole("link", {
     name: /opens on atcoder in a new tab/i,
   });
-  // slot, name, rating: nothing wraps onto a second line on a phone
-  expect(row.children).toHaveLength(3);
+  expect(row.getAttribute("data-rank")).toBe("cm");
+  expect(row.textContent).toContain("1900, estimated");
+  expect(row.textContent).toContain("AtCoder ARC134 · Candidate Master");
   expect(row.querySelector("svg")).toBeNull();
 });
 
-it("keeps the lock on a problem that is not open yet", () => {
-  const { container } = render(
-    <ProblemRow problem={problem} index={0} startTime={Date.now()} locked />,
-  );
-  expect(container.querySelector(".u-prow")!.children).toHaveLength(4);
-  expect(container.querySelector("svg")).not.toBeNull();
+it("gives nothing of the difficulty away when ratings are hidden", () => {
+  render(<ProblemRow problem={problem} index={0} />);
+  const row = screen.getByRole("link");
+  expect(row.hasAttribute("data-rank")).toBe(false);
+  expect(row.textContent).not.toMatch(/1900|master/i);
+  expect(row.textContent).toContain("Rating hidden");
 });
