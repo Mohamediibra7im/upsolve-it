@@ -37,7 +37,7 @@ const problem = {
   points: 0,
   solvedTime: null,
 };
-const show = (tryKeys?: string[]) =>
+const show = (tryKeys?: string[], member?: boolean) =>
   render(
     <Workspace
       title="Set"
@@ -46,6 +46,7 @@ const show = (tryKeys?: string[]) =>
       hideDetails={false}
       onProblemOpen={() => {}}
       tryKeys={tryKeys}
+      member={member}
     />,
   );
 const runAndReadRequest = async () => {
@@ -103,6 +104,20 @@ describe("Workspace", () => {
     expect(Object.keys(body).sort()).toEqual(["code", "language", "problem"]);
     expect(body.problem).toBe("watermelon");
     expect(await screen.findByText("All cases passed")).toBeTruthy();
+  });
+
+  it("for a member on the try page, offers Submit, not an account", () => {
+    show(["watermelon"], true);
+
+    expect(screen.getByRole("button", { name: "Submit" })).toBeTruthy();
+    expect(
+      screen.queryByRole("link", { name: "Create an account" }),
+    ).toBeNull();
+    // still the fixed problem, on its samples only
+    expect(read).toHaveBeenCalledWith(
+      "/api/run/try/statement?problem=watermelon",
+    );
+    expect(screen.queryByLabelText("Add a case of your own")).toBeNull();
   });
 
   it("copies a sample's input and expected output", async () => {

@@ -152,6 +152,7 @@ export default function Workspace({
   notice,
   onProblemOpen,
   tryKeys,
+  member,
   selected: chosen,
   onSelect,
   room,
@@ -173,6 +174,8 @@ export default function Workspace({
    * only, there are no cases of one's own, and an account takes Submit's place.
    */
   tryKeys?: string[];
+  /** On /try with an account: Submit stays, since there is nothing to sign up for. */
+  member?: boolean;
   /** The open problem, when the page around the workspace chooses it too. */
   selected?: number;
   onSelect?: (index: number) => void;
@@ -469,7 +472,7 @@ export default function Workspace({
             <Play aria-hidden="true" fill="currentColor" />
             {running ? "Running…" : "Run"}
           </button>
-          {guest ? (
+          {guest && !member ? (
             <Link href="/signup" className="u-btn u-btn--sm">
               <UserPlus aria-hidden="true" />
               Create an account

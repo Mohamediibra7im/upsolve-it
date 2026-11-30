@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useUser } from "@/hooks/auth";
 import type { TrainingProblem } from "@/types/TrainingProblem";
 
 // Only in the browser: the editor opens on the draft this device kept, which
@@ -67,9 +69,13 @@ const PROBLEMS: (TrainingProblem & { key: string; from: string })[] = [
 const KEYS = PROBLEMS.map((p) => p.key);
 const noop = () => {};
 
-/** /try: the solve workspace on three fixed problems, for a visitor with no account. */
+/**
+ * /try: the solve workspace on three fixed problems. A visitor is offered an
+ * account; a member gets Submit and the way to a full session instead.
+ */
 export default function TryClient() {
   const [selected, setSelected] = useState(0);
+  const { user } = useUser();
 
   return (
     <div className="wrap pb-[72px] pt-10">
@@ -79,8 +85,8 @@ export default function TryClient() {
           <h1 className="t-h1 mt-2">Solve a problem here.</h1>
         </div>
         <p className="t-muted">
-          Pick a problem, write your code and run it on the samples. No account
-          needed.
+          Pick a problem, write your code and run it on the samples.
+          {!user && " No account needed."}
         </p>
       </header>
 
@@ -120,10 +126,22 @@ export default function TryClient() {
         tryKeys={KEYS}
         selected={selected}
         onSelect={setSelected}
+        member={!!user}
         session={
-          <span className="t-sm t-muted min-[901px]:text-right">
-            An account gets you full timed sets and a queue of what you miss.
-          </span>
+          user ? (
+            <>
+              <span className="t-sm t-muted">
+                A warm-up. Your timed sets are in training.
+              </span>
+              <Link href="/training" className="u-btn u-btn--sm">
+                Start a session
+              </Link>
+            </>
+          ) : (
+            <span className="t-sm t-muted min-[901px]:text-right">
+              An account gets you full timed sets and a queue of what you miss.
+            </span>
+          )
         }
       />
     </div>
