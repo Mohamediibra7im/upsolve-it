@@ -631,8 +631,15 @@
     border-color: var(--line-strong);
     background: var(--surface);
   }
+  .u-acct-name {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--rank, var(--ink));
+  }
+  /* Open, the tab and its menu are one shape drawn in volt: the highlight
+     says "this is what you opened", and goes when the menu closes. */
   .u-acct-trigger[data-state="open"] {
-    border-color: var(--line-strong);
+    border-color: var(--accent);
     border-bottom-color: var(--surface);
     border-radius: 21px 21px 0 0;
     background: var(--surface);
@@ -663,7 +670,7 @@
     max-width: calc(100vw - 24px);
     min-width: var(--radix-dropdown-menu-trigger-width);
     padding: 0;
-    border-color: var(--line-strong);
+    border-color: var(--accent);
     border-top: 0;
     border-radius: var(--radius-lg) 0 var(--radius-lg) var(--radius-lg);
     box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
@@ -676,7 +683,7 @@
     left: 0;
     width: calc(100% - var(--radix-dropdown-menu-trigger-width) + 1px);
     height: 1px;
-    background: var(--line-strong);
+    background: var(--accent);
   }
   @keyframes u-acct-drop {
     from {
@@ -727,6 +734,190 @@
     background: var(--failed-soft);
     color: var(--failed);
     box-shadow: inset 2px 0 0 var(--failed);
+  }
+
+  /* Daily streak: the flame in the bar and the menu that hangs from it, joined
+     to its trigger the way the account menu is. */
+  .u-streak {
+    gap: 6px;
+    height: 42px;
+    padding: 0 14px 0 12px;
+    color: var(--ink-muted);
+    font-size: 14px;
+  }
+  .u-streak svg {
+    width: 18px;
+    height: 18px;
+  }
+  .u-streak[data-done] {
+    color: var(--ink);
+  }
+  .u-streak[data-done] svg {
+    color: var(--accent);
+    fill: var(--accent);
+  }
+  .u-menu.u-acct.u-daily {
+    width: 400px;
+  }
+  .u-daily__part {
+    padding: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .u-daily__part:last-child {
+    border-bottom: 0;
+  }
+  .u-daily__strip {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+  }
+  /* Every box of the menu is drawn the same way: one hairline, one radius.
+     What a box says is told by what is inside it, not by a different frame. */
+  .u-dailyp > li,
+  .u-daily__clock,
+  .u-daily__go > .u-btn:not(.u-btn--primary) {
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+  }
+  /* today's problems, two across: the rating leads on a rail in its rank's
+     colour, and the solved one carries a tick */
+  .u-dailyp {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .u-dailyp > li {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    box-shadow: inset 3px 0 0 var(--rank, var(--line-strong));
+    font-size: 14px;
+  }
+  .u-dailyp__rating {
+    font: 800 40px/0.9 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    color: var(--rank, var(--ink));
+  }
+  .u-dailyp__rating .u-est {
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+  .u-dailyp__tick {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 20px;
+    height: 20px;
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    background: var(--solved);
+    color: var(--ground);
+    stroke-width: 3;
+  }
+  .u-dailyp > li[data-solved] .u-acct-lbl {
+    color: var(--solved);
+  }
+  /* the way in and the day's clock, side by side at one height */
+  .u-daily__go {
+    display: flex;
+    gap: 8px;
+  }
+  .u-daily__go > .u-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .u-daily__clock {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 40px;
+    padding: 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .u-daily__clock svg {
+    width: 15px;
+    height: 15px;
+    color: var(--accent);
+  }
+  /* the streak as a figure: the number in the headline type */
+  .u-streakfig {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .u-streakfig > b {
+    font: 800 64px/0.8 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+  }
+  .u-streakfig > span {
+    display: grid;
+    gap: 4px;
+    font: 700 18px/1 var(--font-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .u-streakfig small {
+    font: 500 11px/1 var(--font-mono);
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+  }
+  /* The month, one filled square per day. No square is an empty frame: a
+     day is lit (solved), ringed (today), plain (missed) or dim (not played,
+     or still to come). */
+  .u-month {
+    display: grid;
+    gap: 8px;
+  }
+  .u-month__nav {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    color: var(--ink-muted);
+  }
+  .u-month__nav:hover:not(:disabled) {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .u-month__nav:disabled {
+    opacity: 0.35;
+  }
+  .u-month__nav svg {
+    width: 14px;
+    height: 14px;
+  }
+  .u-month__grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .u-day {
+    aspect-ratio: 2;
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunk);
+  }
+  a.u-day:hover {
+    box-shadow: inset 0 0 0 1px var(--ink-muted);
+  }
+  .u-day[data-state="solved"] {
+    background: var(--accent);
+  }
+  .u-day[data-state="today"] {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .u-day[data-state="before"],
+  .u-day[data-state="future"] {
+    opacity: 0.45;
   }
   .u-menu__scroll {
     display: flex;
