@@ -155,7 +155,13 @@ export default function AccountMenu(p: Props) {
           </svg>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={0} className="u-acct">
+      <DropdownMenuContent
+        align="end"
+        sideOffset={0}
+        // on a phone the menu is a sheet as wide as the screen: keep it off the edges
+        collisionPadding={12}
+        className="u-acct"
+      >
         {/* The last seven days, then the list. */}
         <div className="border-b border-line px-3.5 pb-3 pt-3.5">
           <div className="flex items-baseline justify-between">

@@ -760,6 +760,9 @@
     width: 400px;
   }
   .u-daily__part {
+    /* one column that can shrink: a row that does not fit must wrap, never
+       push the whole part wider than the menu */
+    grid-template-columns: minmax(0, 1fr);
     padding: 14px;
     border-bottom: 1px solid var(--line);
   }
@@ -819,18 +822,19 @@
   .u-dailyp > li[data-solved] .u-acct-lbl {
     color: var(--solved);
   }
-  /* the way in and the day's clock, side by side at one height */
+  /* the way in and the day's clock, side by side at one height; where the
+     two do not fit (a phone) the clock takes the row under the button */
   .u-daily__go {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
   .u-daily__go > .u-btn {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 6 1 auto;
   }
   .u-daily__clock {
     display: inline-flex;
-    flex: 0 0 auto;
+    flex: 1 0 auto;
     align-items: center;
     justify-content: center;
     gap: 7px;
@@ -844,6 +848,31 @@
     width: 15px;
     height: 15px;
     color: var(--accent);
+  }
+  /* Phones. The trigger is no longer at the right end of the bar (the menu
+     button is), and the menu is as wide as the screen, so it cannot hang from
+     its trigger as a tab. It becomes a sheet under the bar with its own full
+     frame, and the trigger stays a pill, lit while it is open. */
+  @media (max-width: 640px) {
+    .u-acct-trigger[data-state="open"] {
+      border-color: var(--accent);
+      border-radius: 999px;
+    }
+    .u-menu.u-acct,
+    .u-menu.u-acct.u-daily {
+      width: calc(100vw - 24px);
+      margin-top: 8px;
+      border-top: 1px solid var(--accent);
+      border-radius: var(--radius-lg);
+    }
+    .u-menu.u-acct::before {
+      display: none;
+    }
+    /* the streak over its month, each the full width */
+    .u-daily__strip {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
   }
   /* the streak as a figure: the number in the headline type */
   .u-streakfig {
@@ -875,6 +904,9 @@
   .u-month {
     display: grid;
     gap: 8px;
+  }
+  .u-month .u-acct-lbl {
+    white-space: nowrap;
   }
   .u-month__nav {
     display: grid;
