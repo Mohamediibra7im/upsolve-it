@@ -14,7 +14,8 @@ import {
   shiftMonth,
   timeLeft,
 } from "@/components/features/daily/calendar";
-import useDaily, { type Daily } from "@/hooks/data/useDaily";
+import { useToast } from "@/components/providers/Toast";
+import useDaily, { useDailyAutoCheck, type Daily } from "@/hooks/data/useDaily";
 import { cn } from "@/lib/utils";
 import { rankKey } from "@/utils/rank";
 
@@ -150,6 +151,15 @@ function Problems({ daily }: { daily: Daily }) {
  */
 export default function DailyStreak() {
   const { daily } = useDaily();
+  // The flame is on every page, so this is where the accept is looked for.
+  const { toast } = useToast();
+  useDailyAutoCheck((kept) =>
+    toast({
+      title: "Day kept.",
+      description: `${days(kept.current)} in a row.`,
+      variant: "success",
+    }),
+  );
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -181,6 +191,8 @@ export default function DailyStreak() {
       <DropdownMenuContent
         align="end"
         sideOffset={0}
+        // on a phone the menu is a sheet as wide as the screen: keep it off the edges
+        collisionPadding={12}
         className="u-acct u-daily"
       >
         {!daily ? (

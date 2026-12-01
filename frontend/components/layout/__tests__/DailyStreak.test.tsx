@@ -37,6 +37,10 @@ let answer: Daily | undefined = daily;
 jest.mock("@/hooks/data/useDaily", () => ({
   __esModule: true,
   default: () => ({ daily: answer, isLoading: !answer }),
+  useDailyAutoCheck: jest.fn(),
+}));
+jest.mock("@/components/providers/Toast", () => ({
+  useToast: () => ({ toast: jest.fn() }),
 }));
 
 const open = () =>
