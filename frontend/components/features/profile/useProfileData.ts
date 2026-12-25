@@ -75,6 +75,13 @@ export function useProfileData() {
       target: 80,
       unit: "%",
     },
+    {
+      name: "Week streak",
+      desc: "Reach a 7-day training streak.",
+      value: Math.max(streaks?.trainingStreak ?? 0, streaks?.bestStreak ?? 0),
+      target: 7,
+      unit: " days",
+    },
   ];
 
   return {

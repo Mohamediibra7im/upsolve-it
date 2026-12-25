@@ -11,7 +11,7 @@ export type Achievement = {
   unit?: string;
 };
 
-/** The four achievements that depend only on training numbers. */
+/** The achievements that depend only on training numbers. */
 export const trainingAchievements = (s: {
   sessions: number;
   solveRate: number;
@@ -23,6 +23,18 @@ export const trainingAchievements = (s: {
     desc: "Complete 5 training sessions.",
     value: s.sessions,
     target: 5,
+  },
+  {
+    name: "Dedicated",
+    desc: "Complete 25 training sessions.",
+    value: s.sessions,
+    target: 25,
+  },
+  {
+    name: "Centurion",
+    desc: "Complete 100 training sessions.",
+    value: s.sessions,
+    target: 100,
   },
   {
     name: "Marksman",
@@ -38,10 +50,28 @@ export const trainingAchievements = (s: {
     target: 1,
   },
   {
+    name: "Queue Cleaner",
+    desc: "Solve 10 problems from your upsolve queue.",
+    value: s.upsolved,
+    target: 10,
+  },
+  {
+    name: "Upsolve Master",
+    desc: "Solve 50 problems from your upsolve queue.",
+    value: s.upsolved,
+    target: 50,
+  },
+  {
     name: "Performance Titan",
     desc: "Average a performance of 1200 or more.",
     value: s.avgPerformance,
     target: 1200,
+  },
+  {
+    name: "Grandmaster Pace",
+    desc: "Average a performance of 1600 or more.",
+    value: s.avgPerformance,
+    target: 1600,
   },
 ];
 
