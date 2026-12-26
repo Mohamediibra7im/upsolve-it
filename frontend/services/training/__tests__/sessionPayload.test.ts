@@ -73,6 +73,11 @@ it("sends the session with its problems, tags and defaults", () => {
   expect(sessionPayload(session).tags).toEqual([]);
 });
 
+it("sends the training mode of the session", () => {
+  const speed: Training = { ...session, trainingMode: "speed" };
+  expect(sessionPayload(speed).trainingMode).toBe("speed");
+});
+
 it("leaves out what the server works out itself", () => {
   const body = sessionPayload(session);
   expect(body).not.toHaveProperty("performance");
