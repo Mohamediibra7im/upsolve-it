@@ -340,6 +340,13 @@ describe('backend regression contracts (disposable replica set)', () => {
     }
   });
 
+  it('finds a refresh token by its index, not by reading every session', async () => {
+    const plan: any = await model('RefreshToken')
+      .findOne({ token: 'some-hash' })
+      .explain('queryPlanner');
+    expect(JSON.stringify(plan.queryPlanner.winningPlan)).toContain('token_1');
+  });
+
   it('keeps version-zero legacy sessions usable until explicitly revoked', async () => {
     const legacy = await app.get(JwtService).signAsync({ userId: uid() });
     expect(
