@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowUpRight, Check, Plus, RotateCw, X } from "lucide-react";
+import { slotOf } from "@/components/features/training/trainer/ProblemRow";
 import Loader from "@/components/shared/Loader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { EmptyState, PageHead } from "@/components/ui/kit";
 import { useUser } from "@/hooks/auth";
 import { useHistory, useUpsolvedProblems } from "@/hooks/data";
 import { apiClient } from "@/lib/apiClient";
+import { problemId } from "@/lib/catalog";
 import { sessionLine } from "@/services/training/sessionLine";
 import type { SpeedStatus } from "@/services/training/speedStatus";
 import {
@@ -186,6 +188,8 @@ export default function SessionReviewPage() {
     ? solved.reduce((sum, p) => sum + p.expectedTimeSeconds, 0) / solved.length
     : 0;
   const notes = problems.filter((p) => p.insightMessage || p.recommendation);
+  // The session's own letter: the judge's index can say D for the third one.
+  const slot = (p: ReviewProblem) => slotOf(problems.indexOf(p));
 
   return (
     <div className="grid gap-7">
@@ -256,7 +260,7 @@ export default function SessionReviewPage() {
                 data-unsolved={!p.solved || undefined}
               >
                 <header>
-                  <span className="u-prow__slot">{p.index}</span>
+                  <span className="u-prow__slot">{slot(p)}</span>
                   <span className="t-num">
                     {p.judge === "atcoder" ? (
                       <span
@@ -303,7 +307,7 @@ export default function SessionReviewPage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      aria-label={`Add to upsolve: ${p.index} · ${p.name}`}
+                      aria-label={`Add to upsolve: ${slot(p)} · ${p.name}`}
                       onClick={() => void addOneUpsolve(p)}
                     >
                       <Plus />
@@ -324,11 +328,13 @@ export default function SessionReviewPage() {
             <div className="mt-2">
               {notes.map((p) => (
                 <div key={p.problemId} className="rv__note">
-                  <span className="u-prow__slot">{p.index}</span>
+                  <span className="u-prow__slot">{slot(p)}</span>
                   <div className="min-w-0">
                     <h3>{p.name}</h3>
                     <p className="u-prow__meta">
-                      <span className="t-num">#{p.contestId}</span>
+                      <span className="t-num">
+                        {problemId({ ...p, judge: p.judge ?? "codeforces" })}
+                      </span>
                       {p.tags
                         .slice(0, 4)
                         .map((tag) => ` · ${tag}`)
