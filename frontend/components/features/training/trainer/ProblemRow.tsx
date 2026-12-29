@@ -2,7 +2,8 @@ import Link from "next/link";
 import { TrainingProblem } from "@/types/TrainingProblem";
 import { rankKey, rankName } from "@/utils/rank";
 
-const slotOf = (i: number) =>
+/** The letter of a session's i-th problem: its place in the set, on any judge. */
+export const slotOf = (i: number) =>
   i < 26 ? String.fromCharCode(65 + i) : String(i + 1);
 
 /**
