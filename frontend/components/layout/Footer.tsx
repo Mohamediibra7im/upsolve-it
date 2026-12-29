@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Globe } from "lucide-react";
+import FeedbackLink from "@/components/features/feedback/FeedbackLink";
 import BrandIcon from "@/components/shared/BrandIcon";
 import Brand from "./Brand";
 import FooterAccount from "./FooterAccount";
 import FooterContest from "./FooterContest";
-import { BUGS_URL, guestLinks } from "./publicLinks";
+import { guestLinks } from "./publicLinks";
 import { VisitorThemeSwitch } from "./ThemeSwitch";
 
 const REPO = "https://github.com/Mohamediibra7im/upsolve-it";
@@ -27,7 +28,7 @@ const columns = {
     { label: "About", href: "/about" },
     { label: "Contributors", href: "/about#contributors" },
     { label: "Contact", href: "/contact" },
-    { label: "Report a bug", href: BUGS_URL },
+    { label: "Report a bug", href: null },
     { label: "Privacy", href: "/privacy" },
     { label: "Terms", href: "/terms" },
   ],
@@ -87,17 +88,11 @@ export default function Footer() {
                 <h2>{title}</h2>
                 <ul>
                   {links.map((link) => (
-                    <li key={link.href}>
-                      {link.href.startsWith("http") ? (
-                        <a
-                          href={link.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {link.label}
-                        </a>
-                      ) : (
+                    <li key={link.label}>
+                      {link.href ? (
                         <Link href={link.href}>{link.label}</Link>
+                      ) : (
+                        <FeedbackLink>{link.label}</FeedbackLink>
                       )}
                     </li>
                   ))}

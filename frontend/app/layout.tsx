@@ -8,6 +8,7 @@ import ThemeSync from "@/components/providers/ThemeSync";
 import { ToastProvider } from "@/components/providers/Toast";
 import Script from "next/script";
 import { THEME_SCRIPT } from "@/lib/theme";
+import FeedbackDialog from "@/components/features/feedback/FeedbackDialog";
 import { sectionMotion } from "@/lib/sectionMotion";
 import { cn } from "@/lib/utils";
 import PageTransition from "@/components/shared/PageTransition";
@@ -72,6 +73,7 @@ export default function RootLayout({
               </PageTransition>
             </AuthGuard>
           </div>
+          <FeedbackDialog />
         </ToastProvider>
         {/* last in the body: everything it holds back is above it */}
         <script dangerouslySetInnerHTML={{ __html: `(${sectionMotion})()` }} />

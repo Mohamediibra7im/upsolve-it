@@ -99,7 +99,13 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
             <B>Your sign-ins.</B> For each browser you sign in from: a hashed
             session token, the IP address and a short description of the
             browser. Each one is removed when it expires, seven days after its
-            last use.
+            last use. The audit log also keeps each sign-in, and each wrong
+            password on your account, with the IP address it came from. What was
+            typed is never kept.
+          </>,
+          <>
+            <B>What you write to us.</B> The message, the page you sent it from,
+            and your account or the email address you leave.
           </>,
         ]}
       />
@@ -156,7 +162,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           </>,
           <>
             <B>Administrators.</B> The people who run the site can see accounts,
-            with the account email and when it was last online, and their
+            with the account email, when it was last online, where it is signed
+            in and what the audit log says about it, and their sessions and
             statistics to keep the service working. Their own actions are
             recorded in an audit log. They cannot see your password.
           </>,

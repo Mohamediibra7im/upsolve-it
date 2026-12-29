@@ -20,11 +20,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { openFeedback } from "@/components/features/feedback/openFeedback";
 import { cn } from "@/lib/utils";
 import { rankKey, rankName } from "@/utils/rank";
 import type { Daily } from "@/hooks/data/useDaily";
 import type { User } from "@/types/User";
-import { BUGS_URL } from "./publicLinks";
 import { ThemeMenuRow } from "./ThemeSwitch";
 
 type Props = {
@@ -122,12 +122,9 @@ export default function AccountMenu(p: Props) {
   );
 
   const bugItem = (
-    <DropdownMenuItem asChild className="u-acct-item">
-      <a href={BUGS_URL} target="_blank" rel="noopener noreferrer">
-        <Bug />
-        <span className="flex-1">Report a bug</span>
-        <ArrowUpRight className="u-acct-aside" />
-      </a>
+    <DropdownMenuItem onSelect={openFeedback} className="u-acct-item">
+      <Bug />
+      Report a bug
     </DropdownMenuItem>
   );
 

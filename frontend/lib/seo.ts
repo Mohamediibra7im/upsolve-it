@@ -64,7 +64,7 @@ export const PUBLIC_PAGES = {
   "/contact": {
     title: "Contact",
     description:
-      "How to reach the people behind Upsolve It: report a bug on GitHub, talk to the HNU - FCSIT ICPC Community, contact the maintainer, or report a security problem privately.",
+      "How to reach the people behind Upsolve It: write to them right there, report a bug on GitHub, talk to the HNU - FCSIT ICPC Community, contact the maintainer, or report a security problem privately.",
   },
   "/privacy": {
     title: "Privacy Policy",
