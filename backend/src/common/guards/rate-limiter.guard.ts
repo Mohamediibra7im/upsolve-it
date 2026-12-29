@@ -207,8 +207,10 @@ export class RateLimiterGuard implements CanActivate {
       },
       // Unauthenticated reads behind /problems, its editor and /topics. The
       // web server renders them for every visitor from one address: their own buckets.
+      // An answer takes about a millisecond, so the list has room for a crawler
+      // and everyone else at once; nginx holds back each visitor (README).
       'ProblemsController.catalog': {
-        points: 300,
+        points: 1200,
         duration: 60,
         keyPrefix: 'problems:catalog',
       },
