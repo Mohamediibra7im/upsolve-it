@@ -119,7 +119,7 @@ export default function Page() {
             clock. Pick the kind of work you need today.
           </SectionHead>
           <div className="u-panel overflow-x-auto">
-            <table className="u-table min-w-[760px]">
+            <table className="u-table u-table--cards sm:min-w-[760px]">
               <thead>
                 <tr>
                   <th>Mode</th>
@@ -140,10 +140,10 @@ export default function Page() {
                         <b>{mode.name}</b>
                       </span>
                     </td>
-                    <td className="t-num whitespace-nowrap">
+                    <td data-label="Set" className="t-num whitespace-nowrap">
                       {mode.set} problems
                     </td>
-                    <td className="t-num whitespace-nowrap">
+                    <td data-label="Time" className="t-num whitespace-nowrap">
                       {mode.minutes} min
                     </td>
                     <td>
@@ -151,7 +151,7 @@ export default function Page() {
                       <br />
                       <span className="t-sm t-muted">{mode.detail}</span>
                     </td>
-                    <td className="text-right">
+                    <td className="sm:text-right">
                       <Link
                         href={`/modes#${mode.id}`}
                         className="u-btn u-btn--sm"

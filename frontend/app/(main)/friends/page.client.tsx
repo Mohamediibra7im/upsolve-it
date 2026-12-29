@@ -414,7 +414,7 @@ export default function FriendsPage() {
             </span>
           </div>
           <div className="overflow-x-auto">
-            <table className="u-table">
+            <table className="u-table u-table--cards">
               <thead>
                 <tr>
                   <th className="num">#</th>
@@ -431,14 +431,17 @@ export default function FriendsPage() {
                 {standings.map(({ who, isMe, upsolve }, i) => (
                   <tr
                     key={who._id}
-                    className={isMe ? "[&>td]:bg-accent-soft" : undefined}
+                    className={isMe ? "bg-accent-soft" : undefined}
                   >
-                    <td className="num">{i + 1}</td>
+                    <td className="num max-sm:absolute max-sm:right-5 max-sm:top-[18px] max-sm:!basis-auto">
+                      <span className="sm:hidden">#</span>
+                      {i + 1}
+                    </td>
                     <td>
                       <span className="flex items-center gap-3">
                         <Person who={who} />
                         <span className="grid min-w-0">
-                          <b className="flex items-center gap-2 whitespace-nowrap">
+                          <b className="flex items-center gap-2 [overflow-wrap:anywhere] max-sm:pr-9 sm:whitespace-nowrap">
                             {who.name}
                             {isMe && <Badge variant="accent">You</Badge>}
                           </b>
@@ -453,16 +456,18 @@ export default function FriendsPage() {
                         </span>
                       </span>
                     </td>
-                    <td className="num whitespace-nowrap">
+                    <td data-label="Streak" className="num whitespace-nowrap">
                       {days(upsolve.streak)}
                     </td>
-                    <td className="num">{upsolve.waiting}</td>
-                    <td className="num whitespace-nowrap">
+                    <td data-label="Waiting" className="num">
+                      {upsolve.waiting}
+                    </td>
+                    <td data-label="Oldest" className="num whitespace-nowrap">
                       {oldest(upsolve.oldestAt)}
                     </td>
-                    <td>
+                    <td className={isMe ? "max-sm:hidden" : undefined}>
                       {!isMe && (
-                        <span className="flex justify-end gap-2">
+                        <span className="flex gap-2 sm:justify-end">
                           <Button
                             variant="outline"
                             size="sm"

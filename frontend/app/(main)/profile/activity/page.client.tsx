@@ -24,10 +24,7 @@ export default function ProfileActivityPage() {
 
   return (
     <>
-      <ActivityHeatmap
-        history={history}
-        upsolvedProblems={upsolvedProblems}
-      />
+      <ActivityHeatmap history={history} upsolvedProblems={upsolvedProblems} />
       {recentSessions.length ? (
         <section className="u-panel">
           <div className="u-panel__head">
@@ -37,7 +34,7 @@ export default function ProfileActivityPage() {
             </Link>
           </div>
           <div className="overflow-x-auto">
-            <table className="u-table">
+            <table className="u-table u-table--cards">
               <thead>
                 <tr>
                   <th>Session</th>
@@ -54,12 +51,14 @@ export default function ProfileActivityPage() {
                         {s.trainingMode ?? "Training"}
                       </b>
                     </td>
-                    <td>{formatDate(s.startTime)}</td>
-                    <td className="num">
+                    <td data-label="Date">{formatDate(s.startTime)}</td>
+                    <td data-label="Solved" className="num">
                       {s.problems.filter(isTrainingProblemCountedSolved).length}
                       /{s.problems.length}
                     </td>
-                    <td className="num">{s.performance ?? "-"}</td>
+                    <td data-label="Performance" className="num">
+                      {s.performance ?? "-"}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -220,7 +220,7 @@ export function UserProfileDialog({
                 <h3 className="t-h3 px-5 pt-5">Recent sessions</h3>
                 {data.trainings.length ? (
                   <div className="overflow-x-auto">
-                    <table className="u-table mt-2">
+                    <table className="u-table u-table--cards mt-2">
                       <thead>
                         <tr>
                           <th>Date</th>
@@ -242,13 +242,15 @@ export function UserProfileDialog({
                                 },
                               )}
                             </td>
-                            <td className="num">
+                            <td data-label="Solved" className="num">
                               {t.solvedCount}/{t.problemsCount}
                             </td>
-                            <td className="num">
+                            <td data-label="Time" className="num">
                               {Math.round((t.endTime - t.startTime) / 60000)}m
                             </td>
-                            <td className="num">{t.performance}</td>
+                            <td data-label="Performance" className="num">
+                              {t.performance}
+                            </td>
                           </tr>
                         ))}
                       </tbody>

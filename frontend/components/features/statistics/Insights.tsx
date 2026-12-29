@@ -6,6 +6,10 @@ import type { TrainingProblem } from "@/types/TrainingProblem";
 import type { ModeLine, Tally } from "./figures";
 import "./insights.css";
 
+/** A share of the bar, tall or wide: the stylesheet lays the steps down on a phone. */
+const size = (percent: number) =>
+  ({ "--size": `${percent}%` }) as React.CSSProperties;
+
 /** Solve rate per rating step: a column per step, its height the tries, the lit part the solves. */
 export function RatingSteps({
   steps,
@@ -29,9 +33,9 @@ export function RatingSteps({
             <span className="ins-steps__well">
               <span
                 className="ins-steps__col"
-                style={{ height: `${Math.max(8, (s.tried / most) * 100)}%` }}
+                style={size(Math.max(8, (s.tried / most) * 100))}
               >
-                <i style={{ height: `${(s.solved / s.tried) * 100}%` }} />
+                <i style={size((s.solved / s.tried) * 100)} />
               </span>
             </span>
             <span className="ins-steps__key t-num">{s.key}</span>

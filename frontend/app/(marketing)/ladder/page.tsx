@@ -47,7 +47,9 @@ export default function Page() {
                 <tr>
                   <th>Codeforces rank</th>
                   <th className="num">Rating</th>
-                  <th className="num">Share of the range</th>
+                  <th className="num">
+                    Share<span className="max-sm:hidden"> of the range</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -57,7 +59,7 @@ export default function Page() {
                       <Rank
                         rating={band.from}
                         name={band.name}
-                        className="whitespace-nowrap [&>span]:normal-case"
+                        className="sm:whitespace-nowrap [&>span]:normal-case"
                       />
                     </td>
                     <td className="num whitespace-nowrap">

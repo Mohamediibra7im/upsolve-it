@@ -166,7 +166,7 @@ export default function Page() {
               <Badge variant="line">Example review</Badge>
             </div>
             <div className="overflow-x-auto">
-              <table className="u-table min-w-[600px]">
+              <table className="u-table u-table--cards sm:min-w-[600px]">
                 <thead>
                   <tr>
                     <th>Problem</th>
@@ -180,7 +180,7 @@ export default function Page() {
                   {REVIEW.map((p, i) => (
                     <tr key={p.name}>
                       <td>
-                        <b className="whitespace-nowrap">{p.name}</b>
+                        <b className="sm:whitespace-nowrap">{p.name}</b>
                         <br />
                         <span className="t-sm t-muted">{p.note}</span>
                       </td>
@@ -197,8 +197,10 @@ export default function Page() {
                           </Badge>
                         )}
                       </td>
-                      <td className="num">{p.attempts}</td>
-                      <td className="num whitespace-nowrap">
+                      <td data-label="Attempts" className="num">
+                        {p.attempts}
+                      </td>
+                      <td data-label="Time" className="num whitespace-nowrap">
                         {p.minutes === null ? "-" : `${p.minutes}m`} /{" "}
                         {expectedTimeSecondsFromRating(EXAMPLE_SET[i]) / 60}m
                       </td>
@@ -243,7 +245,7 @@ export default function Page() {
               <b>Practice activity</b>
               <Badge variant="line">Example activity</Badge>
             </div>
-            <div className="u-panel__body overflow-x-auto">
+            <div className="u-panel__body overflow-hidden">
               <div
                 className="u-heat"
                 role="img"

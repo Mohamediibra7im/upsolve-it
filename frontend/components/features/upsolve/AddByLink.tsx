@@ -53,7 +53,7 @@ export default function AddByLink({
         </label>
         <input
           id="add-by-link"
-          className="h-10 min-w-0 flex-1 bg-transparent placeholder:text-ink-muted focus-visible:outline-none"
+          className="h-10 w-0 flex-1 bg-transparent placeholder:text-ink-muted focus-visible:outline-none"
           type="text"
           inputMode="url"
           autoComplete="off"

@@ -47,7 +47,7 @@ type RowActions = {
 };
 
 const FILTERS = [
-  { key: "open", label: "All rounds" },
+  { key: "open", label: "All" },
   { key: "session", label: "Sessions" },
   { key: "contest", label: "Contests" },
   { key: "cleared", label: "Cleared" },
