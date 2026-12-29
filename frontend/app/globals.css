@@ -54,8 +54,6 @@
     /* the streak's flame: ash until today is done, then alight */
     --flame-ash: #4a5042;
     --flame-coal: #6f7665;
-    --flame-volt: #c8f52a;
-    --flame-core: #f2f4ec;
 
     /* type, shape, layout */
     --font-display: var(--ff-display), "Arial Narrow", sans-serif;
@@ -143,7 +141,6 @@
     --shade: rgba(20, 23, 15, 0.16);
     --flame-ash: #c3c8b8;
     --flame-coal: #a4ab96;
-    --flame-volt: #8fb80f;
 
     --background: 70 25% 95%;
     --foreground: 83 21% 7%;
@@ -1245,32 +1242,32 @@
     overflow: visible;
   }
   .u-fire[data-tier="1"] {
-    --f1: #ff7a2f;
-    --f2: #ff9d4a;
+    --f1: #d8412f;
+    --f2: #ff8a3d;
     --f3: #ffd9a0;
   }
   .u-fire[data-tier="2"] {
-    --f1: #ff9a2a;
+    --f1: #ff8a1f;
     --f2: #ffc53d;
-    --f3: var(--flame-volt);
+    --f3: #fff3c4;
   }
   .u-fire[data-tier="3"] {
-    --f1: #ffb020;
-    --f2: var(--flame-volt);
-    --f3: var(--flame-core);
+    --f1: #ffd23d;
+    --f2: #fff08a;
+    --f3: #fff;
   }
   .u-fire[data-tier="4"] {
-    --f1: var(--flame-volt);
-    --f2: #e6ff8a;
-    --f3: var(--flame-core);
+    --f1: #f2f8ff;
+    --f2: #a9d8ff;
+    --f3: #3f95ff;
   }
   .u-fire[data-tier="5"] {
-    --f1: var(--flame-volt);
-    --f2: var(--flame-core);
+    --f1: #2f6dff;
+    --f2: #79ccff;
     --f3: #fff;
   }
   .u-fire[data-tier="5"][data-lit] {
-    filter: drop-shadow(0 0 5px rgb(200 245 42 / 0.6));
+    filter: drop-shadow(0 0 5px rgb(47 109 255 / 0.7));
   }
   .u-fire > path {
     transform-origin: 12px 22.8px;

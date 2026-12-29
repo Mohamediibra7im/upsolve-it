@@ -76,11 +76,11 @@ export function timeLeft(ms: number) {
 
 /** The streak's flame: its colours change at these many days in a row. */
 export const TIERS = [
-  { name: "Spark", from: 1 },
+  { name: "Ember", from: 1 },
   { name: "Fire", from: 7 },
-  { name: "Half volt", from: 30 },
-  { name: "Volt", from: 100 },
-  { name: "Full charge", from: 365 },
+  { name: "Blaze", from: 30 },
+  { name: "White heat", from: 100 },
+  { name: "Blue flame", from: 365 },
 ];
 
 /** Which flame a streak has, 1 to 5, and the one it is on the way to. */

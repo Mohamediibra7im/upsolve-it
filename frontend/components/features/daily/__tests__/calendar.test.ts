@@ -98,7 +98,7 @@ describe("flameTier", () => {
     expect(tiers.map((d) => flameTier(d).tier)).toEqual([
       1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5,
     ]);
-    expect(flameTier(82).next).toEqual({ name: "Volt", from: 100 });
+    expect(flameTier(82).next).toEqual({ name: "White heat", from: 100 });
     expect(flameTier(365).next).toBeNull();
   });
 });
