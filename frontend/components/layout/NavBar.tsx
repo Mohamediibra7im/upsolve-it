@@ -7,7 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import ClientOnly from "@/components/shared/ClientOnly";
 import { useToast } from "@/components/providers/Toast";
 import { useUser } from "@/hooks/auth";
-import { useUpsolvedProblems } from "@/hooks/data";
+import { useUpsolveWaiting } from "@/hooks/data";
 import useDaily from "@/hooks/data/useDaily";
 import { useFriendRequests } from "@/hooks/social";
 import { cn } from "@/lib/utils";
@@ -51,8 +51,7 @@ export default function NavBar({ admin = false }: { admin?: boolean }) {
   const { incoming } = useFriendRequests(!!user);
   const requests = incoming.length;
   // Where the member stands today, shown in the account menu.
-  const { upsolvedProblems, isLoading: queueLoading } = useUpsolvedProblems();
-  const waiting = upsolvedProblems.filter((p) => !p.solvedTime).length;
+  const { waiting, isLoading: queueLoading } = useUpsolveWaiting();
   const { daily } = useDaily();
 
   const links = admin ? adminLinks : user ? memberLinks : visitorLinks;

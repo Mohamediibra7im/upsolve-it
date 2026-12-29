@@ -58,6 +58,19 @@ describe('upsolve queue against a real database', () => {
     await mongo?.stop();
   });
 
+  it('counts what is waiting without sending the list', async () => {
+    const user = newUser();
+    await upsolve.insertMany(user, [
+      { ...problem(1, 'A'), solvedTime: null },
+      { ...problem(2, 'B'), solvedTime: null },
+      { ...problem(3, 'C'), solvedTime: 5 },
+    ]);
+    await upsolve.insertMany(newUser(), [problem(4, 'D')]);
+    expect(await controller.waiting({ _id: user } as never)).toEqual({
+      waiting: 2,
+    });
+  });
+
   it('adopts records from before problems carried a judge', async () => {
     const user = new Types.ObjectId();
     const raw = db.model('UpsolvedProblem').collection;

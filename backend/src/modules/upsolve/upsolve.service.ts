@@ -94,6 +94,13 @@ export class UpsolveService implements OnModuleInit {
       .limit(500);
   }
 
+  async countWaiting(userId: string) {
+    return await this.upsolveModel.countDocuments({
+      user: userId,
+      solvedTime: null,
+    });
+  }
+
   /**
    * Returns all dismissed problem identifiers for a user.
    * The frontend uses this to prevent re-syncing deleted problems

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import * as Popover from "@radix-ui/react-popover";
@@ -66,6 +66,7 @@ export default function UpsolvePage() {
     saveNote,
     skipResolve,
     syncWithCodeforces,
+    autoSync,
     syncWithHistory,
   } = useUpsolvedProblems();
   const { toast } = useToast();
@@ -78,14 +79,12 @@ export default function UpsolvePage() {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Pull failed contest problems and solved status from the judges once per visit.
+  // Pull failed contest problems and solved status from the judges, unless
+  // that was done in the last few minutes. The button below always does it.
   const userId = user?._id;
-  const syncedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!userId || syncedFor.current === userId) return;
-    syncedFor.current = userId;
-    syncWithCodeforces().catch(() => {});
-  }, [userId, syncWithCodeforces]);
+    if (userId) autoSync().catch(() => {});
+  }, [userId, autoSync]);
 
   useEffect(() => {
     // Wait for the queue itself: compared with an empty list, every unsolved
