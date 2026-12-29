@@ -150,7 +150,7 @@ export default function AccountMenu(p: Props) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button aria-label="Open account menu" className="u-acct-trigger">
-          <UserAvatar {...p.user} size={32} />
+          <UserAvatar {...p.user} size={30} className="rounded-sm" />
           {/* the name carries the rank: its colour, and its title for the words */}
           <b
             className="u-acct-name block max-w-32 truncate"

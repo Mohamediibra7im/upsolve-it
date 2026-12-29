@@ -630,17 +630,18 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 4px 12px 4px 4px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
+    height: 40px;
+    padding: 0 12px 0 4px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
     text-align: left;
     transition:
       background-color 0.15s,
       border-color 0.15s;
   }
   .u-acct-trigger:hover {
-    border-color: var(--line-strong);
-    background: var(--surface);
+    border-color: var(--ink);
   }
   .u-acct-name {
     font-size: 14px;
@@ -650,10 +651,14 @@
   /* Open, the tab and its menu are one shape drawn in volt: the highlight
      says "this is what you opened", and goes when the menu closes. */
   .u-acct-trigger[data-state="open"] {
+    /* the tab reaches 8px lower, so the menu's top edge passes under the
+       button beside it instead of along its border */
+    height: 48px;
+    margin-bottom: -8px;
+    padding-bottom: 8px;
     border-color: var(--accent);
     border-bottom-color: var(--surface);
-    border-radius: 21px 21px 0 0;
-    background: var(--surface);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
   .u-acct-caret {
     width: 12px;
@@ -1132,22 +1137,38 @@
   /* Daily streak: the flame in the bar and the menu that hangs from it, joined
      to its trigger the way the account menu is. */
   .u-streak {
-    gap: 6px;
-    height: 42px;
-    padding: 0 14px 0 12px;
-    color: var(--ink-muted);
-    font-size: 14px;
+    gap: 2px;
+    padding: 0 12px 0 2px;
   }
-  .u-streak svg {
-    width: 18px;
-    height: 18px;
+  .u-streak > b {
+    font: 800 22px/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
   }
-  .u-streak[data-done] {
-    color: var(--ink);
+  /* The fire, outside in. Ash until today is done, then alight. */
+  .u-fire {
+    flex: none;
+    width: 32px;
+    height: 32px;
   }
-  .u-streak[data-done] svg {
-    color: var(--accent);
+  .u-fire > path {
+    fill: #4a5042;
+    transition: fill 0.3s;
+  }
+  .u-fire > path:nth-child(2) {
+    fill: var(--line-strong);
+  }
+  .u-fire > path:nth-child(3) {
+    fill: var(--ink-muted);
+  }
+  [data-done] > .u-fire > path {
+    fill: #ffb020;
+  }
+  [data-done] > .u-fire > path:nth-child(2) {
     fill: var(--accent);
+  }
+  [data-done] > .u-fire > path:nth-child(3) {
+    fill: var(--ink);
   }
   .u-menu.u-acct.u-daily {
     width: 400px;
@@ -1246,11 +1267,14 @@
   /* Phones. The trigger is no longer at the right end of the bar (the menu
      button is), and the menu is as wide as the screen, so it cannot hang from
      its trigger as a tab. It becomes a sheet under the bar with its own full
-     frame, and the trigger stays a pill, lit while it is open. */
+     frame, and the trigger keeps its own, lit while it is open. */
   @media (max-width: 640px) {
     .u-acct-trigger[data-state="open"] {
+      height: 40px;
+      margin-bottom: 0;
+      padding-bottom: 0;
       border-color: var(--accent);
-      border-radius: 999px;
+      border-radius: var(--radius-md);
     }
     .u-menu.u-acct,
     .u-menu.u-acct.u-daily {

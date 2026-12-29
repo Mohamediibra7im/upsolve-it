@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronLeft, ChevronRight, Flame, Timer } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Timer } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -144,6 +144,17 @@ function Problems({ daily }: { daily: Daily }) {
   );
 }
 
+/** Three flames, one inside the other. Their colours are in globals.css. */
+function Fire() {
+  return (
+    <svg className="u-fire" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M13.2 1.2C13.6 5.4 19.8 8.3 19.8 15C19.8 19.4 16.4 22.8 12 22.8C7.6 22.8 4.2 19.4 4.2 15C4.2 11.6 6 9.4 7.1 7.1C7.9 8.2 8.6 9.3 9.3 10.9C11.6 8.6 13.1 5.2 13.2 1.2Z" />
+      <path d="M12.9 8.6C13.2 11 17.3 12.8 17.3 16.8C17.3 20 15 22 12 22C9 22 6.7 20 6.7 16.8C6.7 14.8 7.7 13.6 8.4 12.4C9 13 9.4 13.6 9.8 14.4C11.4 13 12.7 11 12.9 8.6Z" />
+      <path d="M12.3 15.2C12.6 16.6 14.4 17.2 14.4 19.1C14.4 20.6 13.3 21.5 12 21.5C10.7 21.5 9.6 20.6 9.6 19.1C9.6 17.5 11.6 16.9 12.3 15.2Z" />
+    </svg>
+  );
+}
+
 /**
  * The daily streak in the top bar: a flame with the number of days in a row.
  * It opens on today's two problems, the way to them beside a running clock,
@@ -184,8 +195,8 @@ export default function DailyStreak() {
           className="u-acct-trigger u-streak"
           data-done={daily?.done || undefined}
         >
-          <Flame aria-hidden="true" />
-          {daily && <b className="t-num">{daily.current}</b>}
+          <Fire />
+          {daily && <b>{daily.current}</b>}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
