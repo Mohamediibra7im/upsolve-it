@@ -95,7 +95,7 @@ Pick a mode on the training page and its lane opens with everything it needs. Se
 | **App** | `/dashboard`, `/training`, `/training/reviews`, `/upsolve`, `/daily`, `/room/<code>`, `/statistics`, `/friends`, `/profile`, `/settings` |
 | **Admin** | `/admin/dashboard`, `/admin/users`, `/admin/announcements`, `/admin/logs` |
 
-Every public page has its own metadata and a generated share image (`opengraph-image.tsx`, one shared template in `frontend/lib/og.tsx`).
+Every public page has its own metadata and a generated share image (`opengraph-image.tsx`, one shared template in `frontend/lib/og.tsx`). Pages behind an account, and every other page search engines are told to skip, use the site's main image.
 
 ### Design System
 
@@ -276,7 +276,6 @@ cd frontend && npm ci && npm run dev
 | `CORS_ORIGINS` | No | - | Comma-separated list of additional exact `http(s)://` origins |
 | `JWT_EXPIRATION` / `JWT_REFRESH_EXPIRATION` | No | `15m` / `7d` | Token lifetimes |
 | `SMTP_EMAIL` / `SMTP_PASSWORD` | No | - | Gmail SMTP credentials enabling weekly upsolve reminder emails |
-| `SWAGGER_USER` / `SWAGGER_PASSWORD` | No | - | Optional HTTP Basic Auth credentials protecting `/docs` and `/docs-json` |
 | `CODEFORCES_API_BASE` | No | `https://codeforces.com/api` | Codeforces API base URL |
 | `CODEFORCES_API_KEY` / `CODEFORCES_API_SECRET` | No | - | Optional Codeforces API credentials |
 | `ONLINECOMPILER_API_KEY` | Production only | - | Key for the sandbox that runs code in the solve workspace ([onlinecompiler.io](https://onlinecompiler.io)). Without it, development uses the service's small public allowance, and in production every run answers `503` |
@@ -298,7 +297,7 @@ cd frontend && npm ci && npm run dev
 
 ## API Overview
 
-All API endpoints are served under `/api`, and interactive OpenAPI documentation is available at `/docs`.
+All API endpoints are served under `/api`, and interactive OpenAPI documentation is available at `/docs` in development.
 
 | Prefix | Responsibilities |
 | --- | --- |
@@ -383,6 +382,51 @@ location = /api/presence {
 ```
 
 To check it, open a WebSocket to `/api/presence` without a session: the answer is 401, and 404 means nginx dropped the `Upgrade` header.
+
+nginx also holds back anyone who reads the problem list like a machine. Every mix of filters there is another page, and `robots.txt` only stops crawlers that ask. The first line goes above `server {`:
+
+```nginx
+limit_req_zone $binary_remote_addr zone=upsolve_problems:10m rate=5r/s;
+
+location /problems {
+    limit_req zone=upsolve_problems burst=60 nodelay;
+    limit_req_status 429;
+    proxy_pass http://127.0.0.1:3010;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+Optional: `web` passes every `/api` call on to `api`, and nginx can do that itself. Publish the API to the server alone, in a `compose.override.yaml` beside `compose.yaml` (Git ignores it, and a deploy keeps it). Check first that nothing uses the port: `ss -ltn | grep 3011` prints nothing.
+
+```yaml
+services:
+  api:
+    ports: ["127.0.0.1:3011:3000"]
+```
+
+Then send `/api/presence` above to port 3011 as well, and add:
+
+```nginx
+location /api/ {
+    proxy_pass http://127.0.0.1:3011;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    gzip on;
+    gzip_proxied any;
+    gzip_types application/json;
+}
+
+# The one address under /api that the web app answers.
+location = /api/profile-image {
+    proxy_pass http://127.0.0.1:3010;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
 
 GitHub Actions builds the image and pushes it to `ghcr.io/mohamediibra7im/upsolve-it`, tagged with the commit. The package has to be public, because the server pulls it without an account. It holds no secrets: `.env` files never enter the image.
 
