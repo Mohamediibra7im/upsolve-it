@@ -40,6 +40,7 @@ export class UpsolveController {
     return { items, dismissed };
   }
 
+  /** Adds the problems a training session left unsolved. */
   @UseGuards(AuthGuard)
   @Post()
   async add(
@@ -48,7 +49,7 @@ export class UpsolveController {
     problems: CreateUpsolveProblemDto[],
   ) {
     try {
-      await this.upsolve.insertMany(user._id.toString(), problems);
+      await this.upsolve.insertMany(user._id.toString(), problems, 'session');
       return { message: 'Upsolved problems added' };
     } catch (err: unknown) {
       if (
