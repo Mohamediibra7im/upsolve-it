@@ -165,7 +165,7 @@ export default function Page() {
               <b>Problem breakdown</b>
               <Badge variant="line">Example review</Badge>
             </div>
-            <div className="overflow-x-auto">
+            <div className="sm:overflow-x-auto">
               <table className="u-table u-table--cards sm:min-w-[600px]">
                 <thead>
                   <tr>

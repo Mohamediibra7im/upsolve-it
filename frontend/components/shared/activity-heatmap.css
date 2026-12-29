@@ -1,13 +1,16 @@
 /* Practice activity: the year across the full panel, then its numbers. */
-.act__scroll {
-  overflow-x: auto;
+.act__year {
   padding: 18px 20px 14px;
 }
 .act__grid {
   display: grid;
+  grid-template-columns: 28px repeat(var(--weeks), minmax(0, 1fr));
   grid-template-rows: 18px repeat(7, auto);
   gap: 4px;
-  min-width: 640px;
+}
+.act__grid > * {
+  grid-column: calc(var(--w) + 2);
+  grid-row: calc(var(--d) + 2);
 }
 .act__grid i {
   aspect-ratio: 1;
@@ -44,6 +47,8 @@
   white-space: nowrap;
 }
 .act__month {
+  /* its name runs on over the weeks after it */
+  width: 0;
   align-self: end;
   border-left: 1px solid var(--line-strong);
   padding: 0 0 3px 5px;
@@ -89,5 +94,24 @@
   .act__figures > div:first-child {
     grid-column: 1 / -1;
     border-top: 0;
+  }
+}
+/* a phone has no width for a whole year: its halves stand one under the other */
+@media (max-width: 639px) {
+  .act__grid {
+    grid-template-columns: repeat(27, minmax(0, 1fr));
+    grid-template-rows: 18px repeat(7, auto) 26px repeat(7, auto);
+    gap: 3px;
+  }
+  .act__grid > * {
+    grid-column: calc(var(--hw) + 1);
+    grid-row: calc(var(--d) + 2 + var(--half) * 8);
+  }
+  .act__wday {
+    display: none;
+  }
+  .act__month {
+    padding-left: 3px;
+    font-size: 10px;
   }
 }

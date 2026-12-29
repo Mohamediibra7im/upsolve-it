@@ -42,42 +42,53 @@ export default function Page() {
             </StartLink>
           </div>
           <div className="u-panel overflow-x-auto lg:col-span-7">
-            <table className="u-table">
+            <table className="u-table u-table--cards">
               <thead>
                 <tr>
                   <th>Codeforces rank</th>
                   <th className="num">Rating</th>
-                  <th className="num">
-                    Share<span className="max-sm:hidden"> of the range</span>
-                  </th>
+                  <th className="num">Share of the range</th>
                 </tr>
               </thead>
               <tbody>
-                {LADDER_BANDS.map((band, i) => (
-                  <tr key={band.key}>
-                    <td>
-                      <Rank
-                        rating={band.from}
-                        name={band.name}
-                        className="sm:whitespace-nowrap [&>span]:normal-case"
-                      />
-                    </td>
-                    <td className="num whitespace-nowrap">
-                      {i === 0
-                        ? `below ${band.to}`
-                        : i === LADDER_BANDS.length - 1
-                          ? `${band.from}+`
-                          : `${band.from}–${band.to - 1}`}
-                    </td>
-                    <td className="num">
-                      {Math.round(
-                        ((band.to - band.from) / (LADDER_MAX - LADDER_MIN)) *
-                          100,
-                      )}
-                      %
-                    </td>
-                  </tr>
-                ))}
+                {LADDER_BANDS.map((band, i) => {
+                  const share = Math.round(
+                    ((band.to - band.from) / (LADDER_MAX - LADDER_MIN)) * 100,
+                  );
+                  return (
+                    <tr key={band.key}>
+                      <td className="max-sm:!flex-1">
+                        <Rank
+                          rating={band.from}
+                          name={band.name}
+                          className="whitespace-nowrap [&>span]:normal-case"
+                        />
+                      </td>
+                      <td className="num whitespace-nowrap max-sm:!flex-none">
+                        {i === 0
+                          ? `below ${band.to}`
+                          : i === LADDER_BANDS.length - 1
+                            ? `${band.from}+`
+                            : `${band.from}–${band.to - 1}`}
+                      </td>
+                      <td className="num max-sm:!flex max-sm:items-center max-sm:gap-3">
+                        <span
+                          className="u-bar flex-1 sm:hidden"
+                          aria-hidden="true"
+                        >
+                          <i style={{ width: `${share}%` }} />
+                        </span>
+                        <span>
+                          {share}%
+                          <span className="t-sm t-muted sm:hidden">
+                            {" "}
+                            of the range
+                          </span>
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

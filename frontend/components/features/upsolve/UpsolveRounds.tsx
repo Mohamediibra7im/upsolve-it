@@ -434,7 +434,7 @@ export default function UpsolveRounds({
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-3">
           <div
-            className="u-seg max-w-full overflow-x-auto"
+            className="u-seg max-w-full flex-wrap"
             role="group"
             aria-label="Show rounds"
           >

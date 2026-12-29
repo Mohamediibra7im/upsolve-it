@@ -413,7 +413,7 @@ export default function FriendsPage() {
               {sortedFriends.length === 1 ? "friend" : "friends"}
             </span>
           </div>
-          <div className="overflow-x-auto">
+          <div className="sm:overflow-x-auto">
             <table className="u-table u-table--cards">
               <thead>
                 <tr>
@@ -465,7 +465,7 @@ export default function FriendsPage() {
                     <td data-label="Oldest" className="num whitespace-nowrap">
                       {oldest(upsolve.oldestAt)}
                     </td>
-                    <td className={isMe ? "max-sm:hidden" : undefined}>
+                    <td>
                       {!isMe && (
                         <span className="flex gap-2 sm:justify-end">
                           <Button

@@ -2119,14 +2119,6 @@
   .u-heat i[data-l="4"] {
     background: var(--heat-4);
   }
-  /* fills its container: 53 week columns of square cells */
-  .u-heat--fill {
-    grid-template-rows: repeat(7, auto);
-    grid-auto-columns: minmax(0, 1fr);
-  }
-  .u-heat--fill > * {
-    aspect-ratio: 1;
-  }
   .u-heat-legend {
     display: flex;
     align-items: center;

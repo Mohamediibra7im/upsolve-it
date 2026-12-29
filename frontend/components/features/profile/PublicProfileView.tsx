@@ -1,3 +1,4 @@
+import YearGrid, { type YearCell } from "@/components/shared/YearGrid";
 import { Stat } from "@/components/ui/kit";
 import type { ProfileLinks } from "@/types/User";
 import { SITE_NAME } from "@/lib/seo";
@@ -40,16 +41,26 @@ const WEEKS = 53;
 const plural = (n: number, word: string) =>
   `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
 
-/** The past year as whole weeks (Sunday first), ending with the current week. */
-function activityWeeks(activity: Record<string, number>) {
+/** The past year in whole weeks (Sunday first), up to today. */
+function yearCells(activity: Record<string, number>): YearCell[] {
   const today = Math.floor(Date.now() / DAY_MS) * DAY_MS;
-  const start =
-    today - (new Date(today).getUTCDay() + (WEEKS - 1) * 7) * DAY_MS;
-  return Array.from({ length: WEEKS * 7 }, (_, i) => {
-    const date = new Date(start + i * DAY_MS);
-    return date.getTime() > today
-      ? null
-      : { date, solved: activity[date.toISOString().slice(0, 10)] ?? 0 };
+  const before = new Date(today).getUTCDay() + (WEEKS - 1) * 7;
+  return Array.from({ length: before + 1 }, (_, i) => {
+    const date = new Date(today - (before - i) * DAY_MS);
+    const count = activity[date.toISOString().slice(0, 10)] ?? 0;
+    return {
+      week: Math.floor(i / 7),
+      day: i % 7,
+      count,
+      title: `${date.toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" })}: ${count} solved`,
+      month:
+        date.getUTCDate() === 1 && i >= 7
+          ? date.toLocaleDateString("en-US", {
+              month: "short",
+              timeZone: "UTC",
+            })
+          : undefined,
+    };
   });
 }
 
@@ -68,22 +79,10 @@ export default function PublicProfileView({
     (stats.upsolved / Math.max(stats.upsolveTotal, 1)) * 100,
   );
 
-  const days = activityWeeks(profile.activity);
-  const past = days.filter((d) => d !== null);
-  const solvedThisYear = past.reduce((sum, d) => sum + d.solved, 0);
-  const activeDays = past.filter((d) => d.solved > 0).length;
+  const days = yearCells(profile.activity);
+  const solvedThisYear = days.reduce((sum, d) => sum + d.count, 0);
+  const activeDays = days.filter((d) => d.count > 0).length;
   const summary = `${plural(solvedThisYear, "problem")} solved on ${plural(activeDays, "day")} in the past 12 months`;
-  // A month's name sits over the first week that starts in it. A month with
-  // only the first column left has no room for its name before the next one.
-  const months = Array.from({ length: WEEKS }, (_, week) => {
-    const first = days[week * 7]?.date ?? null;
-    const before = week > 0 ? days[(week - 1) * 7]?.date : null;
-    if (week === 0 && first?.getUTCMonth() !== days[7]?.date.getUTCMonth())
-      return null;
-    return first && (!before || before.getUTCMonth() !== first.getUTCMonth())
-      ? first.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })
-      : null;
-  });
 
   return (
     <>
@@ -145,39 +144,11 @@ export default function PublicProfileView({
               More
             </span>
           </div>
-          <div className="u-panel__body overflow-x-auto">
-            <div className="grid min-w-[720px] gap-2">
-              <div
-                className="t-sm t-num t-muted grid gap-[3px]"
-                style={{
-                  gridTemplateColumns: `repeat(${WEEKS}, minmax(0, 1fr))`,
-                }}
-                aria-hidden="true"
-              >
-                {months.map((month, week) => (
-                  <span key={week} className="whitespace-nowrap">
-                    {month}
-                  </span>
-                ))}
-              </div>
-              <div
-                className="u-heat u-heat--fill"
-                role="img"
-                aria-label={`Practice activity by day: ${summary}`}
-              >
-                {days.map((day, i) =>
-                  day ? (
-                    <i
-                      key={i}
-                      data-l={Math.min(day.solved, 4)}
-                      title={`${day.date.toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" })}: ${day.solved} solved`}
-                    />
-                  ) : (
-                    <span key={i} />
-                  ),
-                )}
-              </div>
-            </div>
+          <div className="act__year">
+            <YearGrid
+              label={`Practice activity by day: ${summary}`}
+              cells={days}
+            />
           </div>
           <div className="u-panel__foot">
             <span>{summary}</span>

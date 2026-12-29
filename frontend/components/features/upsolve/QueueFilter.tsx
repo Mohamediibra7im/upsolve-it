@@ -67,7 +67,7 @@ export function QueueFilterButton({
               Sort rounds
             </span>
             <div
-              className="u-seg max-w-full overflow-x-auto"
+              className="u-seg max-w-full flex-wrap"
               role="group"
               aria-labelledby="queue-sort"
             >

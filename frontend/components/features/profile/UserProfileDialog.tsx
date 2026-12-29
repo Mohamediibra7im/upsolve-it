@@ -219,7 +219,7 @@ export function UserProfileDialog({
               <section className="border-t border-line">
                 <h3 className="t-h3 px-5 pt-5">Recent sessions</h3>
                 {data.trainings.length ? (
-                  <div className="overflow-x-auto">
+                  <div className="sm:overflow-x-auto">
                     <table className="u-table u-table--cards mt-2">
                       <thead>
                         <tr>
