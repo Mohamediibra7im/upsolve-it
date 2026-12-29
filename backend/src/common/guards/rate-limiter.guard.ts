@@ -65,8 +65,10 @@ export class RateLimiterGuard implements CanActivate {
         duration: 60 * 60,
         keyPrefix: 'auth:register',
       },
+      // A signed-in page renews its session every fifteen minutes, and a whole
+      // campus can share one address. The token itself cannot be guessed.
       'AuthController.refresh': {
-        points: 10,
+        points: 600,
         duration: 60 * 15,
         keyPrefix: 'auth:refresh',
       },
