@@ -3,6 +3,10 @@ import { ConfigModule } from '@nestjs/config';
 import { MongooseModule, getConnectionToken } from '@nestjs/mongoose';
 import { Connection } from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { AddFriendDto } from '../src/modules/friends/dto/add-friend.dto';
+import { FriendsController } from '../src/modules/friends/friends.controller';
 import { FriendsModule } from '../src/modules/friends/friends.module';
 import { FriendsService } from '../src/modules/friends/friends.service';
 import { toUtcDayKey } from '../src/modules/trainings/utils/date-key';
@@ -13,6 +17,7 @@ describe("friends' upsolve numbers", () => {
   let mongo: MongoMemoryReplSet;
   let db: Connection;
   let friends: FriendsService;
+  let controller: FriendsController;
   const DAY = 86_400_000;
 
   const user = async (codeforcesHandle: string) =>
@@ -71,6 +76,7 @@ describe("friends' upsolve numbers", () => {
     }).compile();
     db = module.get(getConnectionToken());
     friends = module.get(FriendsService);
+    controller = module.get(FriendsController);
   });
   afterAll(async () => {
     await db?.close();
@@ -127,5 +133,91 @@ describe("friends' upsolve numbers", () => {
       await expect(friends.sharedUpsolves(me, notAFriend)).rejects.toThrow(
         'only see shared problems with friends',
       );
+  });
+
+  describe('adding a friend by name', () => {
+    const account = (fields: Record<string, unknown>) =>
+      db.model('User').create({ password: 'x', ...fields });
+    /** Goes through the body's rules and the route, as a request does. */
+    const add = async (from: any, body: Record<string, unknown>) => {
+      const dto = plainToInstance(AddFriendDto, body);
+      expect(
+        await validate(dto, { whitelist: true, forbidNonWhitelisted: true }),
+      ).toEqual([]);
+      return (await controller.sendRequest(from, dto)) as {
+        message: string;
+        to?: { _id: string; name: string };
+      };
+    };
+
+    it('reaches an account with no Codeforces handle by its username, in any case', async () => {
+      const [sender, atcoderOnly] = await Promise.all([
+        account({ username: 'sender_one' }),
+        account({
+          username: 'Kenkoo_san',
+          atcoderVerified: true,
+          links: { atcoder: 'kenkoo' },
+        }),
+      ]);
+
+      const res = await add(sender, { name: 'kenkoo_SAN' });
+      expect(res).toMatchObject({
+        message: 'Friend request sent',
+        to: { _id: String(atcoderOnly._id), name: 'Kenkoo_san' },
+      });
+
+      const { outgoing } = await friends.listRequests(String(sender._id));
+      expect(outgoing).toEqual([
+        expect.objectContaining({
+          to: expect.objectContaining({ name: 'Kenkoo_san' }),
+        }),
+      ]);
+    });
+
+    it('still takes a Codeforces handle, in the old field too, and before a username', async () => {
+      const [sender, byHandle] = await Promise.all([
+        account({ username: 'sender_two' }),
+        account({
+          username: 'quiet_name',
+          codeforcesHandle: 'Red.Coder',
+          isVerified: true,
+        }),
+        // someone else's username is the same as that handle
+        account({
+          username: 'red.coder',
+          atcoderVerified: true,
+          links: { atcoder: 'other_one' },
+        }),
+      ]);
+      const to = { _id: String(byHandle._id), name: 'Red.Coder' };
+      expect(
+        await add(sender, { codeforcesHandle: 'red.coder' }),
+      ).toMatchObject({ to });
+      expect(await add(sender, { name: 'RED.CODER' })).toMatchObject({
+        message: 'Friend request already sent',
+        to,
+      });
+    });
+
+    it('answers a name that proved no handle the same way as an unused one', async () => {
+      const sender = await account({ username: 'sender_three' });
+      await account({ username: 'unproven', codeforcesHandle: 'tourist' });
+      const refusal = (name: string) =>
+        add(sender, { name }).then(
+          () => 'found',
+          (err: Error) => err.message,
+        );
+      const unused = await refusal('nobody_at_all');
+      expect(unused).toMatch(/nobody with that username or handle/i);
+      expect(await refusal('unproven')).toBe(unused);
+      expect(await refusal('tourist')).toBe(unused);
+    });
+
+    it('refuses a body with no name in it', async () => {
+      for (const body of [{}, { name: '' }, { codeforcesHandle: 7 }])
+        expect(
+          await validate(plainToInstance(AddFriendDto, body)),
+        ).not.toHaveLength(0);
+    });
   });
 });

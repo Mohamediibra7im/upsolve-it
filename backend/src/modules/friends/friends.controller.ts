@@ -35,7 +35,7 @@ export class FriendsController {
   ) {
     return await this.friends.sendRequest(
       user._id.toString(),
-      body.codeforcesHandle,
+      body.name ?? body.codeforcesHandle!,
     );
   }
 
