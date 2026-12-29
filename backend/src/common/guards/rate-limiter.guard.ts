@@ -55,6 +55,14 @@ export class RateLimiterGuard implements CanActivate {
         duration: 60,
         keyPrefix: 'announcements:track',
       },
+      // open to visitors: a few messages an hour from one address
+      'FeedbackController.add': {
+        points: 5,
+        duration: 60 * 60,
+        keyPrefix: 'feedback:add',
+        message:
+          'You have sent a few messages already. Try again in an hour, or write on GitHub.',
+      },
       'AuthController.login': {
         points: 5,
         duration: 60 * 15,
