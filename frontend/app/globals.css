@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 /* Upsolve It design system, "Track" direction: black ground, one volt accent,
-   condensed uppercase headlines, sharp corners. Dark only.
+   condensed uppercase headlines, sharp corners. Light is the same design with
+   a second set of colours.
    Tokens first, then the component classes (u-*) and type classes (t-*).
    Layout is done with Tailwind utilities; components and type use these classes. */
 
@@ -48,7 +49,13 @@
     --heat-3: #9bc322;
     --heat-4: #c8f52a;
     --focus: #c8f52a;
-    --shadow-pop: 0 0 0 1px #2b2f26, 0 16px 40px rgba(0, 0, 0, 0.6);
+    --shade: rgba(0, 0, 0, 0.6);
+    --shadow-pop: 0 0 0 1px var(--line), 0 16px 40px var(--shade);
+    /* the streak's flame: ash until today is done, then alight */
+    --flame-ash: #4a5042;
+    --flame-coal: #6f7665;
+    --flame-volt: #c8f52a;
+    --flame-core: #f2f4ec;
 
     /* type, shape, layout */
     --font-display: var(--ff-display), "Arial Narrow", sans-serif;
@@ -88,6 +95,80 @@
     --chart-4: 0 100% 74%;
     --chart-5: 85 8% 43%;
     --radius: 4px;
+  }
+
+  /* Light, chosen in the account menu: chalk ground, white panels, and volt
+     kept for fills. Volt cannot be read on white, so as text and as a thin
+     line it is --accent-ink, a dark olive. Every text colour here is at least
+     4.5:1 on --ground, --surface and --surface-sunk. */
+  :root[data-theme="light"] {
+    color-scheme: light;
+
+    --ground: #f5f6f0;
+    --surface: #ffffff;
+    --surface-sunk: #eaede2;
+    --line: #dcdfd2;
+    --line-strong: #858c78;
+    --ink: #14170f;
+    --ink-muted: #4f5646;
+    --ink-faint: #676a5f;
+    --accent: #c8f52a;
+    --on-accent: #0b0c0a;
+    --accent-ink: #5b700a;
+    --accent-soft: #ecf8c0;
+    --inverse: #c8f52a;
+    --on-inverse: #0b0c0a;
+    --inverse-muted: #364406;
+    --inverse-line: #a3c91d;
+    --inverse-raised: #b8e41f;
+    --solved-soft: #d5f5da;
+    --solved: #047a36;
+    --failed-soft: #fde4e4;
+    --failed: #c42a2f;
+    --pending-soft: #fee8c5;
+    --pending: #985a00;
+    --rank-newbie: #676962;
+    --rank-pupil: #00791e;
+    --rank-specialist: #007671;
+    --rank-expert: #3c5cdd;
+    --rank-cm: #a930bb;
+    --rank-master: #9a5808;
+    --rank-gm: #cb252d;
+    --heat-0: #e4e7da;
+    --heat-1: #d6ee7d;
+    --heat-2: #a9cf2a;
+    --heat-3: #749711;
+    --heat-4: #466000;
+    --focus: #5b700a;
+    --shade: rgba(20, 23, 15, 0.16);
+    --flame-ash: #c3c8b8;
+    --flame-coal: #a4ab96;
+    --flame-volt: #8fb80f;
+
+    --background: 70 25% 95%;
+    --foreground: 83 21% 7%;
+    --card: 0 0% 100%;
+    --card-foreground: 83 21% 7%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 83 21% 7%;
+    --primary: 73 91% 56%;
+    --primary-foreground: 90 9% 4%;
+    --secondary: 76 23% 91%;
+    --secondary-foreground: 83 21% 7%;
+    --muted: 76 23% 91%;
+    --muted-foreground: 86 10% 31%;
+    --accent-hsl: 76 23% 91%;
+    --accent-foreground: 83 21% 7%;
+    --destructive: 358 65% 47%;
+    --destructive-foreground: 70 25% 95%;
+    --border: 74 17% 85%;
+    --input: 81 8% 51%;
+    --ring: 72 84% 24%;
+    --chart-1: 72 84% 24%;
+    --chart-2: 145 94% 25%;
+    --chart-3: 36 100% 30%;
+    --chart-4: 358 65% 47%;
+    --chart-5: 81 8% 51%;
   }
 
   * {
@@ -364,6 +445,7 @@
   .u-btn--primary:hover {
     background: var(--ink);
     border-color: var(--ink);
+    color: var(--ground);
   }
   .u-btn--ink {
     background: var(--ink);
@@ -539,7 +621,7 @@
     border-color: var(--ink-muted);
   }
   .u-select[data-state="open"] {
-    border-color: var(--accent);
+    border-color: var(--accent-ink);
   }
   .u-select[data-placeholder] {
     color: var(--ink-faint);
@@ -557,7 +639,7 @@
   }
   .u-select[data-state="open"] .u-select__chev {
     transform: rotate(180deg);
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   /* The open list, the same for a select and for a menu. The row under the
      pointer or the keyboard takes a volt edge; the chosen one a volt tick. */
@@ -596,7 +678,7 @@
   .u-menu__item[data-state="open"] {
     background: var(--surface-sunk);
     color: var(--ink);
-    box-shadow: inset 2px 0 0 var(--accent);
+    box-shadow: inset 2px 0 0 var(--accent-ink);
   }
   .u-menu__item[data-state="checked"] {
     color: var(--ink);
@@ -610,7 +692,7 @@
     display: flex;
     margin-left: auto;
     padding-left: 12px;
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .u-menu__label {
     padding: 8px 12px 6px;
@@ -657,7 +739,7 @@
     height: 48px;
     margin-bottom: -8px;
     padding-bottom: 8px;
-    border-color: var(--accent);
+    border-color: var(--accent-ink);
     border-bottom-color: var(--surface);
     border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
@@ -678,7 +760,7 @@
   }
   .u-acct-trigger[data-state="open"] .u-acct-caret {
     transform: rotate(180deg);
-    stroke: var(--accent);
+    stroke: var(--accent-ink);
   }
 
   .u-menu.u-acct {
@@ -687,10 +769,10 @@
     max-width: calc(100vw - 24px);
     min-width: var(--radix-dropdown-menu-trigger-width);
     padding: 0;
-    border-color: var(--accent);
+    border-color: var(--accent-ink);
     border-top: 0;
     border-radius: var(--radius-lg) 0 var(--radius-lg) var(--radius-lg);
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 24px 48px var(--shade);
     animation: u-acct-drop 0.16s ease-out;
   }
   .u-menu.u-acct::before {
@@ -700,7 +782,7 @@
     left: 0;
     width: calc(100% - var(--radix-dropdown-menu-trigger-width) + 1px);
     height: 1px;
-    background: var(--accent);
+    background: var(--accent-ink);
   }
   @keyframes u-acct-drop {
     from {
@@ -729,7 +811,7 @@
   .u-acct-item[data-highlighted] > svg:first-child,
   .u-acct-item[data-highlighted] > span:first-child,
   .u-acct-item[data-state="checked"] > svg:first-child {
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .u-acct .u-acct-aside {
     font: 500 11px/1 var(--font-mono);
@@ -771,7 +853,7 @@
     max-height: calc(100dvh - 72px);
     padding-bottom: max(14px, env(safe-area-inset-bottom));
     overflow-y: auto;
-    border-top: 3px solid var(--accent);
+    border-top: 3px solid var(--accent-ink);
     background: var(--surface);
   }
   .u-mobile[data-state="open"] {
@@ -902,7 +984,7 @@
   }
   .u-mobile__item[aria-current],
   .u-mobile__item[aria-current] > svg {
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .u-mobile__item:disabled {
     opacity: 0.45;
@@ -931,6 +1013,14 @@
     flex: 1 0 calc(50% - 3px);
     background: var(--surface-sunk);
   }
+  .u-mobile__chips > .u-seg {
+    flex: 1 0 100%;
+  }
+  .u-mobile__chips > .u-seg > button {
+    flex: 1;
+    justify-content: center;
+    height: 40px;
+  }
   /* the tile's cut corner would clip an outer ring */
   .u-mobile a:focus-visible,
   .u-mobile button:focus-visible {
@@ -955,7 +1045,7 @@
         "account account" auto
         "out out" auto / minmax(0, 1fr) auto;
       border-top: 0;
-      border-left: 3px solid var(--accent);
+      border-left: 3px solid var(--accent-ink);
       background: var(--ground);
     }
     .u-mobile__who {
@@ -1032,11 +1122,11 @@
     }
     .u-mobile__tiles > a:hover,
     .u-mobile__tiles[data-count] > a[aria-current] {
-      color: var(--accent);
+      color: var(--accent-ink);
     }
     .u-mobile__tiles > a:hover > svg {
       background: var(--accent-soft);
-      color: var(--accent);
+      color: var(--accent-ink);
     }
     .u-mobile__tiles > a[aria-current] > svg {
       background: var(--accent);
@@ -1162,21 +1252,21 @@
   .u-fire[data-tier="2"] {
     --f1: #ff9a2a;
     --f2: #ffc53d;
-    --f3: var(--accent);
+    --f3: var(--flame-volt);
   }
   .u-fire[data-tier="3"] {
     --f1: #ffb020;
-    --f2: var(--accent);
-    --f3: var(--ink);
+    --f2: var(--flame-volt);
+    --f3: var(--flame-core);
   }
   .u-fire[data-tier="4"] {
-    --f1: var(--accent);
+    --f1: var(--flame-volt);
     --f2: #e6ff8a;
-    --f3: var(--ink);
+    --f3: var(--flame-core);
   }
   .u-fire[data-tier="5"] {
-    --f1: var(--accent);
-    --f2: var(--ink);
+    --f1: var(--flame-volt);
+    --f2: var(--flame-core);
     --f3: #fff;
   }
   .u-fire[data-tier="5"][data-lit] {
@@ -1184,11 +1274,11 @@
   }
   .u-fire > path {
     transform-origin: 12px 22.8px;
-    fill: #4a5042;
+    fill: var(--flame-ash);
     transition: fill 0.3s;
   }
   .u-fire > path:nth-child(2) {
-    fill: var(--line-strong);
+    fill: var(--flame-coal);
   }
   .u-fire > path:nth-child(3) {
     fill: var(--f1);
@@ -1325,7 +1415,7 @@
   .u-daily__clock svg {
     width: 15px;
     height: 15px;
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   /* Phones. The trigger is no longer at the right end of the bar (the menu
      button is), and the menu is as wide as the screen, so it cannot hang from
@@ -1336,14 +1426,14 @@
       height: 40px;
       margin-bottom: 0;
       padding-bottom: 0;
-      border-color: var(--accent);
+      border-color: var(--accent-ink);
       border-radius: var(--radius-md);
     }
     .u-menu.u-acct,
     .u-menu.u-acct.u-daily {
       width: calc(100vw - 24px);
       margin-top: 8px;
-      border-top: 1px solid var(--accent);
+      border-top: 1px solid var(--accent-ink);
       border-radius: var(--radius-lg);
     }
     .u-menu.u-acct::before {
@@ -1371,7 +1461,7 @@
   .u-streakfig > b {
     font: 800 64px/0.8 var(--font-display);
     font-variant-numeric: tabular-nums;
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .u-streakfig > p {
     display: grid;
@@ -1440,10 +1530,10 @@
     box-shadow: inset 0 0 0 1px var(--ink-muted);
   }
   .u-day[data-state="solved"] {
-    background: var(--accent);
+    background: var(--accent-ink);
   }
   .u-day[data-state="today"] {
-    box-shadow: inset 0 0 0 1px var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent-ink);
   }
   .u-day[data-state="before"],
   .u-day[data-state="future"] {
@@ -1553,10 +1643,25 @@
     white-space: nowrap;
   }
   .u-seg button[aria-pressed="true"],
+  .u-seg button[aria-checked="true"],
   .u-seg button[aria-selected="true"] {
     background: var(--surface);
     color: var(--ink);
     box-shadow: 0 0 0 1px var(--line-strong);
+  }
+  /* in a menu the pointer and the arrow keys both move the focus: a line under
+     the button says where it is, a ring would follow the mouse */
+  .u-menu .u-seg button {
+    outline: none;
+  }
+  .u-menu .u-seg button[data-highlighted] {
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--accent-ink);
+  }
+  .u-menu .u-seg button[aria-checked="true"][data-highlighted] {
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      inset 0 -2px 0 var(--accent-ink);
   }
   /* Rows per page: bare numbers, the chosen one ink over a volt tick */
   .u-sizes {
@@ -1584,7 +1689,7 @@
     position: absolute;
     inset: auto 6px 0;
     height: 2px;
-    background: var(--accent);
+    background: var(--accent-ink);
   }
   .u-sizes button:disabled {
     cursor: default;
@@ -1921,7 +2026,7 @@
     white-space: nowrap;
   }
   .u-admin .u-head__stats > div:first-child dd {
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .u-admin .u-head__desc,
   .u-admin .u-head__actions {
@@ -2128,8 +2233,8 @@
   .u-nav__zone {
     margin-left: -4px;
     padding: 3px 8px;
-    border: 1px solid var(--accent);
-    color: var(--accent);
+    border: 1px solid var(--accent-ink);
+    color: var(--accent-ink);
     font: 600 11px/14px var(--font-mono);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -2155,7 +2260,7 @@
     color: var(--ink);
   }
   .u-nav__links a[aria-current] {
-    border-bottom-color: var(--accent);
+    border-bottom-color: var(--accent-ink);
     color: var(--ink);
   }
   .u-nav__end {
@@ -2450,7 +2555,11 @@
     );
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent),
-      0 28px 70px rgba(0, 0, 0, 0.6);
+      0 28px 70px var(--shade);
+  }
+  /* on light, white is already the brightest there is */
+  :root[data-theme="light"] .u-panel--stage {
+    background: var(--surface);
   }
   /* Login: a ground of practice-heatmap squares, cleared in the middle for
      the form. Takes the cell colours from .u-heat. */

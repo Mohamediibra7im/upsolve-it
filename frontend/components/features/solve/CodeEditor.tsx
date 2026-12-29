@@ -16,6 +16,7 @@ import { go } from "@codemirror/lang-go";
 import { javascript } from "@codemirror/lang-javascript";
 import { java } from "@codemirror/lang-java";
 import { python } from "@codemirror/lang-python";
+import { useLightMode } from "@/hooks/useTheme";
 import type { LanguageId } from "@/services/solve/languages";
 
 // A language's grammar, and what one step of indentation is in it: Go is
@@ -34,59 +35,59 @@ const grammar = (language: LanguageId) => [
 ];
 
 // The editor wears the site's colours: the tokens, not a borrowed theme.
-const theme = EditorView.theme(
-  {
-    "&": {
-      height: "100%",
-      backgroundColor: "var(--ground)",
-      color: "var(--ink)",
-      fontSize: "14px",
-    },
-    "&.cm-focused": { outline: "none" },
-    ".cm-scroller": {
-      fontFamily: "var(--font-mono)",
-      lineHeight: "23px",
-      overflow: "auto",
-    },
-    ".cm-content": { padding: "14px 0", caretColor: "var(--accent)" },
-    ".cm-gutters": {
-      backgroundColor: "var(--ground)",
-      color: "var(--ink-faint)",
-      border: "none",
-    },
-    ".cm-lineNumbers .cm-gutterElement": { padding: "0 12px 0 16px" },
-    ".cm-activeLine": { backgroundColor: "var(--surface)" },
-    ".cm-activeLineGutter": {
-      backgroundColor: "var(--surface)",
-      color: "var(--ink)",
-    },
-    ".cm-cursor": { borderLeftColor: "var(--accent)", borderLeftWidth: "2px" },
-    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground":
-      { backgroundColor: "var(--accent-soft)" },
-    // The site paints selected text dark for its volt highlight. The editor
-    // draws its own, soft highlight, so here selected code keeps its colours.
-    ".cm-line::selection, .cm-line ::selection": { color: "currentColor" },
-    ".cm-matchingBracket": {
-      backgroundColor: "transparent",
-      outline: "1px solid var(--line-strong)",
-    },
-    ".cm-tooltip": {
-      backgroundColor: "var(--surface)",
-      border: "1px solid var(--line-strong)",
-      borderRadius: "var(--radius-md)",
-    },
-    ".cm-tooltip-autocomplete ul li[aria-selected]": {
-      backgroundColor: "var(--surface-sunk)",
-      color: "var(--ink)",
-    },
-    ".cm-foldPlaceholder": {
-      backgroundColor: "var(--surface-sunk)",
-      border: "none",
-      color: "var(--ink-muted)",
-    },
+const theme = EditorView.theme({
+  "&": {
+    height: "100%",
+    backgroundColor: "var(--ground)",
+    color: "var(--ink)",
+    fontSize: "14px",
   },
-  { dark: true },
-);
+  "&.cm-focused": { outline: "none" },
+  ".cm-scroller": {
+    fontFamily: "var(--font-mono)",
+    lineHeight: "23px",
+    overflow: "auto",
+  },
+  ".cm-content": { padding: "14px 0", caretColor: "var(--accent-ink)" },
+  ".cm-gutters": {
+    backgroundColor: "var(--ground)",
+    color: "var(--ink-faint)",
+    border: "none",
+  },
+  ".cm-lineNumbers .cm-gutterElement": { padding: "0 12px 0 16px" },
+  ".cm-activeLine": { backgroundColor: "var(--surface)" },
+  ".cm-activeLineGutter": {
+    backgroundColor: "var(--surface)",
+    color: "var(--ink)",
+  },
+  ".cm-cursor": {
+    borderLeftColor: "var(--accent-ink)",
+    borderLeftWidth: "2px",
+  },
+  "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground":
+    { backgroundColor: "var(--accent-soft)" },
+  // The site paints selected text dark for its volt highlight. The editor
+  // draws its own, soft highlight, so here selected code keeps its colours.
+  ".cm-line::selection, .cm-line ::selection": { color: "currentColor" },
+  ".cm-matchingBracket": {
+    backgroundColor: "transparent",
+    outline: "1px solid var(--line-strong)",
+  },
+  ".cm-tooltip": {
+    backgroundColor: "var(--surface)",
+    border: "1px solid var(--line-strong)",
+    borderRadius: "var(--radius-md)",
+  },
+  ".cm-tooltip-autocomplete ul li[aria-selected]": {
+    backgroundColor: "var(--surface-sunk)",
+    color: "var(--ink)",
+  },
+  ".cm-foldPlaceholder": {
+    backgroundColor: "var(--surface-sunk)",
+    border: "none",
+    color: "var(--ink-muted)",
+  },
+});
 const colours = HighlightStyle.define([
   {
     tag: [t.keyword, t.controlKeyword, t.modifier],
@@ -130,6 +131,9 @@ export default function CodeEditor({
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const grammarSlot = useRef(new Compartment());
+  // which of CodeMirror's own looks its search bar and hints get
+  const light = useLightMode();
+  const lookSlot = useRef(new Compartment());
   // the listeners below are made once; these keep them pointed at the latest props
   const latest = useRef({ onChange, onRun, onFormat });
   useEffect(() => {
@@ -165,6 +169,7 @@ export default function CodeEditor({
           keymap.of([indentWithTab]),
           grammarSlot.current.of(grammar(language)),
           theme,
+          lookSlot.current.of(EditorView.darkTheme.of(!light)),
           syntaxHighlighting(colours),
           EditorView.contentAttributes.of({
             "aria-label": label,
@@ -200,6 +205,12 @@ export default function CodeEditor({
       effects: grammarSlot.current.reconfigure(grammar(language)),
     });
   }, [language]);
+
+  useEffect(() => {
+    view.current?.dispatch({
+      effects: lookSlot.current.reconfigure(EditorView.darkTheme.of(!light)),
+    });
+  }, [light]);
 
   return <div ref={host} className={className} />;
 }

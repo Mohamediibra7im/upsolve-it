@@ -38,7 +38,7 @@
 }
 .st-b__title .t-num {
   font-family: var(--font-display);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .st-b__ticker {
   display: grid;

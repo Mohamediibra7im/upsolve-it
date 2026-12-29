@@ -122,7 +122,7 @@ export default function LoginStage() {
   return (
     <AuthStage
       aside={
-        <p className="t-sm t-muted flex items-center gap-2.5">
+        <p className="t-sm flex items-center gap-2.5">
           New here?
           <Button asChild variant="outline" size="sm">
             <Link href="/signup">Create an account</Link>

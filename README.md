@@ -99,7 +99,7 @@ Every public page has its own metadata and a generated share image (`opengraph-i
 
 ### Design System
 
-The interface is one dark theme, "Track": a black ground, a single volt accent, uppercase condensed headings (Barlow Condensed), Barlow for text, and JetBrains Mono for numbers. Tokens and the `u-*` component classes live in [`frontend/app/globals.css`](frontend/app/globals.css); small React pieces are in [`frontend/components/ui/kit.tsx`](frontend/components/ui/kit.tsx). Navigation is a top bar on every screen, with a full-screen menu on phones.
+The interface is one design, "Track": a black ground (or a chalk one in the light theme), a single volt accent, uppercase condensed headings (Barlow Condensed), Barlow for text, and JetBrains Mono for numbers. Tokens and the `u-*` component classes live in [`frontend/app/globals.css`](frontend/app/globals.css); small React pieces are in [`frontend/components/ui/kit.tsx`](frontend/components/ui/kit.tsx). Navigation is a top bar on every screen, with a full-screen menu on phones.
 
 ---
 

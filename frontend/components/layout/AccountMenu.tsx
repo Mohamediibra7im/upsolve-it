@@ -25,6 +25,7 @@ import { rankKey, rankName } from "@/utils/rank";
 import type { Daily } from "@/hooks/data/useDaily";
 import type { User } from "@/types/User";
 import { BUGS_URL } from "./publicLinks";
+import { ThemeMenuRow } from "./ThemeSwitch";
 
 type Props = {
   user: User;
@@ -183,8 +184,8 @@ export default function AccountMenu(p: Props) {
                 key={i}
                 className={cn(
                   "h-2 rounded-[1px]",
-                  done ? "bg-primary" : "bg-surface-sunk",
-                  i === 6 && !done && "outline outline-1 outline-primary/60",
+                  done ? "bg-accent-ink" : "bg-surface-sunk",
+                  i === 6 && !done && "outline outline-1 outline-accent-ink",
                 )}
               />
             ))}
@@ -198,7 +199,7 @@ export default function AccountMenu(p: Props) {
             </span>
             <Link
               href="/upsolve"
-              className="-my-1 rounded-sm border border-line-strong px-2 py-1 uppercase tracking-wider text-ink-muted transition-colors hover:border-accent hover:text-ink"
+              className="-my-1 rounded-sm border border-line-strong px-2 py-1 uppercase tracking-wider text-ink-muted transition-colors hover:border-accent-ink hover:text-ink"
             >
               <b className="text-ink">{v(String(p.waiting))}</b> in queue
             </Link>
@@ -211,6 +212,7 @@ export default function AccountMenu(p: Props) {
           {adminItem}
           {syncItem}
           {bugItem}
+          <ThemeMenuRow />
           <DropdownMenuSeparator />
           {signOut}
         </div>

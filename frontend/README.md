@@ -37,7 +37,7 @@ npm run lint && npm test -- --runInBand && npx tsc --noEmit --incremental false 
 
 ## Design
 
-The site has one dark theme, called "Track".
+The site has one design, called "Track", in dark (the default) and light. `data-theme` on `<html>` picks the set of token values in `app/globals.css`; `lib/theme.ts` sets it before the first paint.
 
 - One top bar on public pages, the app and the admin pages.
 - Wide frame: content sits in one wide container. Its width is the `--container` token.

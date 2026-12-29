@@ -202,9 +202,10 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         <p>
           Your browser also keeps a few things on your own device so the site
           feels quick: a copy of your profile, the session you are in the middle
-          of, the code you write in the workspace, and small choices such as an
-          announcement you closed. Signing out removes the copy of your profile;
-          clearing your browser data removes the rest.
+          of, the code you write in the workspace, and small choices such as the
+          light or dark theme and an announcement you closed. Signing out
+          removes the copy of your profile; clearing your browser data removes
+          the rest.
         </p>
       </>
     ),
