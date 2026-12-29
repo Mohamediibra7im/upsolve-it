@@ -18,7 +18,8 @@ export default function ProfileHero({
 }: {
   eyebrow: ReactNode;
   person: {
-    codeforcesHandle: string;
+    /** Missing for someone known by AtCoder alone. */
+    codeforcesHandle?: string;
     username?: string;
     displayName?: string;
     bio?: string;
@@ -52,6 +53,7 @@ export default function ProfileHero({
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-4 sm:grid-rows-[auto_1fr] sm:gap-x-6 sm:gap-y-3">
           <UserAvatar
             {...person}
+            codeforcesHandle={handle}
             size={96}
             className="max-sm:!size-[76px] sm:row-span-2"
           />

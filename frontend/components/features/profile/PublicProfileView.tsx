@@ -1,11 +1,14 @@
 import { Stat } from "@/components/ui/kit";
 import type { ProfileLinks } from "@/types/User";
 import { SITE_NAME } from "@/lib/seo";
+import { publicPagePath } from "@/utils/profileLinks";
 import ProfileHero from "./ProfileHero";
 import { GuestCall, OwnerEditLink } from "./PublicProfileViewer";
 
-/** Everything GET /api/public-profile/:handle returns. */
+/** Everything GET /api/public-profile/... returns. */
 export type PublicProfile = {
+  /** The judge `handle` was proven on. */
+  judge: "codeforces" | "atcoder";
   handle: string;
   avatar: string;
   glyphAvatar?: string;
@@ -55,7 +58,7 @@ export default function PublicProfileView({
 }: {
   profile: PublicProfile;
 }) {
-  const { handle, stats } = profile;
+  const { judge, handle, stats } = profile;
   const since = new Date(`${profile.joined}-01T00:00:00Z`).toLocaleDateString(
     "en-US",
     { month: "long", year: "numeric", timeZone: "UTC" },
@@ -84,8 +87,12 @@ export default function PublicProfileView({
       <div className="wrap grid gap-6 pb-16 pt-10">
         <ProfileHero
           eyebrow={`On ${SITE_NAME} since ${since}`}
-          person={{ ...profile, codeforcesHandle: handle }}
-          actions={<OwnerEditLink handle={handle} />}
+          person={{
+            ...profile,
+            username: handle,
+            codeforcesHandle: judge === "codeforces" ? handle : undefined,
+          }}
+          actions={<OwnerEditLink path={publicPagePath(judge, handle)} />}
         />
 
         <section className="u-panel u-strip" aria-label="Practice totals">

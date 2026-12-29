@@ -7,12 +7,13 @@ import { Copy } from "lucide-react";
 import { useUser } from "@/hooks/auth";
 import { apiClient, swrFetcher } from "@/lib/apiClient";
 import { useToast } from "@/components/providers/Toast";
+import { ownPublicPage } from "@/utils/profileLinks";
 
 type Setting = { publicProfile: boolean };
 
 const ENDPOINT = "/api/public-profile";
 
-/** The Account-tab line that turns your public page (/u/your-handle) on or off. */
+/** The Account-tab line that turns your public page under /u/ on or off. */
 export default function PublicProfileSetting() {
   const { user } = useUser();
   const { data, mutate } = useSWR<Setting>(ENDPOINT, swrFetcher, {
@@ -22,7 +23,7 @@ export default function PublicProfileSetting() {
   const [busy, setBusy] = useState(false);
 
   const on = data?.publicProfile === true;
-  const path = user ? `/u/${user.codeforcesHandle}` : null;
+  const path = user ? ownPublicPage(user) : null;
 
   const toggle = async () => {
     const next = { publicProfile: !on };
@@ -70,6 +71,11 @@ export default function PublicProfileSetting() {
           your rating, streaks and practice activity. Your email and problem
           history stay private.
         </p>
+        {on && user && !path && (
+          <p className="t-sm mt-2">
+            Your page opens once you verify a Codeforces or AtCoder handle.
+          </p>
+        )}
         {on && path && (
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <Link href={path} className="t-link t-sm t-num break-all">

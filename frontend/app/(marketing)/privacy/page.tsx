@@ -148,10 +148,11 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           </>,
           <>
             <B>Everyone, only if you say so.</B> A public profile is off until
-            you switch it on in Settings, and it needs a verified Codeforces
-            handle. It shows your handle, rating, the name, bio and links you
-            wrote, your training totals and your activity. Switch it off and the
-            page is gone.
+            you switch it on in Settings, and it needs a verified Codeforces or
+            AtCoder handle, which is also its address. It shows that handle,
+            your Codeforces rating if that handle is the verified one, the name,
+            bio and links you wrote, your training totals and your activity.
+            Switch it off and the page is gone.
           </>,
           <>
             <B>Administrators.</B> The people who run the site can see accounts,
