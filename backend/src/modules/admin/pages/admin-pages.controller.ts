@@ -15,7 +15,7 @@ import { AuthGuard } from '../../../common/guards/auth.guard';
 import type { UserDocument } from '../../auth/schemas/user.schema';
 import { RemindersService } from '../../reminders/reminders.service';
 import { ProblemRefDto } from '../../upsolve/dto/upsolve-problem.dto';
-import { RefreshListDto } from './dto';
+import { EndSessionsDto, RefreshListDto } from './dto';
 import { AdminPeopleService } from './people.service';
 import { AdminSystemService, PERIODS, type Period } from './system.service';
 import {
@@ -27,6 +27,8 @@ import {
 /** One of the values a page offers, or the first when the address says something else. */
 const pick = <T>(allowed: readonly T[], value: unknown): T =>
   allowed.includes(value as T) ? (value as T) : allowed[0];
+const pageOf = (page?: string) =>
+  Math.min(Math.max(Number.parseInt(page ?? '') || 1, 1), 10_000);
 
 /** What the pages of the admin area read, and the few things they can do. */
 @UseGuards(AuthGuard, AdminGuard)
@@ -66,7 +68,7 @@ export class AdminPagesController {
   stuck(@Query('kind') kind?: string, @Query('page') page?: string) {
     return this.people.stuck(
       pick(['email', 'session'] as const, kind),
-      Math.min(Math.max(Number.parseInt(page ?? '') || 1, 1), 10_000),
+      pageOf(page),
     );
   }
 
@@ -76,8 +78,22 @@ export class AdminPagesController {
   }
 
   @Get('sessions')
-  sessions(@Query('view') view?: string) {
-    return this.training.sessions(pick<SessionView>(SESSION_VIEWS, view));
+  sessions(@Query('view') view?: string, @Query('page') page?: string) {
+    return this.training.sessions(
+      pick<SessionView>(SESSION_VIEWS, view),
+      pageOf(page),
+    );
+  }
+
+  // two routes on purpose: a request without ids must never mean "all"
+  @Post('sessions/end-chosen')
+  endChosen(@Body() body: EndSessionsDto, @CurrentUser() admin: UserDocument) {
+    return this.training.endChosen(admin, body.sessionIds);
+  }
+
+  @Post('sessions/end-open')
+  endAllOpen(@CurrentUser() admin: UserDocument) {
+    return this.training.endAllOpen(admin);
   }
 
   @Post('sessions/:id/end')

@@ -160,6 +160,8 @@ describe('admin pages', () => {
       ['post', `users/${id}/resend-email`],
       ['post', 'users/lock-batch'],
       ['post', `sessions/${id}/end`],
+      ['post', 'sessions/end-chosen'],
+      ['post', 'sessions/end-open'],
       ['post', 'problems/clear-statement'],
       ['post', 'health/refresh'],
       ['post', 'reminders/run'],
@@ -224,6 +226,51 @@ describe('admin pages', () => {
     expect(insights.body.skipped).toMatchObject([
       { contestId: 1, skipped: 2, solved: 1, shown: 3 },
     ]);
+  });
+
+  it('ends the chosen sessions, or all left open, and never a running one', async () => {
+    const trainings = db.model('Training');
+    const mine = { user: waiting._id };
+    const left = await Promise.all(
+      Array.from({ length: 14 }, (_, i) =>
+        session(waiting, { endTime: Date.now() - DAY - i * HOUR }),
+      ),
+    );
+    const running = await session(waiting);
+    // its owner's page may still be sending the result
+    const justOver = await session(waiting, { endTime: Date.now() - 1000 });
+    const open = async (page: number) =>
+      (await call('get', `/admin/sessions?view=open&page=${page}`, 'boss'))
+        .body;
+    const [one, two] = [await open(1), await open(2)];
+    expect([one.sessions.length, two.sessions.length]).toEqual([12, 3]);
+    expect(
+      new Set([...one.sessions, ...two.sessions].map((s: any) => s._id)).size,
+    ).toBe(15);
+    // past the end: the last page there is
+    expect(await open(9)).toMatchObject({ page: 2, counts: { open: 15 } });
+
+    for (const bad of [{}, { sessionIds: [] }, { sessionIds: ['all'] }])
+      await call('post', '/admin/sessions/end-chosen', 'boss', bad).expect(400);
+    const ids = [left[0], left[1], left[1]].map((s) => String(s._id));
+    const chosen = { sessionIds: [...ids, String(new Types.ObjectId())] };
+    const end = () =>
+      call('post', '/admin/sessions/end-chosen', 'boss', chosen);
+    expect((await end()).body).toEqual({ ended: 2 });
+    expect((await end()).body).toEqual({ ended: 0 });
+
+    const all = () => call('post', '/admin/sessions/end-open', 'boss');
+    expect((await all()).body).toEqual({ ended: 12 });
+    expect((await all()).body).toEqual({ ended: 0 });
+    const still = await trainings.find({ ...mine, status: 'active' });
+    expect(still.map((s: any) => String(s._id)).sort()).toEqual(
+      [running, justOver].map((s) => String(s._id)).sort(),
+    );
+    const logged = await db
+      .model('AuditLog')
+      .find({ action: 'END_OPEN_SESSIONS' });
+    expect(logged).toMatchObject([{ details: { sessions: 12 } }]);
+    await trainings.deleteMany(mine);
   });
 
   it('gives Today the period asked for, beside the one before it', async () => {

@@ -38,8 +38,12 @@ import {
 
 export const SESSION_VIEWS = ['running', 'today', 'open'] as const;
 export type SessionView = (typeof SESSION_VIEWS)[number];
-/** Sessions in one view, and problems in one list. */
-const MAX_ROWS = 60;
+/** Sessions per page. */
+const SESSIONS_PAGE = 12;
+/** A page whose clock just ran out may still be sending its result. */
+const STILL_SAVING_MS = 10 * 60_000;
+/** Rooms on the page, and problems in one list. */
+const MAX_ROOMS = 60;
 const MAX_PROBLEMS = 12;
 /** How many days back the daily page lists. */
 const DAILY_DAYS = 30;
@@ -80,23 +84,34 @@ export class AdminTrainingService {
     };
   }
 
-  async sessions(view: SessionView, nowMs = Date.now()) {
+  async sessions(view: SessionView, wanted = 1, nowMs = Date.now()) {
     const filters = AdminTrainingService.filters(nowMs);
     const month = nowMs - 30 * DAY_MS;
-    const [rows, running, today, open, modes] = await Promise.all([
+    const [running, today, open] = await Promise.all([
+      this.trainings.countDocuments(filters.running),
+      this.trainings.countDocuments(filters.today),
+      this.trainings.countDocuments(filters.open),
+    ]);
+    const counts = { running, today, open };
+    // a list that got shorter steps back instead of showing nothing
+    const page = Math.min(
+      wanted,
+      Math.max(1, Math.ceil(counts[view] / SESSIONS_PAGE)),
+    );
+    const [rows, modes] = await Promise.all([
       this.trainings
         .find(filters[view])
         // the longest left open first; the others newest first
-        .sort(view === 'open' ? { endTime: 1 } : { startTime: -1 })
-        .limit(MAX_ROWS)
+        .sort(
+          view === 'open' ? { endTime: 1, _id: 1 } : { startTime: -1, _id: 1 },
+        )
+        .skip((page - 1) * SESSIONS_PAGE)
+        .limit(SESSIONS_PAGE)
         .select(
           'user trainingMode startTime endTime status performance roomCode problems.isSolved problems.solvedTime problems.solvedAt',
         )
         .populate<{ user: Person | null }>('user', PERSON_FIELDS)
         .lean(),
-      this.trainings.countDocuments(filters.running),
-      this.trainings.countDocuments(filters.today),
-      this.trainings.countDocuments(filters.open),
       this.trainings.aggregate<{
         _id: string | null;
         sessions: number;
@@ -131,7 +146,9 @@ export class AdminTrainingService {
     ]);
     return {
       now: nowMs,
-      counts: { running, today, open },
+      counts,
+      page,
+      pageSize: SESSIONS_PAGE,
       sessions: rows.map((s) => ({
         _id: s._id,
         user: s.user,
@@ -182,12 +199,42 @@ export class AdminTrainingService {
     return { message: 'Session ended' };
   }
 
+  /** The chosen ones, running or left open. One closed since is passed over. */
+  async endChosen(admin: UserDocument, ids: string[]) {
+    let ended = 0;
+    for (const id of new Set(ids))
+      try {
+        await this.endSession(admin, new Types.ObjectId(id));
+        ended++;
+      } catch (error) {
+        if (!(error instanceof NotFoundException)) throw error;
+      }
+    return { ended };
+  }
+
+  /** Every session left open, never a running one. One line in the log. */
+  async endAllOpen(admin: UserDocument, nowMs = Date.now()) {
+    const { open } = AdminTrainingService.filters(nowMs - STILL_SAVING_MS);
+    const { modifiedCount: ended } = await this.trainings.updateMany(open, {
+      $set: { status: 'abandoned' },
+    });
+    if (ended)
+      await this.auditLogs.logAction(
+        'END_OPEN_SESSIONS',
+        'Training',
+        admin._id,
+        nameOf(admin),
+        { sessions: ended },
+      );
+    return { ended };
+  }
+
   /** Every room there is: Mongo removes one two days after it was made. */
   async roomList(nowMs = Date.now()) {
     const rows = await this.rooms
       .find()
       .sort({ createdAt: -1 })
-      .limit(MAX_ROWS)
+      .limit(MAX_ROOMS)
       .select('-customRatings -endVote')
       .populate<{ host: Person | null }>('host', PERSON_FIELDS)
       .populate<{

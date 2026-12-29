@@ -39,7 +39,9 @@ import {
 } from './shared';
 
 /** People per page of the stuck list. */
-const STUCK_PAGE = 24;
+const STUCK_PAGE = 12;
+/** The most one list of a page holds; the page shows a few at a time. */
+const MAX_LIST = 100;
 
 export type StuckKind = 'email' | 'session';
 
@@ -106,7 +108,7 @@ export class AdminPeopleService {
         this.trainings
           .find({ user: id })
           .sort({ startTime: -1 })
-          .limit(10)
+          .limit(MAX_LIST)
           .select(
             'trainingMode startTime endTime status performance problems.isSolved problems.solvedTime problems.solvedAt',
           )
@@ -155,7 +157,7 @@ export class AdminPeopleService {
               expiresAt: Date;
             }[]
           >(),
-        this.auditLogs.aboutUser(id),
+        this.auditLogs.aboutUser(id, MAX_LIST),
       ]);
     const { emailCodeExpiry, ...user } = u;
     return {
@@ -293,7 +295,7 @@ export class AdminPeopleService {
           },
         },
         { $sort: { times: -1, last: -1 } },
-        { $limit: 24 },
+        { $limit: MAX_LIST },
       ]),
       this.audit
         .find({
@@ -302,7 +304,7 @@ export class AdminPeopleService {
           },
         })
         .sort({ createdAt: -1 })
-        .limit(24)
+        .limit(MAX_LIST)
         .select('action performedBy performedByHandle createdAt')
         .lean(),
       this.logins.aggregate<{
@@ -319,14 +321,14 @@ export class AdminPeopleService {
           },
         },
         { $sort: { count: -1, last: -1 } },
-        { $limit: 24 },
+        { $limit: MAX_LIST },
       ]),
       this.logins.countDocuments(open),
       this.users
         .find({ locked: true })
         .select(`${PERSON_FIELDS} role lastSeenAt`)
         .sort({ username: 1 })
-        .limit(100)
+        .limit(MAX_LIST)
         .lean(),
     ]);
     const people = await this.peopleById([
