@@ -65,7 +65,7 @@ export const useHeatmapData = (
 
       // Fallback: If session has solves but problems missing solvedTime
       if (!sessionHasSolvedProblem && training.endTime) {
-        const hasAC = training.problems?.some(p => p.solvedTime !== null);
+        const hasAC = training.problems?.some(p => p.solvedTime != null);
         if (hasAC) {
           const d = processSolvedTime(training.endTime);
           if (d) addToHeatmap(d, `session-${training._id}`);
