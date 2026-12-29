@@ -10,7 +10,6 @@ export function PageHead({
   eyebrow,
   title,
   description,
-  stats,
   children,
   className,
 }: {
@@ -18,8 +17,6 @@ export function PageHead({
   title: ReactNode;
   /** One muted line under the title: what the page is for. */
   description?: ReactNode;
-  /** The page's live numbers, shown large in the head (admin pages). */
-  stats?: { label: string; value: ReactNode }[];
   children?: ReactNode;
   className?: string;
 }) {
@@ -39,16 +36,6 @@ export function PageHead({
           </p>
         )}
       </div>
-      {stats && (
-        <dl className="u-head__stats">
-          {stats.map(({ label, value }) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
       {children && (
         <div className="u-head__actions flex flex-wrap items-center gap-3">
           {children}

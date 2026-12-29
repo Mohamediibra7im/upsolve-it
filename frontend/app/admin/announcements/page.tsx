@@ -1,11 +1,11 @@
-import AdminAnnouncements from "@/components/features/admin/AdminAnnouncements";
-import { appPageMetadata } from "@/lib/seo";
+import AnnouncementsPage from "@/components/features/admin/AnnouncementsPage";
 
-export const metadata = appPageMetadata("/admin/announcements", {
+export const metadata = {
   title: "Announcements",
-  description: "Write the announcements visitors see when they open the site.",
-});
+  description:
+    "Write, publish and take down what visitors see when they open the site.",
+};
 
 export default function Page() {
-  return <AdminAnnouncements />;
+  return <AnnouncementsPage />;
 }

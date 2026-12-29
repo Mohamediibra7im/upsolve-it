@@ -10,6 +10,7 @@ import { useUser } from "@/hooks/auth";
 import { useUpsolveWaiting } from "@/hooks/data";
 import useDaily from "@/hooks/data/useDaily";
 import { useFriendRequests } from "@/hooks/social";
+import { ADMIN_LINKS, areaHref } from "@/components/features/admin/areas";
 import { cn } from "@/lib/utils";
 import AccountMenu from "./AccountMenu";
 import DailyStreak from "./DailyStreak";
@@ -27,12 +28,6 @@ const memberLinks = [
   { href: "/statistics", label: "Statistics" },
   { href: "/training/reviews", label: "Reviews" },
   { href: "/friends", label: "Friends" },
-];
-const adminLinks = [
-  { href: "/admin/dashboard", label: "Overview" },
-  { href: "/admin/users", label: "Users" },
-  { href: "/admin/announcements", label: "Announcements" },
-  { href: "/admin/logs", label: "Logs" },
 ];
 
 /** The longest matching link wins, so /training/reviews marks Reviews, not Training. */
@@ -54,8 +49,10 @@ export default function NavBar({ admin = false }: { admin?: boolean }) {
   const { waiting, isLoading: queueLoading } = useUpsolveWaiting();
   const { daily } = useDaily();
 
-  const links = admin ? adminLinks : user ? memberLinks : visitorLinks;
-  const current = activeHref(pathname, links);
+  const links = admin ? ADMIN_LINKS : user ? memberLinks : visitorLinks;
+  const current = admin ? areaHref(pathname) : activeHref(pathname, links);
+  // five short links fit a narrower bar than a member's eight
+  const wide = admin ? "hidden lg:flex" : "hidden xl:flex";
   const count = requests > 0 && (
     <span className="u-count" aria-label={`${requests} friend requests`}>
       {requests > 9 ? "9+" : requests}
@@ -89,7 +86,8 @@ export default function NavBar({ admin = false }: { admin?: boolean }) {
           <nav
             aria-label="Main navigation"
             className={cn(
-              "u-nav__links hidden xl:flex",
+              "u-nav__links",
+              wide,
               // until it is known who this is, a member must not see a
               // visitor's links
               !admin && isLoading && "invisible",
@@ -111,7 +109,7 @@ export default function NavBar({ admin = false }: { admin?: boolean }) {
             <ClientOnly>
               {user && !admin && <DailyStreak />}
               {user ? (
-                <div className="hidden xl:block">
+                <div className={wide}>
                   <AccountMenu
                     user={user}
                     pathname={pathname}
@@ -141,6 +139,7 @@ export default function NavBar({ admin = false }: { admin?: boolean }) {
 
             <MobileMenu
               user={user}
+              admin={admin}
               title={admin ? "Admin" : user ? "Your training" : "Pages"}
               links={links}
               current={current}

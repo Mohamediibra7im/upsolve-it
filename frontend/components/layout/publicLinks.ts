@@ -18,5 +18,3 @@ export const visitorLinks = [
   { href: "/modes", label: "Modes" },
   { href: "/how-it-works", label: "How it works" },
 ];
-
-export const BUGS_URL = "https://github.com/Mohamediibra7im/upsolve-it/issues";

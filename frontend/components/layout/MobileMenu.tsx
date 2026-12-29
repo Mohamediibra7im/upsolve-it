@@ -14,12 +14,10 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
-  Megaphone,
   Menu,
   Play,
   RefreshCw,
   RotateCcw,
-  ScrollText,
   Settings,
   ShieldCheck,
   Tags,
@@ -30,17 +28,20 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { ADMIN_LINKS } from "@/components/features/admin/areas";
+import { openFeedback } from "@/components/features/feedback/openFeedback";
 import UserAvatar from "@/components/shared/UserAvatar";
 import { cn } from "@/lib/utils";
 import { rankKey, rankName } from "@/utils/rank";
 import type { User } from "@/types/User";
 import Brand from "./Brand";
-import { BUGS_URL } from "./publicLinks";
 import ThemeSwitch from "./ThemeSwitch";
 
 type Props = {
   /** Signed out when missing. */
   user?: User | null;
+  /** The admin bar holds its links on narrower screens than the others. */
+  admin?: boolean;
   /** What the pages are called here: "Pages", "Your training", "Admin". */
   title: string;
   links: { href: string; label: string }[];
@@ -72,10 +73,7 @@ const pageIcons: Record<string, LucideIcon> = {
   "/statistics": BarChart3,
   "/training/reviews": History,
   "/friends": Users,
-  "/admin/dashboard": LayoutDashboard,
-  "/admin/users": Users,
-  "/admin/announcements": Megaphone,
-  "/admin/logs": ScrollText,
+  ...Object.fromEntries(ADMIN_LINKS.map((l) => [l.href, l.Icon])),
 };
 
 const accountPages = [
@@ -130,7 +128,10 @@ export default function MobileMenu(p: Props) {
       <Dialog.Trigger asChild>
         <button
           aria-label="Open navigation"
-          className="u-btn u-btn--icon xl:hidden"
+          className={cn(
+            "u-btn u-btn--icon",
+            p.admin ? "lg:hidden" : "xl:hidden",
+          )}
         >
           <Menu />
         </button>
@@ -227,16 +228,17 @@ export default function MobileMenu(p: Props) {
                   />
                   {p.syncing ? "Syncing…" : "Sync profile"}
                 </button>
-                <a
-                  href={BUGS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
                   className="u-mobile__item"
-                  onClick={close}
+                  onClick={() => {
+                    close();
+                    openFeedback();
+                  }}
                 >
                   <Bug aria-hidden="true" />
                   Report a bug
-                </a>
+                </button>
                 <ThemeSwitch />
               </nav>
               <button

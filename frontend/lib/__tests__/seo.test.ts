@@ -98,8 +98,10 @@ describe("route opengraph-image coverage", () => {
           ? path.join(appDir, "opengraph-image.tsx")
           : path.join(appDir, dir, "opengraph-image.tsx");
       const page = fs.readFileSync(path.join(appDir, dir, "page.tsx"), "utf8");
-      // a page that is not indexed names the site's main image instead
-      const own = !page.includes("appPageMetadata(");
+      // a page that is not indexed names the site's main image instead; the
+      // admin layout names it for all of its pages
+      const own =
+        !dir.startsWith("admin/") && !page.includes("appPageMetadata(");
       expect([dir, fs.existsSync(ogFile)]).toEqual([dir, own]);
     }
   });

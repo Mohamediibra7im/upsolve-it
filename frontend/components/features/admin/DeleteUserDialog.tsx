@@ -12,11 +12,7 @@ import UserAvatar from "@/components/shared/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { Rank } from "@/components/ui/kit";
 import { cn } from "@/lib/utils";
-import type { User } from "@/types/User";
-
-/** What an account is known by: its Codeforces handle, or its own username. */
-export const nameOf = (user: User) =>
-  user.codeforcesHandle || user.username || "Unknown user";
+import { nameOf, type Person } from "./parts";
 
 /**
  * A name as it is compared: no letter case, no spaces, no invisible characters
@@ -41,7 +37,7 @@ export function DeleteUserDialog({
   onClose,
   onConfirm,
 }: Readonly<{
-  user: User | null;
+  user: Person | null;
   isDeleting: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -87,11 +83,11 @@ export function DeleteUserDialog({
               <DialogDescription className="t-muted">
                 The account goes, and everything in it goes with it:
               </DialogDescription>
-              <ul className="grid grid-cols-2 border-t border-line">
+              <ul className="grid grid-cols-2 gap-2">
                 {GOES.map((what) => (
                   <li
                     key={what}
-                    className="t-sm flex items-center gap-2 border-b border-line py-2 text-ink"
+                    className="t-sm flex items-center gap-2 rounded-md bg-surface-sunk px-3 py-2 text-ink"
                   >
                     <X
                       className="size-3.5 flex-none text-failed"

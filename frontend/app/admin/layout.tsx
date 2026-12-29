@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { NO_INDEX_ROBOTS } from "@/lib/seo";
+import { appPageMetadata } from "@/lib/seo";
 import AdminLayoutClient from "./layout.client";
+import "./admin.css";
 
-export const metadata: Metadata = {
-  robots: NO_INDEX_ROBOTS,
-};
+/** The share tags of every admin page: its own say only a title. */
+export const metadata = appPageMetadata("/admin/dashboard", {
+  title: "Admin",
+  description: "The five areas an admin runs Upsolve It from.",
+});
 
 export default function AdminLayout({
   children,
