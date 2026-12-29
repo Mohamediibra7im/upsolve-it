@@ -18,6 +18,12 @@ export class ProblemsController {
     return this.catalogue.search(query);
   }
 
+  /** No auth required: one problem of the catalogue. Rate limited by RateLimiterGuard. */
+  @Get('one')
+  one(@Query() query: ProblemRefDto) {
+    return this.catalogue.find(query);
+  }
+
   /** No auth required: every Codeforces tag with its counts. Rate limited by RateLimiterGuard. */
   @Get('topics')
   topics() {

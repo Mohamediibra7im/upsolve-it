@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { fetchAtcoderCatalog } from '../../common/utils/atcoder-api';
@@ -118,6 +119,28 @@ describe('CatalogService', () => {
     const last = await service.search({ page: 9 });
     expect(last).toMatchObject({ total: PAGE_SIZE + 1, page: 2 });
     expect(last.problems).toHaveLength(1);
+  });
+
+  it('finds one problem by the parts of its address', async () => {
+    // an address holds text, the Codeforces list holds numbers
+    expect(await service.find({ contestId: '1996', index: 'e' })).toMatchObject(
+      {
+        contestId: 1996,
+        index: 'E',
+        name: 'Decode',
+        // the problemset form is dead while a contest is new
+        url: 'https://codeforces.com/contest/1996/problem/E',
+      },
+    );
+    expect(
+      await service.find({ judge: 'atcoder', contestId: 'ABC300', index: 'E' }),
+    ).toMatchObject({ contestId: 'abc300', name: 'Dice Product 3' });
+    // the other judge's problem, and one that only starts the same way
+    for (const ref of [
+      { judge: 'atcoder' as const, contestId: '1996', index: 'E' },
+      { contestId: '199', index: '6E' },
+    ])
+      await expect(service.find(ref)).rejects.toThrow(NotFoundException);
   });
 
   it('counts every tag in all and per rating band', async () => {

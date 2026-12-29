@@ -203,12 +203,17 @@ export class RateLimiterGuard implements CanActivate {
         duration: 60,
         keyPrefix: 'announcements:current',
       },
-      // Unauthenticated reads behind /problems and /topics. The web server
-      // renders both for every visitor from one address: their own buckets.
+      // Unauthenticated reads behind /problems, its editor and /topics. The
+      // web server renders them for every visitor from one address: their own buckets.
       'ProblemsController.catalog': {
         points: 300,
         duration: 60,
         keyPrefix: 'problems:catalog',
+      },
+      'ProblemsController.one': {
+        points: 300,
+        duration: 60,
+        keyPrefix: 'problems:one',
       },
       'ProblemsController.topics': {
         points: 120,
