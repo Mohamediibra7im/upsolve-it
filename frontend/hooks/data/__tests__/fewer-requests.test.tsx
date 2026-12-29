@@ -7,11 +7,11 @@ import useUpsolvedProblems, { useUpsolveWaiting } from "../useUpsolvedProblems";
 // The real SWR, and a server that counts what it is asked for.
 const asked: string[] = [];
 let account: any;
-let waiting = 2;
+let queue: object[] = [];
 const answer = (url: string) => {
   asked.push(url);
-  if (url === "/api/upsolve/waiting") return { waiting };
-  if (url === "/api/upsolve") return { items: [], dismissed: [] };
+  if (url === "/api/upsolve/waiting") return { waiting: 7 };
+  if (url === "/api/upsolve") return { items: queue, dismissed: [] };
   if (url === "/api/upsolve/sync") return { added: 0, solved: 0, resolved: 0 };
   return url === "/api/trainings" ? [] : {};
 };
@@ -27,7 +27,7 @@ const times = (url: string) => asked.filter((u) => u === url).length;
 
 beforeEach(() => {
   asked.length = 0;
-  waiting = 2;
+  queue = [];
   account = { _id: "1", codeforcesHandle: "tourist", links: {} };
   // the test setup's localStorage keeps nothing: give it a memory here
   const store = new Map<string, string>();
@@ -63,19 +63,22 @@ it("shows the waiting count without the list, and follows the list when it chang
     <SWRConfig value={{}}>{children}</SWRConfig>
   );
   const bar = renderHook(() => useUpsolveWaiting(), { wrapper });
-  await waitFor(() => expect(bar.result.current.waiting).toBe(2));
+  await waitFor(() => expect(bar.result.current.waiting).toBe(7));
   expect(times("/api/upsolve")).toBe(0);
 
+  const [a, b, solved] = ["A", "B", "C"].map((index) => ({
+    contestId: 1,
+    index,
+    solvedTime: index === "C" ? 5 : null,
+  }));
+  queue = [a, b, solved];
   const page = renderHook(() => useUpsolvedProblems(), { wrapper });
-  await waitFor(() => expect(times("/api/upsolve")).toBe(1));
-  waiting = 1;
-  await act(() =>
-    page.result.current.deleteUpsolvedProblem({
-      contestId: 1,
-      index: "A",
-    } as any),
-  );
+  await waitFor(() => expect(bar.result.current.waiting).toBe(2));
+  queue = [b, solved];
+  await act(() => page.result.current.deleteUpsolvedProblem(a as any));
   await waitFor(() => expect(bar.result.current.waiting).toBe(1));
+  // the list carries the number: nobody had to ask for it again
+  expect(times("/api/upsolve/waiting")).toBe(1);
 });
 
 it("asks the judges by itself once in ten minutes, and always for the button", async () => {

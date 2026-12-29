@@ -97,6 +97,13 @@ export class RateLimiterGuard implements CanActivate {
         duration: 60 * 60,
         keyPrefix: 'upsolve:sync',
       },
+      // The menu on every page of every member, and a campus shares one address:
+      // apart from the budget all unlisted routes share.
+      'UpsolveController.waiting': {
+        points: 600,
+        duration: 60,
+        keyPrefix: 'upsolve:waiting',
+      },
       'FriendsController.sendRequest': {
         points: 10,
         duration: 60 * 60,

@@ -76,8 +76,13 @@ const useUpsolvedProblems = () => {
       errorRetryCount: 2,
       errorRetryInterval: 3000,
       dedupingInterval: 60_000,
-      // whatever changed the list changed the number in the bar
-      onSuccess: () => void mutateGlobal(WAITING_KEY),
+      // the list carries the number in the bar: no need to ask for it again
+      onSuccess: ({ items }) =>
+        void mutateGlobal(
+          WAITING_KEY,
+          { waiting: items.filter((p) => !p.solvedTime).length },
+          { revalidate: false },
+        ),
     },
   );
 
