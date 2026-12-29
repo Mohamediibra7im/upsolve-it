@@ -58,6 +58,14 @@ export const JUDGE_NAME: Record<Judge, string> = {
   atcoder: "AtCoder",
 };
 
+/** "1996E" on Codeforces; "ABC300 E" on AtCoder, whose contests have names. */
+export const problemId = (
+  p: Pick<CatalogProblem, "judge" | "contestId" | "index">,
+) =>
+  p.judge === "atcoder"
+    ? `${String(p.contestId).toUpperCase()} ${p.index}`
+    : `${p.contestId}${p.index}`;
+
 type Params = Record<string, string | string[] | undefined>;
 
 const whole = (value: string, least: number, most: number) => {
@@ -102,6 +110,16 @@ export function catalogSearch(query: CatalogQuery) {
 export const catalogHref = (query: CatalogQuery) =>
   `/problems${catalogSearch(query)}`;
 
+/**
+ * A problem in the site's own editor. The list's filters go with it, so
+ * leaving the editor comes back to the same list.
+ */
+export const solveHref = (
+  p: Pick<CatalogProblem, "judge" | "contestId" | "index">,
+  query: CatalogQuery = NO_QUERY,
+) =>
+  `/problems/${p.judge}/${encodeURIComponent(p.contestId)}/${encodeURIComponent(p.index)}${catalogSearch(query)}`;
+
 /** Null when the API cannot answer: the page shows that instead of failing. */
 async function read<T>(path: string, revalidate: number): Promise<T | null> {
   try {
@@ -116,3 +134,19 @@ export const fetchCatalog = (query: CatalogQuery) =>
   read<CatalogPage>(`/api/problems/catalog${catalogSearch(query)}`, 300);
 
 export const fetchTopics = () => read<TopicList>("/api/problems/topics", 3600);
+
+/** One problem by its address. Null when no judge has it; throws when the API
+ *  does not answer, so a problem that exists is never shown as missing. */
+export async function fetchProblem(ref: {
+  judge: string;
+  contestId: string;
+  index: string;
+}): Promise<CatalogProblem | null> {
+  const res = await serverApiFetch(
+    `/api/problems/one?${new URLSearchParams(ref)}`,
+    3600,
+  );
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error("The problem list did not answer.");
+  return res.json();
+}

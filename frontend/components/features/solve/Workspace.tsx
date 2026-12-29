@@ -145,6 +145,8 @@ function SampleField({ label, text }: { label: string; text: string }) {
  */
 export default function Workspace({
   title,
+  lead,
+  afterSubmit = "Come back here and press the refresh button beside the clock to see your result.",
   problems,
   statuses,
   hideDetails,
@@ -159,6 +161,12 @@ export default function Workspace({
 }: {
   /** The session's name, shown beside the problem switcher. */
   title: string;
+  /** One problem on its own, outside any set: stands in the bar in place of
+   *  the name and the switcher, and the problem carries no letter. */
+  lead?: ReactNode;
+  /** The last step of submitting: how the result is seen here. Null when this
+   *  page has no way to show one. */
+  afterSubmit?: string | null;
   problems: TrainingProblem[];
   statuses: SubmissionStatus[];
   /** Contest mode: ratings and topics stay hidden. */
@@ -190,6 +198,7 @@ export default function Workspace({
   const id = idOf(problem);
   const tryKey = tryKeys?.[Math.min(selected, problems.length - 1)];
   const guest = tryKeys !== undefined;
+  const alone = lead !== undefined;
 
   // Showing a problem is opening it: the session times it from here.
   const opened = useRef(new Set<string>());
@@ -424,43 +433,47 @@ export default function Workspace({
     <div className="sw" data-room={room || undefined}>
       <div className="u-panel sw-top">
         <div className="sw-top__side">
-          <span className="t-eyebrow">{title}</span>
-          <span
-            className="sw-slots"
-            role="group"
-            aria-label="Problems of this session"
-          >
-            {problems.map((p, i) => {
-              const status = statuses.find(
-                (st) => st.problemId === idOf(p),
-              )?.status;
-              const solved = status === "AC" || Boolean(p.solvedTime);
-              const state = solved
-                ? "accepted"
-                : status === "WA"
-                  ? "wrong answer"
-                  : "";
-              return (
-                <button
-                  key={idOf(p)}
-                  type="button"
-                  className="sw-slot"
-                  aria-pressed={i === selected}
-                  data-state={
-                    solved ? "ok" : status === "WA" ? "bad" : undefined
-                  }
-                  title={`Problem ${letter(i)}${state && `, ${state}`}`}
-                  onClick={() => setSelected(i)}
-                >
-                  {solved ? <Check aria-hidden="true" /> : letter(i)}
-                  <span className="sr-only">
-                    {solved && `Problem ${letter(i)}`}
-                    {state && `, ${state}`}
-                  </span>
-                </button>
-              );
-            })}
-          </span>
+          {lead ?? (
+            <>
+              <span className="t-eyebrow">{title}</span>
+              <span
+                className="sw-slots"
+                role="group"
+                aria-label="Problems of this session"
+              >
+                {problems.map((p, i) => {
+                  const status = statuses.find(
+                    (st) => st.problemId === idOf(p),
+                  )?.status;
+                  const solved = status === "AC" || Boolean(p.solvedTime);
+                  const state = solved
+                    ? "accepted"
+                    : status === "WA"
+                      ? "wrong answer"
+                      : "";
+                  return (
+                    <button
+                      key={idOf(p)}
+                      type="button"
+                      className="sw-slot"
+                      aria-pressed={i === selected}
+                      data-state={
+                        solved ? "ok" : status === "WA" ? "bad" : undefined
+                      }
+                      title={`Problem ${letter(i)}${state && `, ${state}`}`}
+                      onClick={() => setSelected(i)}
+                    >
+                      {solved ? <Check aria-hidden="true" /> : letter(i)}
+                      <span className="sr-only">
+                        {solved && `Problem ${letter(i)}`}
+                        {state && `, ${state}`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </span>
+            </>
+          )}
         </div>
         <div className="sw-top__mid">
           <button
@@ -532,11 +545,15 @@ export default function Workspace({
           </div>
           <div className="sw-body">
             <h2 className="sw-title">
-              <span className="sw-slot" aria-hidden="true">
-                {letter(selected)}
-              </span>
+              {!alone && (
+                <span className="sw-slot" aria-hidden="true">
+                  {letter(selected)}
+                </span>
+              )}
               <span>
-                <span className="sr-only">Problem {letter(selected)}: </span>
+                {!alone && (
+                  <span className="sr-only">Problem {letter(selected)}: </span>
+                )}
                 {statement?.title ?? problem.name}
               </span>
             </h2>
@@ -660,7 +677,9 @@ export default function Workspace({
                   onClick={format}
                 >
                   <AlignLeft aria-hidden="true" />
-                  {isFormatting ? "Formatting" : "Format"}
+                  <span className="max-sm:sr-only">
+                    {isFormatting ? "Formatting" : "Format"}
+                  </span>
                 </button>
                 <Picker
                   aria-label="Language"
@@ -697,7 +716,7 @@ export default function Workspace({
               language={language}
               onRun={runCode}
               onFormat={format}
-              label={`Your code for problem ${letter(selected)}`}
+              label={`Your code for ${alone ? problem.name : `problem ${letter(selected)}`}`}
             />
             <div className="sw-foot">
               <span role="status" className={formatError && "text-failed"}>
@@ -887,15 +906,14 @@ export default function Workspace({
                 judge’s own Submit.
               </span>
             </li>
-            <li>
-              <span className="sw-slot" aria-hidden="true">
-                4
-              </span>
-              <span>
-                Come back here and press the refresh button beside the clock to
-                see your result.
-              </span>
-            </li>
+            {afterSubmit && (
+              <li>
+                <span className="sw-slot" aria-hidden="true">
+                  4
+                </span>
+                <span>{afterSubmit}</span>
+              </li>
+            )}
           </ol>
           <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             {!submitStep?.copied && (

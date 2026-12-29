@@ -186,6 +186,11 @@ export default function DailyClient() {
       ) : (
         <Workspace
           title="Daily"
+          afterSubmit={
+            open
+              ? "Come back here and press “Check my submission” to see your result."
+              : null
+          }
           problems={problems}
           statuses={
             solved
