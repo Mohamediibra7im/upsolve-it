@@ -126,8 +126,8 @@ export default function History({
 
   return (
     <>
-      <div className="sm:overflow-x-auto">
-        <table className="u-table u-table--cards">
+      <div className="lg:overflow-x-auto">
+        <table className="u-table">
           <thead>
             <tr>
               <th>Session</th>
@@ -219,7 +219,7 @@ export default function History({
                   </td>
                   <td>
                     {training._id && (
-                      <div className="flex items-center gap-3 sm:justify-end">
+                      <div className="flex items-center gap-3 lg:justify-end">
                         <Link
                           href={`/training/session/${training._id}/review`}
                           className="u-btn u-btn--sm"

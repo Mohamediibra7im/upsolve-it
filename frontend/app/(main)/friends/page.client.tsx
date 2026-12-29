@@ -413,8 +413,8 @@ export default function FriendsPage() {
               {sortedFriends.length === 1 ? "friend" : "friends"}
             </span>
           </div>
-          <div className="sm:overflow-x-auto">
-            <table className="u-table u-table--cards">
+          <div className="lg:overflow-x-auto">
+            <table className="u-table">
               <thead>
                 <tr>
                   <th className="num">#</th>
@@ -433,15 +433,15 @@ export default function FriendsPage() {
                     key={who._id}
                     className={isMe ? "bg-accent-soft" : undefined}
                   >
-                    <td className="num max-sm:absolute max-sm:right-5 max-sm:top-[18px] max-sm:!basis-auto">
-                      <span className="sm:hidden">#</span>
+                    <td className="num max-lg:absolute max-lg:right-5 max-lg:top-[18px] max-lg:!basis-auto">
+                      <span className="lg:hidden">#</span>
                       {i + 1}
                     </td>
                     <td>
                       <span className="flex items-center gap-3">
                         <Person who={who} />
                         <span className="grid min-w-0">
-                          <b className="flex items-center gap-2 [overflow-wrap:anywhere] max-sm:pr-9 sm:whitespace-nowrap">
+                          <b className="flex items-center gap-2 [overflow-wrap:anywhere] max-lg:pr-9 lg:whitespace-nowrap">
                             {who.name}
                             {isMe && <Badge variant="accent">You</Badge>}
                           </b>
@@ -467,7 +467,7 @@ export default function FriendsPage() {
                     </td>
                     <td>
                       {!isMe && (
-                        <span className="flex gap-2 sm:justify-end">
+                        <span className="flex gap-2 lg:justify-end">
                           <Button
                             variant="outline"
                             size="sm"

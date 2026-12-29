@@ -41,8 +41,8 @@ export default function Page() {
               Find your level
             </StartLink>
           </div>
-          <div className="u-panel overflow-x-auto lg:col-span-7">
-            <table className="u-table u-table--cards">
+          <div className="u-panel lg:col-span-7 lg:overflow-x-auto">
+            <table className="u-table">
               <thead>
                 <tr>
                   <th>Codeforces rank</th>
@@ -57,30 +57,30 @@ export default function Page() {
                   );
                   return (
                     <tr key={band.key}>
-                      <td className="max-sm:!flex-1">
+                      <td className="max-lg:!flex-1">
                         <Rank
                           rating={band.from}
                           name={band.name}
                           className="whitespace-nowrap [&>span]:normal-case"
                         />
                       </td>
-                      <td className="num whitespace-nowrap max-sm:!flex-none">
+                      <td className="num whitespace-nowrap max-lg:!flex-none">
                         {i === 0
                           ? `below ${band.to}`
                           : i === LADDER_BANDS.length - 1
                             ? `${band.from}+`
                             : `${band.from}–${band.to - 1}`}
                       </td>
-                      <td className="num max-sm:!flex max-sm:items-center max-sm:gap-3">
+                      <td className="num max-lg:!flex max-lg:items-center max-lg:gap-3">
                         <span
-                          className="u-bar flex-1 sm:hidden"
+                          className="u-bar flex-1 lg:hidden"
                           aria-hidden="true"
                         >
                           <i style={{ width: `${share}%` }} />
                         </span>
                         <span>
                           {share}%
-                          <span className="t-sm t-muted sm:hidden">
+                          <span className="t-sm t-muted lg:hidden">
                             {" "}
                             of the range
                           </span>

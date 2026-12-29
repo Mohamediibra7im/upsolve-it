@@ -118,8 +118,8 @@ export default function Page() {
             Every session is a set of problems chosen around your rating, with a
             clock. Pick the kind of work you need today.
           </SectionHead>
-          <div className="u-panel overflow-x-auto">
-            <table className="u-table u-table--cards sm:min-w-[760px]">
+          <div className="u-panel lg:overflow-x-auto">
+            <table className="u-table lg:min-w-[760px]">
               <thead>
                 <tr>
                   <th>Mode</th>
@@ -151,7 +151,7 @@ export default function Page() {
                       <br />
                       <span className="t-sm t-muted">{mode.detail}</span>
                     </td>
-                    <td className="sm:text-right">
+                    <td className="lg:text-right">
                       <Link
                         href={`/modes#${mode.id}`}
                         className="u-btn u-btn--sm"

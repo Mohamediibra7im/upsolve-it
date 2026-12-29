@@ -165,37 +165,44 @@ export default function Page() {
               <b>Problem breakdown</b>
               <Badge variant="line">Example review</Badge>
             </div>
-            <div className="sm:overflow-x-auto">
-              <table className="u-table u-table--cards sm:min-w-[600px]">
+            <div className="lg:overflow-x-auto">
+              <table className="u-table">
                 <thead>
                   <tr>
                     <th>Problem</th>
                     <th>Result</th>
                     <th className="num">Attempts</th>
                     <th className="num">Time / expected</th>
-                    <th>Next</th>
                   </tr>
                 </thead>
                 <tbody>
                   {REVIEW.map((p, i) => (
                     <tr key={p.name}>
                       <td>
-                        <b className="sm:whitespace-nowrap">{p.name}</b>
+                        <b>{p.name}</b>
                         <br />
                         <span className="t-sm t-muted">{p.note}</span>
                       </td>
                       <td>
-                        {p.solved ? (
-                          <Badge variant="solved">
-                            <Check aria-hidden="true" />
-                            Accepted
-                          </Badge>
-                        ) : (
-                          <Badge variant="failed">
-                            <X aria-hidden="true" />
-                            Unsolved
-                          </Badge>
-                        )}
+                        <span className="flex flex-wrap gap-1.5">
+                          {p.solved ? (
+                            <Badge variant="solved">
+                              <Check aria-hidden="true" />
+                              Accepted
+                            </Badge>
+                          ) : (
+                            <Badge variant="failed">
+                              <X aria-hidden="true" />
+                              Unsolved
+                            </Badge>
+                          )}
+                          {!p.solved && (
+                            <Badge variant="pending">
+                              <RotateCcw aria-hidden="true" />
+                              In your queue
+                            </Badge>
+                          )}
+                        </span>
                       </td>
                       <td data-label="Attempts" className="num">
                         {p.attempts}
@@ -203,14 +210,6 @@ export default function Page() {
                       <td data-label="Time" className="num whitespace-nowrap">
                         {p.minutes === null ? "-" : `${p.minutes}m`} /{" "}
                         {expectedTimeSecondsFromRating(EXAMPLE_SET[i]) / 60}m
-                      </td>
-                      <td>
-                        {!p.solved && (
-                          <Badge variant="pending">
-                            <RotateCcw aria-hidden="true" />
-                            In your upsolve queue
-                          </Badge>
-                        )}
                       </td>
                     </tr>
                   ))}

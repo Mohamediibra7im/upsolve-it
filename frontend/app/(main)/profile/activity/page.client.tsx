@@ -33,8 +33,8 @@ export default function ProfileActivityPage() {
               All sessions
             </Link>
           </div>
-          <div className="sm:overflow-x-auto">
-            <table className="u-table u-table--cards">
+          <div className="lg:overflow-x-auto">
+            <table className="u-table">
               <thead>
                 <tr>
                   <th>Session</th>
