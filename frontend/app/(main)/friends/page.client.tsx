@@ -224,7 +224,7 @@ export default function FriendsPage() {
             id="friend-handle"
             value={handle}
             onChange={(e) => setHandle(e.target.value)}
-            placeholder="Username or Codeforces handle"
+            placeholder="Username or handle"
             className="h-10 min-w-0 flex-1 sm:w-64"
             autoComplete="off"
             spellCheck={false}
