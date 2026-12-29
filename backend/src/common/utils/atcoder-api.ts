@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { keptCopy } from './kept-copy';
 
 // AtCoder has no public API. These are the AtCoder Problems endpoints
 // (kenkoooo.com), which ask clients to stay around one request a second.
@@ -72,13 +73,8 @@ const unreachable = () =>
     'Unable to reach AtCoder Problems. Please try again later.',
   );
 
-let catalog: { at: number; value: AtcoderCatalog } | null = null;
-
-/** Every AtCoder contest and task. One copy in memory, refreshed every 12 hours. */
-export async function fetchAtcoderCatalog(
-  nowMs: number = Date.now(),
-): Promise<AtcoderCatalog> {
-  if (catalog && nowMs - catalog.at < CATALOG_TTL_MS) return catalog.value;
+/** Every AtCoder contest and task. One copy in memory, read again every 12 hours. */
+export const fetchAtcoderCatalog = keptCopy(CATALOG_TTL_MS, async () => {
   try {
     const [contests, problems, pairs, models] = await Promise.all([
       getJson(`${BASE}/resources/contests.json`),
@@ -135,13 +131,11 @@ export async function fetchAtcoderCatalog(
         }),
       ),
     };
-    catalog = { at: nowMs, value };
     return value;
   } catch {
-    if (catalog) return catalog.value;
     throw unreachable();
   }
-}
+});
 
 /**
  * A handle's submissions since `fromSecond`, oldest first.

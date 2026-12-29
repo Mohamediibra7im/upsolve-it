@@ -167,8 +167,7 @@ export class CatalogService {
 
   /**
    * ponytail: all three lists must answer once before anything is served;
-   * after that each falls back to its last copy. Requests that arrive while
-   * the first copy is loading each ask the judges themselves.
+   * after that each falls back to its last copy.
    */
   private async load() {
     const [codeforces, starts, atcoder] = await Promise.all([
