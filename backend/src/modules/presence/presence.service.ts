@@ -26,7 +26,8 @@ type Live = WebSocket & { alive?: boolean };
 /**
  * Who is online: an account is online while it holds an open socket.
  * Changes are pushed to that account's connected friends and to connected
- * admins, and to nobody else.
+ * admins, and to nobody else. The same socket carries what other modules
+ * `send` to an account: a room tells its members here that it changed.
  *
  * ponytail: the session is checked when the socket opens, not after. Admin
  * lock, sign-out, delete and role change close it; a password change does
@@ -34,8 +35,9 @@ type Live = WebSocket & { alive?: boolean };
  * that ever matters.
  *
  * ponytail: the list lives in this process's memory, which is right while one
- * API process runs. Running two at once needs a relay between them: MongoDB
- * change streams or Redis.
+ * API process runs. Running two at once needs a relay between them (MongoDB
+ * change streams or Redis): without it a room's message would only reach the
+ * members whose socket is on the process that handled the change.
  */
 @Injectable()
 export class PresenceService
@@ -91,6 +93,14 @@ export class PresenceService
 
   isOnline(userId: string) {
     return this.sockets.has(String(userId));
+  }
+
+  /** Sends a message to every open socket of these accounts, and to no other. */
+  send(userIds: Iterable<string>, message: object) {
+    const text = JSON.stringify(message);
+    for (const id of userIds)
+      for (const ws of this.sockets.get(id) ?? [])
+        if (ws.readyState === WebSocket.OPEN) ws.send(text);
   }
 
   /** Closes an account's sockets: it was locked, signed out or deleted. */
@@ -184,10 +194,7 @@ export class PresenceService
         );
       audience.delete(userId);
 
-      const message = JSON.stringify({ userId, online, lastSeenAt });
-      for (const viewer of audience)
-        for (const ws of this.sockets.get(viewer) ?? [])
-          if (ws.readyState === WebSocket.OPEN) ws.send(message);
+      this.send(audience, { userId, online, lastSeenAt });
     } catch (err) {
       this.logger.warn(`Presence announce failed: ${String(err)}`);
     }

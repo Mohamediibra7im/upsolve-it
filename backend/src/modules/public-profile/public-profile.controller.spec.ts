@@ -21,11 +21,16 @@ const storedUser = (handle: string, publicProfile: boolean) => ({
   rank: 'pupil',
   maxRank: 'specialist',
   organization: 'HNU',
+  isVerified: true,
+  atcoderVerified: false,
   publicProfile,
   displayName: 'Mona Adel',
   bio: 'Training for ICPC.',
   // stored before the links existed in full: the rest come back empty
-  links: { github: 'octo-cat', website: 'https://your-site.com' },
+  links: { github: 'octo-cat', website: 'https://your-site.com' } as Record<
+    string,
+    string
+  >,
   glyphAvatar: 'v1:xzl4n0g:mlda8xw:horizon',
   password: 'hashed-password',
   role: 'admin',
@@ -37,11 +42,42 @@ const storedUser = (handle: string, publicProfile: boolean) => ({
 
 const optedIn = storedUser('Open_User', true);
 const optedOut = storedUser('closed_user', false);
+// Proven on AtCoder; the Codeforces handle was only typed.
+const atcoderOnly = {
+  ...storedUser('someone_else', true),
+  _id: new Types.ObjectId('65a000000000000000000002'),
+  isVerified: false,
+  atcoderVerified: true,
+  links: { atcoder: 'Kenkoo' },
+};
+// Typed an AtCoder handle and proved nothing.
+const atcoderTyped = {
+  ...storedUser('typed_only', true),
+  isVerified: false,
+  links: { atcoder: 'not_mine' },
+};
 
 describe('public profile endpoints', () => {
   let app: INestApplication;
   const updateOne = jest.fn().mockResolvedValue({});
   const getUserFromAuthHeader = jest.fn();
+  const userStats = jest.fn().mockResolvedValue({
+    user: { codeforcesHandle: 'Open_User', maxRank: 'specialist' },
+    stats: {
+      totalSessions: 58,
+      totalProblems: 500,
+      solvedProblems: 412,
+      upsolvedCount: 46,
+      upsolvedSolvedCount: 37,
+      averagePerformance: 1410,
+    },
+    trainings: [{ id: 'session-id', performance: 1410 }],
+  });
+  const getPublicActivity = jest.fn().mockResolvedValue({
+    currentStreak: 6,
+    longestStreak: 21,
+    activity: { '2026-11-20': 3 },
+  });
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -53,13 +89,22 @@ describe('public profile endpoints', () => {
           useValue: {
             // Answers the way Mongo would for the service's filter.
             findOne: (filter: {
-              codeforcesHandle: RegExp;
+              codeforcesHandle?: RegExp;
+              'links.atcoder'?: RegExp;
+              isVerified?: boolean;
+              atcoderVerified?: boolean;
               publicProfile: boolean;
             }) => {
               const found =
-                [optedIn, optedOut].find(
+                [optedIn, optedOut, atcoderOnly, atcoderTyped].find(
                   (u) =>
-                    filter.codeforcesHandle.test(u.codeforcesHandle) &&
+                    (filter.codeforcesHandle?.test(u.codeforcesHandle) ??
+                      true) &&
+                    (filter['links.atcoder']?.test(u.links.atcoder ?? '') ??
+                      true) &&
+                    u.isVerified === (filter.isVerified ?? u.isVerified) &&
+                    u.atcoderVerified ===
+                      (filter.atcoderVerified ?? u.atcoderVerified) &&
                     u.publicProfile === filter.publicProfile,
                 ) ?? null;
               const query = { select: () => query, lean: () => found };
@@ -68,33 +113,8 @@ describe('public profile endpoints', () => {
             updateOne,
           },
         },
-        {
-          provide: AdminService,
-          useValue: {
-            userStats: jest.fn().mockResolvedValue({
-              user: { codeforcesHandle: 'Open_User', maxRank: 'specialist' },
-              stats: {
-                totalSessions: 58,
-                totalProblems: 500,
-                solvedProblems: 412,
-                upsolvedCount: 46,
-                upsolvedSolvedCount: 37,
-                averagePerformance: 1410,
-              },
-              trainings: [{ id: 'session-id', performance: 1410 }],
-            }),
-          },
-        },
-        {
-          provide: UserStatsService,
-          useValue: {
-            getPublicActivity: jest.fn().mockResolvedValue({
-              currentStreak: 6,
-              longestStreak: 21,
-              activity: { '2026-11-20': 3 },
-            }),
-          },
-        },
+        { provide: AdminService, useValue: { userStats } },
+        { provide: UserStatsService, useValue: { getPublicActivity } },
         { provide: AuthService, useValue: { getUserFromAuthHeader } },
       ],
     }).compile();
@@ -128,6 +148,7 @@ describe('public profile endpoints', () => {
       .expect(200);
 
     expect(res.body).toEqual({
+      judge: 'codeforces',
       handle: 'Open_User',
       avatar: optedIn.avatar,
       displayName: 'Mona Adel',
@@ -173,6 +194,82 @@ describe('public profile endpoints', () => {
     ]) {
       expect(raw).not.toContain(forbidden);
     }
+  });
+
+  it('opens a page for a proven AtCoder handle, with nothing from an unproven Codeforces one', async () => {
+    const server = app.getHttpServer() as App;
+    const res = await request(server)
+      .get('/public-profile/atcoder/kenkoo')
+      .expect(200);
+
+    expect(res.body).toMatchObject({
+      judge: 'atcoder',
+      handle: 'Kenkoo',
+      displayName: 'Mona Adel',
+      avatar: '',
+      rating: 0,
+      maxRating: 0,
+      rank: 'Unrated',
+      organization: null,
+    });
+    expect(JSON.stringify(res.body)).not.toContain('someone_else');
+  });
+
+  it('gives no page to an unproven handle, on either judge', async () => {
+    const server = app.getHttpServer() as App;
+    const unknown = await request(server).get('/public-profile/nobody_here');
+    for (const path of [
+      'someone_else',
+      'atcoder/not_mine',
+      'atcoder/nobody_here',
+      'atcoder/a$b',
+      // a Codeforces handle is not an AtCoder one, and there is no third judge
+      'atcoder/open_user',
+      'leetcode/open_user',
+    ]) {
+      const res = await request(server).get(`/public-profile/${path}`);
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual(unknown.body);
+    }
+  });
+
+  it('reads the history once for requests within a minute, and again after it', async () => {
+    const server = app.getHttpServer() as App;
+    const now = jest.spyOn(Date, 'now');
+    const start = Date.now() + 3_600_000; // clear of what other tests kept
+    userStats.mockClear();
+    getPublicActivity.mockClear();
+
+    now.mockReturnValue(start);
+    await request(server).get('/public-profile/open_user').expect(200);
+    now.mockReturnValue(start + 59_000);
+    await request(server).get('/public-profile/OPEN_USER').expect(200);
+    expect(userStats).toHaveBeenCalledTimes(1);
+    expect(getPublicActivity).toHaveBeenCalledTimes(1);
+
+    now.mockReturnValue(start + 60_000);
+    await request(server).get('/public-profile/open_user').expect(200);
+    expect(userStats).toHaveBeenCalledTimes(2);
+    now.mockRestore();
+  });
+
+  it('answers 404 on the next request once a profile is private, whatever is kept', async () => {
+    const server = app.getHttpServer() as App;
+    await request(server).get('/public-profile/open_user').expect(200);
+    optedIn.publicProfile = false;
+    await request(server).get('/public-profile/open_user').expect(404);
+    optedIn.publicProfile = true;
+    await request(server).get('/public-profile/open_user').expect(200);
+  });
+
+  it('does not keep a failed read', async () => {
+    const server = app.getHttpServer() as App;
+    const now = jest.spyOn(Date, 'now');
+    now.mockReturnValue(Date.now() + 7_200_000);
+    userStats.mockRejectedValueOnce(new Error('database is away'));
+    await request(server).get('/public-profile/open_user').expect(500);
+    await request(server).get('/public-profile/open_user').expect(200);
+    now.mockRestore();
   });
 
   it('requires auth for the setting and changes only the caller', async () => {

@@ -4,18 +4,19 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   Download,
-  ExternalLink,
   NotebookPen,
   RotateCcw,
   Timer,
   Trash2,
   Trophy,
 } from "lucide-react";
+import BrandIcon from "@/components/shared/BrandIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Bar, EmptyState } from "@/components/ui/kit";
 import { cn } from "@/lib/utils";
 import { rankKey } from "@/utils/rank";
+import { JUDGE_NAMES } from "@/types/Contest";
 import type { Training } from "@/types/Training";
 import {
   isResolveDue,
@@ -190,9 +191,10 @@ function ProblemRow({
             href={problem.url}
             target="_blank"
             rel="noreferrer"
-            aria-label={`Open ${problem.name}`}
+            aria-label={`Open ${problem.name} on ${JUDGE_NAMES[judgeOf(problem)]}`}
+            title={`Open on ${JUDGE_NAMES[judgeOf(problem)]}`}
           >
-            <ExternalLink aria-hidden="true" />
+            <BrandIcon name={judgeOf(problem)} className="size-[18px]" />
           </a>
           <Button
             variant="ghost"

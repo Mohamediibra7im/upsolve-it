@@ -1,13 +1,10 @@
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Code2,
-  Tags,
-  X,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Code2, Tags, X } from "lucide-react";
 import CatalogFilters from "@/components/features/catalog/CatalogFilters";
+import QueueButton from "@/components/features/catalog/QueueButton";
+import SolvedMark, {
+  SolvedNote,
+} from "@/components/features/catalog/SolvedMark";
 import SolveLink from "@/components/features/solve/SolveLink";
 import BrandIcon from "@/components/shared/BrandIcon";
 import { EmptyState, Stat } from "@/components/ui/kit";
@@ -41,7 +38,7 @@ const short = (value: number) =>
 
 // id · name · topics · rating · buttons, from 1024px; stacked below that
 const COLUMNS =
-  "lg:grid-cols-[8rem_minmax(0,4fr)_minmax(0,5fr)_4.5rem_10.5rem] lg:gap-x-6";
+  "lg:grid-cols-[8rem_minmax(0,4fr)_minmax(0,5fr)_4.5rem_13rem] lg:gap-x-6";
 
 /**
  * The rating spread of what the other filters keep: one track, each rank's
@@ -117,14 +114,15 @@ function Row({ p, query }: { p: CatalogProblem; query: CatalogQuery }) {
       )}
     >
       <span className="t-num t-sm flex min-w-0 items-center gap-2 text-ink-muted">
-        <BrandIcon name={p.judge} className="text-ink" />
+        {/* the judge's mark is on its button, at the end of the row */}
         <span className="sr-only">{JUDGE_NAME[p.judge]}</span>
         <span className="truncate">{problemId(p)}</span>
+        <SolvedMark problem={p} />
       </span>
       <SolveLink
         problem={p}
         href={solve}
-        className="min-w-0 break-words font-semibold underline-offset-4 hover:underline max-lg:col-span-2"
+        className="min-w-0 break-words font-semibold underline-offset-4 hover:underline max-lg:col-span-2 max-lg:text-lg max-lg:leading-6"
       >
         {p.name}
       </SolveLink>
@@ -161,25 +159,28 @@ function Row({ p, query }: { p: CatalogProblem; query: CatalogQuery }) {
           </span>
         )}
       </span>
-      <span className="flex gap-2 max-lg:col-span-2 max-lg:pt-1.5 lg:justify-end">
+      {/* on a phone: buttons a thumb can hit, sharing the line by the length of
+          their words; the narrowest phones drop the icons before the words */}
+      <span className="flex gap-2 max-lg:col-span-2 max-lg:pt-2 lg:justify-end">
         <SolveLink
           problem={p}
           href={solve}
           aria-label={`Solve here: ${p.name}`}
-          className="u-btn u-btn--sm group-hover/row:border-primary group-hover/row:bg-primary group-hover/row:text-primary-foreground max-lg:flex-1"
+          className="u-btn u-btn--sm group-hover/row:border-primary group-hover/row:bg-primary group-hover/row:text-primary-foreground max-lg:h-10 max-lg:flex-auto max-lg:px-2 max-[374px]:px-1 max-[374px]:[&_svg]:hidden"
         >
           <Code2 aria-hidden="true" />
           Solve here
         </SolveLink>
+        <QueueButton problem={p} />
         <a
           href={p.url}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Open ${p.name} on ${JUDGE_NAME[p.judge]}, in a new tab`}
           title={`Open on ${JUDGE_NAME[p.judge]}`}
-          className="u-btn u-btn--sm u-btn--icon"
+          className="u-btn u-btn--sm u-btn--icon flex-none max-lg:!size-10"
         >
-          <ArrowUpRight aria-hidden="true" />
+          <BrandIcon name={p.judge} className="size-[18px] max-lg:size-5" />
         </a>
       </span>
     </li>
@@ -382,6 +383,7 @@ export default async function Page({ searchParams }: Props) {
                 </div>
               )}
               <Pager page={page} query={query} />
+              <SolvedNote />
             </>
           )}
         </div>

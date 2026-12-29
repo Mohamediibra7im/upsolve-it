@@ -10,7 +10,10 @@ export interface UpsolveStanding {
 
 export interface FriendSummary {
   _id: string;
-  codeforcesHandle: string;
+  /** What to call them: the Codeforces handle they proved, or their username. */
+  name: string;
+  /** Missing on an account that proved itself with AtCoder alone. */
+  codeforcesHandle?: string;
   avatar: string;
   glyphAvatar?: string;
   rating: number;

@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import {
   AlignLeft,
   ArrowUp,
@@ -76,6 +83,7 @@ const HEADLINE: Record<Exclude<Outcome, "pass" | "ran" | "ok">, string> = {
   "memory-limit": "Memory Limit Exceeded",
   wrong: "Wrong Answer",
 };
+const PANEL_HINT = "Go to the next panel: Ctrl + `. Back: Ctrl + Shift + `";
 // what to name first when several cases end differently
 const WORST: Outcome[] = [
   "error",
@@ -84,6 +92,15 @@ const WORST: Outcome[] = [
   "memory-limit",
   "wrong",
 ];
+
+/** Whether to name a shortcut's key as a Mac does. Not known on the server. */
+const noop = () => {};
+const useIsMac = () =>
+  useSyncExternalStore(
+    () => noop,
+    () => /Mac|iPhone|iPad/.test(navigator.platform),
+    () => false,
+  );
 
 /** A part of the statement: the server cleaned it, the formulas are typeset here. */
 function Prose({ html }: { html: string }) {
@@ -290,6 +307,47 @@ export default function Workspace({
     }
   };
 
+  // Ctrl or Cmd with Enter runs, Ctrl with ` goes to the next panel and with
+  // Shift to the one before. The editor answers its own Ctrl and Enter, which
+  // is then marked as handled. A key pressed in a dialog, or in a part of the
+  // page beside the workspace, is not for it.
+  const root = useRef<HTMLDivElement>(null);
+  const isMac = useIsMac();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.altKey || !root.current) return;
+      if (
+        e.target !== document.body &&
+        !root.current.contains(e.target as Node)
+      )
+        return;
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
+        e.preventDefault();
+        void runCode();
+      } else if (
+        // by its place too: other layouts have another character on that key
+        (e.code === "Backquote" || e.key === "`") &&
+        e.ctrlKey &&
+        !e.metaKey
+      ) {
+        e.preventDefault();
+        const panels = [
+          ...root.current.querySelectorAll<HTMLElement>(".sw-panel"),
+        ];
+        // from nowhere it goes on from the problem, the first of them
+        const at = Math.max(
+          panels.findIndex((p) => p.contains(document.activeElement)),
+          0,
+        );
+        panels[(at + (e.shiftKey ? panels.length - 1 : 1)) % panels.length]
+          .querySelector<HTMLElement>(".cm-content, .sw-body")
+          ?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   // Submit copies the code, then stops to say so: the judge's page opens in
   // another tab, where a message shown here would never be seen. The page is
   // opened from the dialog, once the user knows a paste is theirs to do.
@@ -430,7 +488,7 @@ export default function Workspace({
   const rank = !hideDetails && problem.rating ? rankKey(problem.rating) : null;
 
   return (
-    <div className="sw" data-room={room || undefined}>
+    <div ref={root} className="sw" data-room={room || undefined}>
       <div className="u-panel sw-top">
         <div className="sw-top__side">
           {lead ?? (
@@ -481,9 +539,14 @@ export default function Workspace({
             className="u-btn u-btn--primary u-btn--sm"
             onClick={runCode}
             disabled={running || (guest && !samples.length)}
+            title={`Run your code on the test cases (${isMac ? "⌘" : "Ctrl"} + Enter)`}
+            aria-keyshortcuts={isMac ? "Meta+Enter" : "Control+Enter"}
           >
             <Play aria-hidden="true" fill="currentColor" />
             {running ? "Running…" : "Run"}
+            <kbd className="sw-key" aria-hidden="true">
+              {isMac ? "⌘" : "Ctrl"} ↵
+            </kbd>
           </button>
           {guest && !member ? (
             <Link href="/signup" className="u-btn u-btn--sm">
@@ -521,7 +584,7 @@ export default function Workspace({
       <div className="sw-grid">
         <section className="u-panel sw-panel" aria-label="Problem">
           <div className="sw-head">
-            <span className="sw-tab">
+            <span className="sw-tab" title={PANEL_HINT}>
               <FileText aria-hidden="true" />
               Problem
             </span>
@@ -543,7 +606,7 @@ export default function Workspace({
               )}
             </span>
           </div>
-          <div className="sw-body">
+          <div className="sw-body" tabIndex={-1}>
             <h2 className="sw-title">
               {!alone && (
                 <span className="sw-slot" aria-hidden="true">
@@ -664,7 +727,7 @@ export default function Workspace({
             aria-label="Code"
           >
             <div className="sw-head">
-              <span className="sw-tab">
+              <span className="sw-tab" title={PANEL_HINT}>
                 <Code2 aria-hidden="true" />
                 Code
               </span>
@@ -723,7 +786,8 @@ export default function Workspace({
                 {formatError || "Saved on this device"}
               </span>
               <span>
-                Ctrl + Enter runs. Escape, then Tab, leaves the editor.
+                Ctrl + ` moves between panels. Escape, then Tab, leaves the
+                editor.
               </span>
             </div>
           </section>
@@ -737,6 +801,7 @@ export default function Workspace({
                   className="sw-tab"
                   style={{ height: "100%" }}
                   aria-selected={pane === "case"}
+                  title={PANEL_HINT}
                   onClick={() => setPane("case")}
                 >
                   <ListChecks aria-hidden="true" />
@@ -748,6 +813,7 @@ export default function Workspace({
                   className="sw-tab"
                   style={{ height: "100%" }}
                   aria-selected={pane === "result"}
+                  title={PANEL_HINT}
                   onClick={() => setPane("result")}
                 >
                   <SquareTerminal aria-hidden="true" />
@@ -756,7 +822,7 @@ export default function Workspace({
               </span>
             </div>
             {pane === "case" ? (
-              <div className="sw-body">
+              <div className="sw-body" tabIndex={-1}>
                 <div className="sw-slots" role="group" aria-label="Test cases">
                   {cases.map((_, i) => (
                     <button
@@ -855,7 +921,9 @@ export default function Workspace({
                 )}
               </div>
             ) : (
-              <div className="sw-body">{resultView}</div>
+              <div className="sw-body" tabIndex={-1}>
+                {resultView}
+              </div>
             )}
           </section>
         </div>

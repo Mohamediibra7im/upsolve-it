@@ -70,7 +70,7 @@ Pick a mode on the training page and its lane opens with everything it needs. Se
 
 ### Profiles
 - **Your profile**: Display name, bio, links (GitHub, LinkedIn, website and more), and a generated avatar picked from [glyph-avatar](https://github.com/nilbuild/glyph-avatar) or your Codeforces photo. Account, email, privacy, and session controls live on a separate **Settings** page.
-- **Public profile (`/u/<handle>`)**: Opt-in and only for verified handles. Shows your identity, rating, training stats, and a 53-week activity heatmap, with its own share image.
+- **Public profile (`/u/<handle>`, or `/u/atcoder/<handle>`)**: Opt-in and only for verified handles. Shows your identity, rating, training stats, and a 53-week activity heatmap, with its own share image.
 
 ### Analytics, Streaks & Friends
 - **Dashboard & Statistics**: Activity heatmap, training and upsolve streaks, 7-day consistency score, performance charts, per-mode breakdowns, session history, and weakness detection.
@@ -90,7 +90,7 @@ Pick a mode on the training page and its lane opens with everything it needs. Se
 
 | Area | Routes |
 | --- | --- |
-| **Public** | `/` landing, `/modes`, `/ladder`, `/how-it-works`, `/faq`, `/about`, `/contact`, `/problems`, `/problems/<judge>/<contest>/<index>` (one problem in the editor), `/topics`, `/contests`, `/try`, `/u/<handle>`, `/privacy`, `/terms` |
+| **Public** | `/` landing, `/modes`, `/ladder`, `/how-it-works`, `/faq`, `/about`, `/contact`, `/problems`, `/problems/<judge>/<contest>/<index>` (one problem in the editor), `/topics`, `/contests`, `/try`, `/u/<handle>`, `/u/atcoder/<handle>`, `/privacy`, `/terms` |
 | **Account** | `/login`, `/signup`, `/reset-password`, `/email` (reminder links) |
 | **App** | `/dashboard`, `/training`, `/training/reviews`, `/upsolve`, `/daily`, `/room/<code>`, `/statistics`, `/friends`, `/profile`, `/settings` |
 | **Admin** | `/admin/dashboard`, `/admin/users`, `/admin/announcements`, `/admin/logs` |
@@ -139,7 +139,7 @@ In production, the browser only talks to one origin. Next.js rewrites `/api/*` t
 upsolve-it/
 ├── frontend/
 │   ├── app/
-│   │   ├── (marketing)/     # Landing, /modes, /ladder, /how-it-works, /faq, /about, /contact, /problems, /topics, /contests, /try, /u/[handle], /email, /privacy, /terms
+│   │   ├── (marketing)/     # Landing, /modes, /ladder, /how-it-works, /faq, /about, /contact, /problems, /topics, /contests, /try, /u/[handle], /u/atcoder/[handle], /email, /privacy, /terms
 │   │   ├── (solve)/         # /problems/[judge]/[contestId]/[index]: one problem in the editor
 │   │   ├── (auth)/          # /login, /signup, /reset-password
 │   │   ├── (main)/          # /dashboard, /training, /upsolve, /daily, /room/[code], /statistics, /friends, /profile, /settings
@@ -309,14 +309,14 @@ All API endpoints are served under `/api`, and interactive OpenAPI documentation
 | `/api/upsolve` | Upsolve list CRUD, dismissal tracking, Codeforces & AtCoder contest/status sync (`POST /api/upsolve/sync`) and the re-solve schedule |
 | `/api/daily` | One problem of the day per judge and the streak kept by solving one each day |
 | `/api/rooms` | Rooms: create, join, start, report progress, vote to end, leave |
-| `/api/presence` | WebSocket: who is online, pushed to that account's friends and to admins |
+| `/api/presence` | WebSocket: who is online, pushed to that account’s friends and to admins, and word to the members of a room that it changed |
 | `/api/problems` | Public problem catalogue and topic list, and a problem's statement and samples |
 | `/api/run` | Runs a user's code on sample inputs in an outside sandbox (`/api/run/try` is the public version) |
 | `/api/atcoder` | AtCoder problems for training sets and the caller's own AtCoder submissions |
 | `/api/contests` | Upcoming Codeforces and AtCoder rounds (public) |
 | `/api/reminders` | Weekly email subscription status, opt-in/out & signed link redemption (`POST /api/reminders/redeem`) |
 | `/api/users/me/*` | Streaks & consistency (`/streaks`), weak-topic analysis (`/weaknesses`), profile editing (`PATCH /profile`) and deleting your own account (`POST /delete`) |
-| `/api/public-profile` | Public profile by handle (opt-in, verified handles only) and your own visibility setting |
+| `/api/public-profile` | Public profile by Codeforces handle, or `atcoder/<handle>` (opt-in, verified handles only) and your own visibility setting |
 | `/api/announcements` | The announcements currently on show (`GET /current`) |
 | `/api/friends` | Friend requests lifecycle, friend list & friend statistics |
 | `/api/admin` | Platform stats, user search/roles/lock/unlock, batch CF sync, announcements & audit logs |

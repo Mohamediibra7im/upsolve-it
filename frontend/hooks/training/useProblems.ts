@@ -11,6 +11,7 @@ import {
   withAtcoderProblems,
   type AtcoderProblem,
 } from "@/services/training/atcoderSlots";
+import { pickProblem } from "@/services/training/pickProblem";
 import { swrFetcher } from "@/lib/apiClient";
 
 /** A user's AtCoder submissions, as GET /api/atcoder/submissions answers. */
@@ -48,23 +49,6 @@ function poolByRatingProximity(
   }
   return [];
 }
-
-// Helper to choose a random problem from a pool, avoiding duplicates
-const chooseFrom = (problist: CodeforcesProblem[], alreadyChosen: Set<string>) => {
-  if (problist.length === 0) return null;
-  let attempts = 0;
-  let tmp: CodeforcesProblem;
-  let str: string;
-
-  do {
-    tmp = problist[Math.floor(Math.random() * problist.length)];
-    str = `${tmp.contestId}_${tmp.index}`;
-    attempts++;
-  } while (alreadyChosen.has(str) && attempts < 100);
-
-  alreadyChosen.add(str);
-  return tmp;
-};
 
 const useProblems = (user: User | null | undefined) => {
   const [isLoading, setIsLoading] = useState(false);
@@ -223,12 +207,12 @@ const useProblems = (user: User | null | undefined) => {
 
         if (newPool.unsolved.length > 0) {
           problem = newPool2.unsolved.inrange.length > 0 
-            ? chooseFrom(newPool2.unsolved.inrange, alreadyChosen)
-            : chooseFrom(newPool2.unsolved.outsiderange, alreadyChosen);
+            ? pickProblem(newPool2.unsolved.inrange, alreadyChosen)
+            : pickProblem(newPool2.unsolved.outsiderange, alreadyChosen);
         } else {
           problem = newPool2.solved.inrange.length > 0
-            ? chooseFrom(newPool2.solved.inrange, alreadyChosen)
-            : chooseFrom(newPool2.solved.outsiderange, alreadyChosen);
+            ? pickProblem(newPool2.solved.inrange, alreadyChosen)
+            : pickProblem(newPool2.solved.outsiderange, alreadyChosen);
         }
 
         if (!problem) return null;

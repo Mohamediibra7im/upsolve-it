@@ -123,8 +123,8 @@ const Trainer = ({
   const breakLeft = breakLeftMs(training, currentTime);
   const onBreak = breakLeft > 0 && !isPreContestPeriod;
 
-  // A shared room: everyone in it, re-read every few seconds, and this
-  // person's own progress sent to it whenever it changes.
+  // A shared room: everyone in it, as it changes, and this person's own
+  // progress sent to it whenever that changes.
   const { user } = useUser();
   const { room, vote, leave, refresh } = useRoom(training.roomCode, 5000);
   const problemIds = useMemo(
@@ -225,9 +225,9 @@ const Trainer = ({
             void castVote(true);
           }}
         >
-          Everyone in the room gets 60 seconds to agree. If all agree, the room
+          Everyone still here gets 60 seconds to agree. If all agree, the room
           ends and every session is saved. If not, it goes on, and you can ask
-          again in 5 minutes.
+          again in 5 minutes. Anyone who has closed the room is not counted.
         </SessionDialog>
       ) : (
         <SessionDialog

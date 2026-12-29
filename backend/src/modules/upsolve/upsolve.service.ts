@@ -12,6 +12,7 @@ import { AuthService } from '../auth/auth.service';
 import { User, type UserDocument } from '../auth/schemas/user.schema';
 import {
   UpsolvedProblem,
+  type UpsolveOrigin,
   type UpsolvedProblemDocument,
 } from './schemas/upsolved-problem.schema';
 import {
@@ -130,6 +131,7 @@ export class UpsolveService implements OnModuleInit {
     await this.insertMany(
       userId,
       toAdd.map((p) => ({ ...p, judge })),
+      'contest',
     );
     if (solved.length)
       await this.bulkUpdateSolvedTime(
@@ -232,13 +234,25 @@ export class UpsolveService implements OnModuleInit {
     }
   }
 
-  async insertMany(userId: string, problems: (ProblemRef & object)[]) {
+  /** Adds the problems that are not on the list yet; the others stay as they are. */
+  async insertMany(
+    userId: string,
+    problems: (ProblemRef & object)[],
+    origin?: UpsolveOrigin,
+  ) {
     if (!problems.length) return;
     await this.upsolveModel.bulkWrite(
       problems.map((p) => ({
         updateOne: {
           filter: { user: userId, ...problemKey(p) },
-          update: { $setOnInsert: { ...p, ...problemKey(p), user: userId } },
+          update: {
+            $setOnInsert: {
+              ...p,
+              ...problemKey(p),
+              user: userId,
+              ...(origin && { origin }),
+            },
+          },
           upsert: true,
         },
       })),

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Eye, Pencil, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { profileLinkList } from "@/utils/profileLinks";
+import { ownPublicPage, profileLinkList } from "@/utils/profileLinks";
 import type { User } from "@/types/User";
 import ProfileHero from "./ProfileHero";
 
@@ -16,6 +16,7 @@ export default function ProfileHeader({
   const since = user.createdAt && new Date(user.createdAt);
   const nothingAdded =
     !user.displayName && !user.bio && profileLinkList(user.links).length === 0;
+  const publicPage = user.publicProfile && ownPublicPage(user);
   return (
     <ProfileHero
       eyebrow={
@@ -53,11 +54,8 @@ export default function ProfileHeader({
               Edit<span className="max-sm:hidden"> profile</span>
             </span>
           </Link>
-          {user.publicProfile && user.codeforcesHandle && (
-            <Link
-              href={`/u/${user.codeforcesHandle}`}
-              className="u-btn u-btn--sm u-btn--ghost"
-            >
+          {publicPage && (
+            <Link href={publicPage} className="u-btn u-btn--sm u-btn--ghost">
               <Eye aria-hidden="true" />
               <span>
                 <span className="max-sm:hidden">View </span>public page

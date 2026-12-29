@@ -57,6 +57,10 @@ export const clipDifficulty = (difficulty: number) =>
     difficulty >= 400 ? difficulty : 400 / Math.exp(1 - difficulty / 400),
   );
 
+/** The estimate behind a shown difficulty: `clipDifficulty` undone. */
+export const unclipDifficulty = (shown: number) =>
+  shown >= 400 ? shown : 400 * (1 + Math.log(Math.max(shown, 1) / 400));
+
 async function getJson(url: string): Promise<any> {
   const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`AtCoder Problems answered ${res.status}`);

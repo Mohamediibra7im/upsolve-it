@@ -9,6 +9,8 @@ export type UpsolveProblem = TrainingProblem & {
   note?: string;
   /** Tried and failed, the next untried problem of a contest, or pasted as a link. */
   source?: "failed" | "unattempted" | "manual";
+  /** Where it was met. Missing on a pasted link, and on older records. */
+  origin?: "session" | "contest";
   /** When a solved problem comes back to be solved again; null for never. */
   resolveDueAt?: string | null;
   /** 1 for the 7-day re-solve, 2 for the 30-day one. */

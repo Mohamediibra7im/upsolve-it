@@ -124,7 +124,7 @@ export class User {
   @Prop({ type: Date, default: null })
   lastReminderAt?: Date | null;
 
-  /** Opt-in: only when true does GET /api/public-profile/:handle answer for this user. */
+  /** Opt-in: only when true does GET /api/public-profile/... answer for this user. */
   @Prop({ default: false })
   publicProfile!: boolean;
 
