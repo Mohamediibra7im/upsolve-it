@@ -6,7 +6,7 @@ describe('parseProblemUrl', () => {
       judge: 'codeforces',
       contestId: 1986,
       index: 'D',
-      url: 'https://codeforces.com/problemset/problem/1986/D',
+      url: 'https://codeforces.com/contest/1986/problem/D',
     };
     for (const link of [
       'https://codeforces.com/contest/1986/problem/D',

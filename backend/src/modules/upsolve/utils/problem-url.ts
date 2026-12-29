@@ -4,8 +4,18 @@ export type ParsedProblemUrl =
   | { judge: Judge; contestId: number | string; index: string; url: string }
   | { error: 'gym' | 'unknown' };
 
-/** Gym contests use ids from 100000 and have no public problemset page. */
+/** Gym contests use ids from 100000 and have no public problem page. */
 const GYM_CONTEST_ID_START = 100000;
+
+/**
+ * A Codeforces problem's page inside its contest. The problemset form of the
+ * address is not used: it leads to the home page until a new contest reaches
+ * the problemset, while the API already lists its problems.
+ */
+export const codeforcesProblemUrl = (
+  contestId: number | string,
+  index: string,
+) => `https://codeforces.com/contest/${contestId}/problem/${index}`;
 
 /**
  * Reads a pasted problem link. Understands the Codeforces contest and
@@ -36,7 +46,7 @@ export function parseProblemUrl(input: string): ParsedProblemUrl {
       judge: 'codeforces',
       contestId,
       index,
-      url: `https://codeforces.com/problemset/problem/${contestId}/${index}`,
+      url: codeforcesProblemUrl(contestId, index),
     };
   }
 

@@ -148,7 +148,7 @@ describe('upsolve queue against a real database', () => {
       name: 'Mathematical Problem',
       rating: 1400,
       tags: ['dp'],
-      url: 'https://codeforces.com/problemset/problem/1986/D',
+      url: 'https://codeforces.com/contest/1986/problem/D',
       source: 'manual',
     });
     await expect(

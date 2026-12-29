@@ -6,6 +6,7 @@ import {
 } from '../../common/utils/codeforces-api';
 import { AtcoderService } from '../atcoder/atcoder.service';
 import type { ContestId, Judge } from '../upsolve/schemas/judge';
+import { codeforcesProblemUrl } from '../upsolve/utils/problem-url';
 import type { CatalogQueryDto } from './dto/catalog-query.dto';
 
 export const PAGE_SIZE = 50;
@@ -58,7 +59,7 @@ export function buildCatalog(
           name: p.name,
           rating: p.rating ?? null,
           tags: p.tags ?? [],
-          url: `https://codeforces.com/problemset/problem/${contestId}/${p.index}`,
+          url: codeforcesProblemUrl(contestId, p.index),
         },
       });
   for (const p of atcoder)

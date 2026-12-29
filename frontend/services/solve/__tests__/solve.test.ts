@@ -55,7 +55,7 @@ describe("submitUrl", () => {
         index: "D",
         url: "https://codeforces.com/contest/1986/problem/D",
       }),
-    ).toBe("https://codeforces.com/problemset/submit/1986/D");
+    ).toBe("https://codeforces.com/contest/1986/submit/D");
     expect(
       submitUrl({
         judge: "atcoder",

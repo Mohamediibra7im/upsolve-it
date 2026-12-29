@@ -41,7 +41,7 @@ describe('planUpsolveSync', () => {
       rating: 0,
       tags: ['dp'],
       solvedTime: null,
-      url: 'https://codeforces.com/problemset/problem/2000/C',
+      url: 'https://codeforces.com/contest/2000/problem/C',
     });
   });
 
@@ -177,7 +177,7 @@ describe('planUnattempted', () => {
       name: 'Problem D',
       rating: 1500,
       source: 'unattempted',
-      url: 'https://codeforces.com/problemset/problem/2000/D',
+      url: 'https://codeforces.com/contest/2000/problem/D',
       createdAt: new Date(daysAgo(3) * 1000),
     });
   });

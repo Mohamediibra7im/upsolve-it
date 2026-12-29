@@ -1,3 +1,5 @@
+import { codeforcesProblemUrl } from './problem-url';
+
 /**
  * The subset of a Codeforces `user.status` submission this module reads.
  * Another judge's submissions are put in this shape too (see atcoder-sync),
@@ -111,9 +113,7 @@ export function planUpsolveSync(
       name: s.problem.name,
       rating: s.problem.rating ?? 0,
       tags: s.problem.tags ?? [],
-      url:
-        s.problem.url ??
-        `https://codeforces.com/problemset/problem/${contestId}/${index}`,
+      url: s.problem.url ?? codeforcesProblemUrl(contestId, index),
       solvedTime: null,
       createdAt: new Date(s.creationTimeSeconds * 1000),
     });
@@ -197,7 +197,7 @@ export function planUnattempted(
       name: problem.name,
       rating: problem.rating ?? 0,
       tags: problem.tags ?? [],
-      url: `https://codeforces.com/problemset/problem/${contestId}/${problem.index}`,
+      url: codeforcesProblemUrl(contestId, problem.index),
       solvedTime: null,
       createdAt: new Date(when * 1000),
       source: 'unattempted',

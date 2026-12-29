@@ -13,5 +13,5 @@ export function submitUrl(
     const task = problem.url.slice(problem.url.lastIndexOf("/") + 1);
     return `https://atcoder.jp/contests/${problem.contestId}/submit?taskScreenName=${encodeURIComponent(task)}`;
   }
-  return `https://codeforces.com/problemset/submit/${problem.contestId}/${problem.index}`;
+  return `https://codeforces.com/contest/${problem.contestId}/submit/${problem.index}`;
 }

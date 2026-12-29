@@ -10,6 +10,7 @@ import { Model } from 'mongoose';
 import { fetchAtcoderCatalog } from '../../common/utils/atcoder-api';
 import { readPage } from '../../common/utils/read-page';
 import { problemKey, type Judge } from '../upsolve/schemas/judge';
+import { codeforcesProblemUrl } from '../upsolve/utils/problem-url';
 import {
   ProblemStatement,
   type ProblemStatementDocument,
@@ -66,7 +67,7 @@ export class ProblemsService {
     if (key.judge === 'codeforces') {
       if (!Number.isInteger(key.contestId) || !/^[A-Za-z]\d?$/.test(key.index))
         throw new BadRequestException('That is not a Codeforces problem.');
-      return `https://codeforces.com/problemset/problem/${key.contestId}/${key.index.toUpperCase()}`;
+      return codeforcesProblemUrl(key.contestId, key.index.toUpperCase());
     }
     const { problems } = await fetchAtcoderCatalog();
     for (const [taskId, task] of problems)

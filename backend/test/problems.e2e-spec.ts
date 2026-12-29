@@ -73,10 +73,10 @@ describe('problem statements', () => {
       title: 'Sum',
       timeLimit: '1 second',
       samples: [{ input: '1 2\n', output: '3\n' }],
-      sourceUrl: 'https://codeforces.com/problemset/problem/1986/A',
+      sourceUrl: 'https://codeforces.com/contest/1986/problem/A',
     });
     expect(readMock).toHaveBeenCalledWith(
-      'https://codeforces.com/problemset/problem/1986/A',
+      'https://codeforces.com/contest/1986/problem/A',
     );
 
     answer = () => Promise.reject(new Error('must not be asked again'));

@@ -81,7 +81,7 @@ describe('the workspace for visitors, wired as the server wires it', () => {
       .expect(200);
     expect(read.body.samples).toEqual([{ input: '8\n', output: 'YES\n' }]);
     expect(readMock).toHaveBeenCalledWith(
-      'https://codeforces.com/problemset/problem/4/A',
+      'https://codeforces.com/contest/4/problem/A',
     );
 
     const run = await request(app.getHttpServer())
