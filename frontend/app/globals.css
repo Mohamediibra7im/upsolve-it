@@ -1173,6 +1173,7 @@
   .u-dailyp > li {
     position: relative;
     display: grid;
+    grid-template-rows: auto 1fr auto;
     gap: 8px;
     padding: 12px;
     box-shadow: inset 3px 0 0 var(--rank, var(--line-strong));
@@ -1647,9 +1648,7 @@
   }
   .u-prow__name {
     font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   a.u-prow__name:hover {
     text-decoration: underline;
@@ -2381,9 +2380,13 @@
   }
   .u-foot__next b {
     display: flex;
-    align-items: center;
     gap: 8px;
     min-width: 0;
+  }
+  /* on the first line of a long contest name */
+  .u-foot__next b > :first-child {
+    flex: none;
+    margin-top: 3px;
   }
   .u-foot__next:hover b {
     text-decoration: underline;

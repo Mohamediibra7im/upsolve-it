@@ -55,9 +55,7 @@ const ConfirmDialog = ({
               </p>
               {problem && (
                 <div className="u-panel u-panel--sunk grid gap-1 px-4 py-3 text-ink">
-                  <b className="truncate" title={problem.name}>
-                    {problem.name}
-                  </b>
+                  <b className="min-w-0 break-words">{problem.name}</b>
                   <span className="t-sm t-muted t-num">
                     Rating {problem.rating} · Contest {problem.contestId}
                   </span>

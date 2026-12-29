@@ -423,7 +423,7 @@ export default function ContestCalendar({
                           <BrandIcon name={contest.judge} className="size-3" />
                           {contest.time} · {lengthOf(contest.durationMinutes)}
                         </span>
-                        <span className="line-clamp-2 font-semibold">
+                        <span className="min-w-0 break-words font-semibold">
                           {contest.name}
                         </span>
                       </a>

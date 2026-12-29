@@ -132,7 +132,7 @@ function Problems({ daily }: { daily: Daily }) {
                 p.rating
               )}
             </b>
-            <span className="block truncate font-semibold">{p.name}</span>
+            <span className="min-w-0 break-words font-semibold">{p.name}</span>
             <span className="u-acct-lbl">
               {JUDGE[p.judge]}
               {solved && " · solved"}

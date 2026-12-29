@@ -40,7 +40,7 @@ export default function FooterContest() {
         <>
           <b>
             <BrandIcon name={next.judge} />
-            <span className="truncate">{next.name}</span>
+            <span className="min-w-0 break-words">{next.name}</span>
           </b>
           <small>
             {new Date(next.startsAt).toLocaleString(undefined, {

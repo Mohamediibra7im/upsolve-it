@@ -254,7 +254,7 @@ function RoundPanel({
           <Icon className="size-[18px]" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <h2 id={`${round.key}-title`} className="t-h3 truncate text-ink">
+          <h2 id={`${round.key}-title`} className="t-h3 break-words text-ink">
             {round.title}
           </h2>
           <p className="t-sm t-muted">
