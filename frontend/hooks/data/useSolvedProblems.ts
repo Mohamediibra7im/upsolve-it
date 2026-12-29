@@ -22,7 +22,10 @@ const useSolvedProblems = (user: User | null | undefined) => {
     isLoading,
     mutate,
   } = useSWR<CodeforcesProblem[]>(
-    user ? SOLVED_PROBLEMS_CACHE_KEY(user.codeforcesHandle) : null,
+    // an account with AtCoder alone has nothing to read there
+    user?.codeforcesHandle
+      ? SOLVED_PROBLEMS_CACHE_KEY(user.codeforcesHandle)
+      : null,
     async () => {
       if (!user) throw new Error("No user");
       const res = await getSolvedProblems(user);
@@ -31,6 +34,7 @@ const useSolvedProblems = (user: User | null | undefined) => {
     },
     {
       revalidateOnFocus: false,
+      errorRetryCount: 2,
       dedupingInterval: 300_000,
     },
   );
