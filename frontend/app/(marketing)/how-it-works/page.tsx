@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, RotateCcw, X } from "lucide-react";
+import { Check, RotateCcw, X } from "lucide-react";
 import {
   EXAMPLE_SET,
   QueueExample,
   SessionSheet,
 } from "@/components/features/landing/examples";
+import StartLink, { GuestOnly } from "@/components/features/landing/StartLink";
 import { Badge } from "@/components/ui/badge";
 import { Stat } from "@/components/ui/kit";
 import { cn } from "@/lib/utils";
@@ -101,12 +102,14 @@ export default function Page() {
               difference over time.
             </p>
             <div className="flex flex-wrap gap-3 lg:justify-end">
-              <Link href="/signup" className="u-btn u-btn--primary u-btn--lg">
-                Start practicing for free <ArrowUpRight aria-hidden="true" />
-              </Link>
-              <Link href="/login" className="u-btn u-btn--lg">
-                Log in
-              </Link>
+              <StartLink className="u-btn--lg">
+                Start practicing for free
+              </StartLink>
+              <GuestOnly>
+                <Link href="/login" className="u-btn u-btn--lg">
+                  Log in
+                </Link>
+              </GuestOnly>
             </div>
           </div>
           <ol className="grid sm:grid-cols-2 lg:grid-cols-4">

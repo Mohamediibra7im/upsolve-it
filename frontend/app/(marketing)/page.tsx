@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, Check } from "lucide-react";
+import { ArrowDown, Check } from "lucide-react";
 import JsonLd from "@/components/shared/JsonLd";
 import { GuestCall } from "@/components/features/profile/PublicProfileViewer";
 import Faq, { LANDING_FAQ } from "@/components/features/landing/Faq";
@@ -10,6 +10,7 @@ import {
   SessionSheet,
 } from "@/components/features/landing/examples";
 import { MODES } from "@/components/features/landing/modes";
+import StartLink, { GuestOnly } from "@/components/features/landing/StartLink";
 import { siteStructuredData } from "@/lib/siteStructuredData";
 import { publicPageMetadata } from "@/lib/seo";
 
@@ -75,16 +76,18 @@ export default function Page() {
               miss is kept for you until you solve it.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/signup" className="u-btn u-btn--primary u-btn--lg">
-                Start practicing for free <ArrowUpRight aria-hidden="true" />
-              </Link>
+              <StartLink className="u-btn--lg">
+                Start practicing for free
+              </StartLink>
               <a href="#modes" className="u-btn u-btn--ghost u-btn--lg">
                 See the five modes <ArrowDown aria-hidden="true" />
               </a>
             </div>
-            <p className="t-sm t-muted">
-              Free to use. Connect your Codeforces or AtCoder handle.
-            </p>
+            <GuestOnly>
+              <p className="t-sm t-muted">
+                Free to use. Connect your Codeforces or AtCoder handle.
+              </p>
+            </GuestOnly>
           </div>
           <div className="relative lg:col-span-5 lg:col-start-8">
             <div

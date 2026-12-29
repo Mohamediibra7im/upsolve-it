@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import StartLink from "@/components/features/landing/StartLink";
 
 const READING = [
   ["/how-it-works", "How it works"],
@@ -94,12 +95,9 @@ export default function DocPage({
                 you missed.
               </p>
             </div>
-            <Link
-              href="/signup"
-              className="u-btn u-btn--primary justify-self-start"
-            >
-              Start practicing <ArrowUpRight aria-hidden="true" />
-            </Link>
+            <StartLink className="justify-self-start">
+              Start practicing
+            </StartLink>
           </section>
         </aside>
       </div>

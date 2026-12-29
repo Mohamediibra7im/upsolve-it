@@ -1,5 +1,3 @@
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import LadderRuler, {
   LADDER_BANDS,
   LADDER_MAX,
@@ -11,6 +9,7 @@ import {
 } from "@/components/features/landing/examples";
 import { Rank } from "@/components/ui/kit";
 import { cn } from "@/lib/utils";
+import StartLink from "@/components/features/landing/StartLink";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const metadata = publicPageMetadata("/ladder");
@@ -38,12 +37,9 @@ export default function Page() {
               Upsolve It suggests the level that matches your Codeforces rating;
               you can step up or down before every session.
             </p>
-            <Link
-              href="/signup"
-              className="u-btn u-btn--primary justify-self-start"
-            >
-              Find your level <ArrowUpRight aria-hidden="true" />
-            </Link>
+            <StartLink className="justify-self-start">
+              Find your level
+            </StartLink>
           </div>
           <div className="u-panel overflow-x-auto lg:col-span-7">
             <table className="u-table">
