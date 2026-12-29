@@ -81,7 +81,8 @@ Pick a mode on the training page and its lane opens with everything it needs. Se
 - **Accounts**: An account has its own username and email, confirmed by a 6-digit emailed code. Password reset uses an emailed code too.
 - **Handle Ownership Verification**: An expiring code placed in the *First name* field of your Codeforces profile, or the *Affiliation* field of your AtCoder profile, proves a handle is yours. The Codeforces proof also resets the password of an account with no confirmed email.
 - **Hardened HTTP Layer**: Helmet CSP, exact-origin CORS allowlist (no wildcard preview origins), global DTO whitelist validation, Zod startup env validation, and per-endpoint rate limiting (`X-RateLimit-*` & `Retry-After` headers).
-- **Admin Console (`/admin`)**: User directory, role management, account lock/unlock, single & batch Codeforces profile sync, user stats inspection, and structured audit logs.
+- **Admin Console (`/admin`)**: Five areas. *Today*: what needs a look and how the site is used. *People*: search, one page per account, roles, locks, sign-ins, stuck sign-ups and security. *Training*: sessions, rooms, the daily problem and which problems people fail. *Messages*: announcements, weekly reminders and feedback. *System*: health and the audit log. On a phone every row is a card.
+- **Feedback**: Anyone can write from any page (footer, account menu, `/contact`); messages land in the admin area, and one address may send five an hour.
 - **Announcements**: Admins write an announcement with an optional start and end time and a call to action; every live one takes its turn in a bar under the menu, for visitors, members, or both, and its title opens the whole message. Each change is audit-logged.
 
 ---
@@ -93,7 +94,7 @@ Pick a mode on the training page and its lane opens with everything it needs. Se
 | **Public** | `/` landing, `/modes`, `/ladder`, `/how-it-works`, `/faq`, `/about`, `/contact`, `/problems`, `/problems/<judge>/<contest>/<index>` (one problem in the editor), `/topics`, `/contests`, `/try`, `/u/<handle>`, `/u/atcoder/<handle>`, `/privacy`, `/terms` |
 | **Account** | `/login`, `/signup`, `/reset-password`, `/email` (reminder links) |
 | **App** | `/dashboard`, `/training`, `/training/reviews`, `/upsolve`, `/daily`, `/room/<code>`, `/statistics`, `/friends`, `/profile`, `/settings` |
-| **Admin** | `/admin/dashboard`, `/admin/users`, `/admin/announcements`, `/admin/logs` |
+| **Admin** | `/admin/dashboard`, `/admin/users`, `/admin/users/<id>`, `/admin/stuck`, `/admin/security`, `/admin/sessions`, `/admin/rooms`, `/admin/daily`, `/admin/problems`, `/admin/announcements`, `/admin/reminders`, `/admin/feedback`, `/admin/health`, `/admin/logs` |
 
 Every public page has its own metadata and a generated share image (`opengraph-image.tsx`, one shared template in `frontend/lib/og.tsx`). Pages behind an account, and every other page search engines are told to skip, use the site's main image.
 
@@ -143,7 +144,7 @@ upsolve-it/
 │   │   ├── (solve)/         # /problems/[judge]/[contestId]/[index]: one problem in the editor
 │   │   ├── (auth)/          # /login, /signup, /reset-password
 │   │   ├── (main)/          # /dashboard, /training, /upsolve, /daily, /room/[code], /statistics, /friends, /profile, /settings
-│   │   ├── admin/           # /admin/dashboard, /admin/users, /admin/announcements, /admin/logs
+│   │   ├── admin/           # /admin/*: today, people, training, messages, system
 │   │   └── api/             # /api/profile-image avatar validation proxy
 │   ├── components/          # Feature modules, shared widgets, layout shell, UI primitives
 │   ├── hooks/               # SWR data, auth, training, social, and admin hooks
@@ -171,7 +172,8 @@ upsolve-it/
 │           ├── friends/         # Friend requests & friend stats
 │           ├── public-profile/  # Opt-in public profiles for verified handles
 │           ├── announcements/   # Admin-written announcements shown in a bar
-│           ├── admin/           # User management, batch sync & platform metrics
+│           ├── admin/           # User management, batch sync & what each admin page shows (`pages/`)
+│           ├── feedback/        # Messages people send from the site
 │           ├── audit-logs/      # Administrative & security event trail
 │           └── health/          # /api/health, /ready, /live probes
 ├── Dockerfile
@@ -318,7 +320,8 @@ All API endpoints are served under `/api`, and interactive OpenAPI documentation
 | `/api/public-profile` | Public profile by Codeforces handle, or `atcoder/<handle>` (opt-in, verified handles only) and your own visibility setting |
 | `/api/announcements` | The announcements currently on show (`GET /current`) |
 | `/api/friends` | Friend requests lifecycle, friend list & friend statistics |
-| `/api/admin` | Platform stats, user search/roles/lock/unlock, batch CF sync, announcements & audit logs |
+| `/api/admin` | One endpoint per admin page (`/today`, `/users`, `/stuck`, `/security`, `/sessions`, `/rooms`, `/daily`, `/problems`, `/reminders`, `/feedback`, `/health`), user roles/lock/unlock, batch CF sync, announcements & audit logs |
+| `/api/feedback` | Takes a message from anyone (`POST`, five an hour per address) |
 | `/api/health` | Liveness (`/live`), readiness (`/ready`) & combined health checks (exempt from rate limits) |
 
 ---
