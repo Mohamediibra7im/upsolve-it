@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Check, Clock, ExternalLink } from "lucide-react";
 import {
   Dialog,
@@ -67,7 +67,6 @@ const VerifyCodeforcesDialog = ({
   const [isGenerating, setIsGenerating] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const returnFocusRef = useRef<HTMLElement | null>(null);
 
   const { generateVerificationCode, verifyCodeforcesProfile } = useUser();
 
@@ -167,21 +166,7 @@ const VerifyCodeforcesDialog = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent
-        onOpenAutoFocus={() => {
-          returnFocusRef.current =
-            document.activeElement instanceof HTMLElement
-              ? document.activeElement
-              : null;
-        }}
-        onCloseAutoFocus={(event) => {
-          if (returnFocusRef.current?.isConnected) {
-            event.preventDefault();
-            returnFocusRef.current.focus();
-          }
-        }}
-        className="gap-5 sm:max-w-md"
-      >
+      <DialogContent className="gap-5 sm:max-w-md">
         <DialogHeader className="pr-8 text-left">
           <p className="t-eyebrow">
             {inSteps ? `Step ${stepNumber} of 3` : "Handle verification"}
