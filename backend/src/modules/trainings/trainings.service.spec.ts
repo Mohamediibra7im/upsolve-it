@@ -167,11 +167,17 @@ describe('TrainingsService', () => {
   describe('listTrainings', () => {
     it('lists trainings for user sorted by startTime desc', async () => {
       const docs = [{ _id: '1' }, { _id: '2' }];
-      trainingModel.find.mockReturnValue({
-        sort: jest.fn().mockResolvedValue(docs),
-      });
+      const query = {
+        sort: jest.fn().mockReturnThis(),
+        limit: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockResolvedValue(docs),
+      };
+      trainingModel.find.mockReturnValue(query);
 
       const result = await service.listTrainings(VALID_ID);
+
+      expect(query.sort).toHaveBeenCalledWith({ startTime: -1 });
+      expect(query.limit).toHaveBeenCalledWith(2000);
 
       expect(trainingModel.find).toHaveBeenCalledWith({
         user: expect.any(Object),

@@ -157,7 +157,15 @@ export async function fetchAtcoderSubmissions(
         `${BASE}/atcoder-api/v3/user/submissions?user=${encodeURIComponent(handle)}&from_second=${from}`,
       )) as AtcoderSubmission[];
       if (!Array.isArray(batch)) throw new Error('unexpected answer');
-      all.push(...batch);
+      // the answer carries more, and these stay in memory by the thousand
+      for (const s of batch)
+        all.push({
+          id: s.id,
+          epoch_second: s.epoch_second,
+          problem_id: s.problem_id,
+          contest_id: s.contest_id,
+          result: s.result,
+        });
       if (batch.length < PAGE_SIZE) break;
       from = batch[batch.length - 1].epoch_second + 1;
     }

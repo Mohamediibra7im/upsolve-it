@@ -163,6 +163,31 @@ describe('usernames for existing accounts', () => {
     expect(user.username).toBe('Late_User');
   });
 
+  it('finds an account by username or email without reading the others', async () => {
+    await users.collection.insertMany(
+      Array.from({ length: 200 }, (_, i) => ({
+        username: `filler_${i}`,
+        email: `filler_${i}@example.com`,
+        emailVerified: true,
+        password: 'x',
+      })),
+    );
+    const db = users.db.db!;
+    await db.command({ profile: 2 });
+    for (const name of ['FILLER_7', 'Filler_8@example.com'])
+      await expect(auth.login(name, 'wrong', '10.0.0.3')).rejects.toThrow();
+    await db.command({ profile: 0 });
+
+    const lookups = await db
+      .collection('system.profile')
+      .find({ 'command.find': 'users' })
+      .toArray();
+    expect(lookups.length).toBeGreaterThanOrEqual(2);
+    for (const lookup of lookups)
+      expect(lookup.docsExamined).toBeLessThanOrEqual(1);
+    await users.deleteMany({ username: /^filler_/ });
+  });
+
   it('refuses a second account with the same username in another case', async () => {
     await expect(
       users.create({

@@ -347,6 +347,24 @@ describe('backend regression contracts (disposable replica set)', () => {
     expect(JSON.stringify(plan.queryPlanner.winningPlan)).toContain('token_1');
   });
 
+  it('reads streaks without writing anything', async () => {
+    const stats = app.get(UserStatsService);
+    expect(await stats.getStreakPayload(uid())).toMatchObject({
+      trainingStreak: 0,
+      bestStreak: 0,
+      consistencyScore: 0,
+      activeDays: [],
+    });
+    expect(await model('UserStats').countDocuments()).toBe(0);
+
+    await stats.recordTrainingCompleted(uid());
+    const before = await model('UserStats').findOne().lean();
+    expect(await stats.getStreakPayload(uid())).toMatchObject({
+      trainingStreak: 1,
+    });
+    expect(await model('UserStats').findOne().lean()).toEqual(before);
+  });
+
   it('keeps version-zero legacy sessions usable until explicitly revoked', async () => {
     const legacy = await app.get(JwtService).signAsync({ userId: uid() });
     expect(

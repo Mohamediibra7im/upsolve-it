@@ -34,7 +34,7 @@ const getTrainingSubmissionStatus = async (
     // cannot be had, the Codeforces problems of the session are still checked.
     const atcoder = problems.some((p) => p.judge === "atcoder")
       ? await apiFetcher<{ submissions: SessionSubmission[] }>(
-          "/api/atcoder/submissions",
+          `/api/atcoder/submissions?since=${Math.floor(trainingStartTime / 1000)}`,
         )
           .then((r) => r.submissions)
           .catch(() => [])

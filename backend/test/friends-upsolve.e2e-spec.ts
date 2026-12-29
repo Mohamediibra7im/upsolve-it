@@ -199,6 +199,30 @@ describe("friends' upsolve numbers", () => {
       });
     });
 
+    it('looks a name up by its index, not by reading every account', async () => {
+      const me = await user('index_reader');
+      await db.model('User').init();
+      await db.model('User').collection.insertMany(
+        Array.from({ length: 200 }, (_, i) => ({
+          username: `crowd_${i}`,
+          codeforcesHandle: `crowd_cf_${i}`,
+          isVerified: true,
+        })),
+      );
+      await db.db!.command({ profile: 2 });
+      await friends.sendRequest(me, 'CROWD_cf_7');
+      await friends.sendRequest(me, 'CROWD_8');
+      await db.db!.command({ profile: 0 });
+
+      const lookups = await db
+        .db!.collection('system.profile')
+        .find({ 'command.find': 'users' })
+        .toArray();
+      expect(lookups.length).toBeGreaterThanOrEqual(3);
+      for (const lookup of lookups)
+        expect(lookup.docsExamined).toBeLessThanOrEqual(1);
+    });
+
     it('answers a name that proved no handle the same way as an unused one', async () => {
       const sender = await account({ username: 'sender_three' });
       await account({ username: 'unproven', codeforcesHandle: 'tourist' });

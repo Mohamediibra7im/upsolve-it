@@ -30,6 +30,7 @@ function TopicRow({ topic, bands }: { topic: Topic; bands: RatingBand[] }) {
     <li className="break-inside-avoid border-b border-line">
       <Link
         href={catalogHref({ ...NO_QUERY, tag: topic.tag })}
+        prefetch={false}
         className="group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-2.5 py-4 sm:grid-cols-[minmax(0,17rem)_4.5rem_minmax(0,1fr)] sm:items-center sm:gap-x-6"
       >
         <span className="flex min-w-0 items-center gap-1.5">
@@ -103,7 +104,11 @@ export default async function Page() {
               Topics are the tags Codeforces puts on its problems. AtCoder
               problems carry none, so they are not counted here; they are still
               in{" "}
-              <Link href="/problems?judge=atcoder" className="t-link">
+              <Link
+                href="/problems?judge=atcoder"
+                prefetch={false}
+                className="t-link"
+              >
                 Problems
               </Link>
               .

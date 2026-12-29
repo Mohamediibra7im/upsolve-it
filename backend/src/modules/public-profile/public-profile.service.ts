@@ -3,9 +3,12 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { AdminService } from '../admin/admin.service';
 import { profileFields } from '../auth/auth.service';
-import { User, type UserDocument } from '../auth/schemas/user.schema';
+import {
+  NAME_COLLATION,
+  User,
+  type UserDocument,
+} from '../auth/schemas/user.schema';
 import { isValidCodeforcesHandleFormat } from '../friends/utils/codeforces-handle';
-import { escapeRegex } from '../friends/utils/escape-regex';
 import { UserStatsService } from '../user-stats/user-stats.service';
 
 /** How long the numbers built from a member's history are kept. */
@@ -44,9 +47,7 @@ export class PublicProfileService {
    */
   async getByHandle(handle: string, judge = 'codeforces') {
     // Codeforces' rule is the wider of the two: every AtCoder handle fits it.
-    const name = isValidCodeforcesHandleFormat(handle)
-      ? new RegExp(`^${escapeRegex(handle)}$`, 'i')
-      : null;
+    const name = isValidCodeforcesHandleFormat(handle) ? handle : null;
     // an unverified account could carry someone else's handle
     const owner =
       name && judge === 'codeforces'
@@ -58,6 +59,7 @@ export class PublicProfileService {
       owner &&
       (await this.userModel
         .findOne({ ...owner, publicProfile: true })
+        .collation(NAME_COLLATION)
         .select(
           'codeforcesHandle isVerified avatar rating maxRating rank organization displayName bio links glyphAvatar',
         )

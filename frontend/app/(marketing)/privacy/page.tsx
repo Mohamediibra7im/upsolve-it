@@ -292,9 +292,10 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         <p>
           Two things stay after that. The audit log keeps its lines about the
           account (sign-ins with their IP address, friend requests and the
-          deletion itself), so abuse can still be looked into. And a room you
-          trained in keeps your line, named &ldquo;Deleted account&rdquo;, until
-          the room is removed two days after it opened.
+          deletion itself), so abuse can still be looked into; each line is
+          deleted a year after it was written. And a room you trained in keeps
+          your line, named &ldquo;Deleted account&rdquo;, until the room is
+          removed two days after it opened.
         </p>
         <p>To ask what we hold about you, write to us through the {contact}.</p>
       </>

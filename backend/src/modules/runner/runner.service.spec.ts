@@ -112,6 +112,27 @@ describe('RunnerService', () => {
     );
   });
 
+  it('gives every input together 25 seconds, less than the proxy waits', async () => {
+    const budget = jest.spyOn(AbortSignal, 'timeout');
+    fetchMock = jest
+      .spyOn(global, 'fetch')
+      .mockImplementation(() => answer(ran()));
+    const runner = new RunnerService(config({ ONLINECOMPILER_API_KEY: 'k' }));
+    await runner.run('cpp17', 'x', ['1', '2', '3']);
+    expect(budget.mock.calls).toEqual([[25_000]]);
+    const signals = fetchMock.mock.calls.map(
+      ([, init]) => (init as RequestInit).signal,
+    );
+    expect(new Set(signals).size).toBe(1);
+
+    budget.mockReturnValue(AbortSignal.abort());
+    fetchMock.mockRejectedValue(new Error('aborted'));
+    await expect(runner.run('cpp17', 'x', ['1', '2'])).rejects.toThrow(
+      'took too long',
+    );
+    budget.mockRestore();
+  });
+
   it('needs a key in production, and uses the public allowance without one elsewhere', async () => {
     fetchMock = jest
       .spyOn(global, 'fetch')

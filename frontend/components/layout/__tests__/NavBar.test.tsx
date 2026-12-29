@@ -7,7 +7,7 @@ jest.mock("@/hooks/auth", () => ({
   useUser: () => ({ ...auth, logout: jest.fn(), syncProfile: jest.fn() }),
 }));
 jest.mock("@/hooks/data", () => ({
-  useUpsolvedProblems: () => ({ upsolvedProblems: [], isLoading: false }),
+  useUpsolveWaiting: () => ({ waiting: 3, isLoading: false }),
 }));
 jest.mock("@/hooks/data/useDaily", () => ({
   __esModule: true,

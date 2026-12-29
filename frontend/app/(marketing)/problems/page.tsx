@@ -61,6 +61,7 @@ function Bands({ page, query }: { page: CatalogPage; query: CatalogQuery }) {
         return (
           <Link
             key={band.min}
+            prefetch={false}
             href={catalogHref({
               ...query,
               page: 1,
@@ -135,6 +136,7 @@ function Row({ p, query }: { p: CatalogProblem; query: CatalogQuery }) {
         {p.tags.map((tag) => (
           <Link
             key={tag}
+            prefetch={false}
             href={`${catalogHref({ ...query, page: 1, tag })}#results`}
             aria-current={query.tag === tag ? "true" : undefined}
             className={cn(
@@ -206,6 +208,7 @@ function Pager({ page, query }: { page: CatalogPage; query: CatalogQuery }) {
     ) : (
       <Link
         href={`${catalogHref({ ...query, page: to })}#results`}
+        prefetch={false}
         className="u-btn u-btn--sm"
         rel={icon === "left" ? "prev" : "next"}
       >
@@ -320,6 +323,7 @@ export default async function Page({ searchParams }: Props) {
                   {filtered && page.total > 0 && (
                     <Link
                       href="/problems"
+                      prefetch={false}
                       scroll={false}
                       className="u-btn u-btn--sm"
                     >
@@ -345,6 +349,7 @@ export default async function Page({ searchParams }: Props) {
                   action={
                     <Link
                       href={catalogHref(NO_QUERY)}
+                      prefetch={false}
                       scroll={false}
                       className="u-btn u-btn--sm"
                     >

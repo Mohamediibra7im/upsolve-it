@@ -35,6 +35,15 @@ describe("appPageMetadata", () => {
       title: "Training",
       description: "Build a focused practice session.",
     });
+    // drawn once for the whole site, not again for every private page
+    const images = [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: `Training | ${SITE_NAME}`,
+      },
+    ];
     expect(meta.title).toBe("Training");
     expect(meta.description).toBe("Build a focused practice session.");
     expect(meta.robots).toEqual(NO_INDEX_ROBOTS);
@@ -45,11 +54,13 @@ describe("appPageMetadata", () => {
       siteName: SITE_NAME,
       locale: "en_US",
       type: "website",
+      images,
     });
     expect(meta.twitter).toEqual({
       card: "summary_large_image",
       title: `Training | ${SITE_NAME}`,
       description: "Build a focused practice session.",
+      images,
     });
   });
 });
@@ -78,7 +89,7 @@ describe("route opengraph-image coverage", () => {
     return out;
   }
 
-  it("gives every non-redirect screen an opengraph-image.tsx", () => {
+  it("gives every indexed screen its own opengraph-image.tsx, and no other", () => {
     const pageDirs = findPageDirs(appDir).filter((d) => !redirectOnly.has(d));
     expect(pageDirs.length).toBeGreaterThanOrEqual(30);
     for (const dir of pageDirs) {
@@ -86,7 +97,10 @@ describe("route opengraph-image coverage", () => {
         dir === "(marketing)"
           ? path.join(appDir, "opengraph-image.tsx")
           : path.join(appDir, dir, "opengraph-image.tsx");
-      expect(fs.existsSync(ogFile)).toBe(true);
+      const page = fs.readFileSync(path.join(appDir, dir, "page.tsx"), "utf8");
+      // a page that is not indexed names the site's main image instead
+      const own = !page.includes("appPageMetadata(");
+      expect([dir, fs.existsSync(ogFile)]).toEqual([dir, own]);
     }
   });
 });

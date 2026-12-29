@@ -91,9 +91,13 @@ export class TrainingsService {
   }
 
   async listTrainings(userId: string) {
+    // ponytail: the newest 2,000 sessions, years of training every day; send
+    // the list in pages when somebody gets near that
     return await this.trainingModel
       .find({ user: new Types.ObjectId(userId) })
-      .sort({ startTime: -1 });
+      .sort({ startTime: -1 })
+      .limit(2000)
+      .lean();
   }
 
   async deleteTraining(userId: string, trainingId: string) {

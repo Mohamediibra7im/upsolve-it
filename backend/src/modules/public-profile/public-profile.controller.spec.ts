@@ -89,25 +89,30 @@ describe('public profile endpoints', () => {
           useValue: {
             // Answers the way Mongo would for the service's filter.
             findOne: (filter: {
-              codeforcesHandle?: RegExp;
-              'links.atcoder'?: RegExp;
+              codeforcesHandle?: string;
+              'links.atcoder'?: string;
               isVerified?: boolean;
               atcoderVerified?: boolean;
               publicProfile: boolean;
             }) => {
+              // the collation compares names without regard to case
+              const same = (wanted: string | undefined, name: string) =>
+                (wanted ?? name).toLowerCase() === name.toLowerCase();
               const found =
                 [optedIn, optedOut, atcoderOnly, atcoderTyped].find(
                   (u) =>
-                    (filter.codeforcesHandle?.test(u.codeforcesHandle) ??
-                      true) &&
-                    (filter['links.atcoder']?.test(u.links.atcoder ?? '') ??
-                      true) &&
+                    same(filter.codeforcesHandle, u.codeforcesHandle) &&
+                    same(filter['links.atcoder'], u.links.atcoder ?? '') &&
                     u.isVerified === (filter.isVerified ?? u.isVerified) &&
                     u.atcoderVerified ===
                       (filter.atcoderVerified ?? u.atcoderVerified) &&
                     u.publicProfile === filter.publicProfile,
                 ) ?? null;
-              const query = { select: () => query, lean: () => found };
+              const query = {
+                collation: () => query,
+                select: () => query,
+                lean: () => found,
+              };
               return query;
             },
             updateOne,

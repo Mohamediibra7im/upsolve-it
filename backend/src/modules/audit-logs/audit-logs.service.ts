@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, type QueryFilter } from 'mongoose';
 import { AuditLog, AuditLogDocument } from './schemas/audit-log.schema';
@@ -15,13 +15,36 @@ export interface AuditLogFilters {
 }
 
 @Injectable()
-export class AuditLogsService {
+export class AuditLogsService implements OnModuleInit {
   private readonly logger = new Logger(AuditLogsService.name);
 
   constructor(
     @InjectModel(AuditLog.name)
     private readonly auditLogModel: Model<AuditLogDocument>,
   ) {}
+
+  /**
+   * Replaces the indexes older versions made: `createdAt` did not delete old
+   * entries, and two others repeated it and the one on `entity` and `action`.
+   */
+  async onModuleInit() {
+    try {
+      // the old `createdAt` index makes this fail once; it is dropped below
+      await this.auditLogModel.init().catch(() => undefined);
+      const indexes = await this.auditLogModel.collection.indexes();
+      const old = indexes.filter(
+        ({ name, expireAfterSeconds }) =>
+          name === 'entity_1' ||
+          name === 'createdAt_1' ||
+          (name === 'createdAt_-1' && expireAfterSeconds === undefined),
+      );
+      for (const { name } of old)
+        await this.auditLogModel.collection.dropIndex(name!);
+      if (old.length) await this.auditLogModel.createIndexes();
+    } catch (err) {
+      this.logger.error('Could not update the audit log indexes', err);
+    }
+  }
 
   async logAction(
     action: string,

@@ -175,6 +175,16 @@ describe('AtcoderService', () => {
     ]);
   });
 
+  it('answers only what came since a moment, for a running session', async () => {
+    submissions = [100, 200, 300].map((at) =>
+      submission(at, 'abc300_a', 'WA', at),
+    );
+    const since = await service.submissionsOf('someone', 0, 200);
+    expect(since.map((s) => s.creationTimeSeconds)).toEqual([200, 300]);
+    // the whole history is still there for whoever asks for it
+    expect(await service.submissionsOf('someone', 0)).toHaveLength(3);
+  });
+
   it('keeps what it knows when AtCoder Problems stops answering', async () => {
     submissions = [submission(1, 'abc300_a', 'AC', 100)];
     await service.submissionsOf('someone', 0);

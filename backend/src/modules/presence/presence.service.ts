@@ -113,6 +113,9 @@ export class PresenceService
     socket: Duplex,
     head: Buffer,
   ) => {
+    // A connection reset before `ws` takes over would otherwise raise an
+    // error nobody listens for, which ends the process.
+    socket.on('error', () => socket.destroy());
     void this.accept(req, socket, head).catch((err) => {
       this.logger.warn(`Presence handshake failed: ${String(err)}`);
       socket.destroy();
