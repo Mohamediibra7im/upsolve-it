@@ -172,12 +172,25 @@
 .a-stack > * + * {
   margin-top: 16px;
 }
+/* few lines beside a taller panel share its height */
+.a-split .a-rows {
+  flex: 1;
+}
 .a-half {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-/* two columns that each fill from the top, whatever the other one holds */
-.a-cols {
-  align-items: start;
+/* A panel with a list takes the whole width; two with nothing in them stand
+   side by side, and one alone grows. No panel waits on a longer neighbour. */
+.a-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.a-flow > * {
+  flex: 1 1 calc(50% - 8px);
+}
+.a-flow > :has(.a-rows, .a-facts) {
+  flex-basis: 100%;
 }
 .a-nums {
   display: grid;
@@ -219,6 +232,34 @@
   display: grid;
   gap: 8px;
 }
+/* two across; an odd one at the end takes the whole line */
+.a-rows--two,
+.a-flow .a-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.a-rows--two > :last-child:nth-child(odd),
+.a-flow .a-facts > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.a-panel > .a-pager {
+  margin-top: 16px;
+}
+/* all of them on one line, however many there are */
+.a-modes {
+  display: flex;
+  gap: 8px;
+}
+.a-modes > li {
+  flex: 1 1 0;
+}
+.a-modes b {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.a-modes b > span {
+  font: 800 32px/0.9 var(--font-display);
+}
 .a-row {
   display: flex;
   align-items: center;
@@ -227,6 +268,25 @@
   padding: 13px 14px;
   border-radius: var(--radius-md);
   background: var(--surface-sunk);
+}
+.a-row[data-chosen] {
+  box-shadow: inset 0 0 0 1px var(--accent-ink);
+}
+/* the browser's own box, with room around it for a finger */
+.a-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 -14px 0 -10px;
+  cursor: pointer;
+}
+.a-check > input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: inherit;
 }
 .a-row__text {
   display: grid;
@@ -575,19 +635,6 @@
 .a-rows--grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
 }
-.a-rows--tall {
-  max-height: 440px;
-  overflow-y: auto;
-}
-.a-big {
-  display: grid;
-  justify-items: end;
-  gap: 6px;
-}
-.a-big > b {
-  color: var(--ink);
-  font: 800 32px/0.9 var(--font-display);
-}
 .a-code {
   color: var(--ink);
   font: 700 22px/28px var(--font-mono);
@@ -818,8 +865,19 @@
   body:has(.a-dock) .u-toasts {
     bottom: calc(var(--a-dock) + 12px);
   }
-  .a-split {
+  .a-split,
+  .a-rows--two,
+  .a-flow .a-facts {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .a-flow > * {
+    flex-basis: 100%;
+  }
+  .a-modes {
+    flex-wrap: wrap;
+  }
+  .a-modes > li {
+    flex-basis: 236px;
   }
   .a-picked {
     bottom: calc(var(--a-dock) + 12px);

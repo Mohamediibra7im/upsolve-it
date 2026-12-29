@@ -10,7 +10,17 @@ import { apiClient } from "@/lib/apiClient";
 import { solveHref } from "@/lib/catalog";
 import { JUDGE_NAMES, type Judge } from "@/types/Contest";
 import { AdminHead } from "./AdminFrame";
-import { Load, Panel, Period, plural, Quiet, Rating, Row, ago } from "./parts";
+import {
+  Load,
+  Paged,
+  Panel,
+  Period,
+  plural,
+  Quiet,
+  Rating,
+  Row,
+  ago,
+} from "./parts";
 
 type Ref = { judge: Judge; contestId: number | string; index: string };
 type Problem = Ref & {
@@ -55,8 +65,8 @@ export default function ProblemsPage() {
 
   const list = (problems: Problem[], by: "failed" | "skipped") =>
     problems.length ? (
-      <ul className="a-rows" data-busy={page.busy || undefined}>
-        {problems.map((p) => (
+      <Paged items={problems} size={12}>
+        {(p) => (
           <Row
             key={keyOf(p)}
             title={
@@ -84,8 +94,8 @@ export default function ProblemsPage() {
               {p.index}
             </a>
           </Row>
-        ))}
-      </ul>
+        )}
+      </Paged>
     ) : (
       <Quiet>None in this period.</Quiet>
     );
@@ -95,7 +105,7 @@ export default function ProblemsPage() {
       <AdminHead />
       <Load from={page} what="problems">
         {(data) => (
-          <div className="a-stack">
+          <>
             <div className="a-bar">
               <p className="t-muted flex-1">
                 {plural(data.problems, "problem")} came up in sessions of the
@@ -103,45 +113,45 @@ export default function ProblemsPage() {
               </p>
               <Period options={PERIODS} value={days} onChange={setDays} />
             </div>
-            <div className="a-split a-half">
+            <div className="a-flow" data-busy={page.busy || undefined}>
               <Panel title="Failed most" aside="Tried and never solved">
                 {list(data.failed, "failed")}
               </Panel>
               <Panel title="Skipped most" aside="Never tried">
                 {list(data.skipped, "skipped")}
               </Panel>
-            </div>
-            <Panel
-              title="Statements that would not load"
-              aside={`Since the last restart. ${plural(data.statements, "statement")} saved`}
-            >
-              {data.unreadable.length ? (
-                <ul className="a-rows">
-                  {data.unreadable.map((p) => (
-                    <Row
-                      key={keyOf(p)}
-                      title={`${JUDGE_NAMES[p.judge]} ${p.contestId}${p.index}`}
-                      text={`${plural(p.times, "time")}, last ${ago(p.lastAt)}`}
-                    >
-                      <Link href={solveHref(p)} className="u-btn">
-                        Try it
-                      </Link>
-                      <Button
-                        variant="outline"
-                        disabled={busy === keyOf(p)}
-                        onClick={() => void clear(p)}
+              <Panel
+                title="Statements that would not load"
+                aside={`Since the last restart. ${plural(data.statements, "statement")} saved`}
+              >
+                {data.unreadable.length ? (
+                  <Paged items={data.unreadable}>
+                    {(p) => (
+                      <Row
+                        key={keyOf(p)}
+                        title={`${JUDGE_NAMES[p.judge]} ${p.contestId}${p.index}`}
+                        text={`${plural(p.times, "time")}, last ${ago(p.lastAt)}`}
                       >
-                        <Eraser />
-                        Clear saved copy
-                      </Button>
-                    </Row>
-                  ))}
-                </ul>
-              ) : (
-                <Quiet>Every statement loaded.</Quiet>
-              )}
-            </Panel>
-          </div>
+                        <Link href={solveHref(p)} className="u-btn">
+                          Try it
+                        </Link>
+                        <Button
+                          variant="outline"
+                          disabled={busy === keyOf(p)}
+                          onClick={() => void clear(p)}
+                        >
+                          <Eraser />
+                          Clear saved copy
+                        </Button>
+                      </Row>
+                    )}
+                  </Paged>
+                ) : (
+                  <Quiet>Every statement loaded.</Quiet>
+                )}
+              </Panel>
+            </div>
+          </>
         )}
       </Load>
     </>

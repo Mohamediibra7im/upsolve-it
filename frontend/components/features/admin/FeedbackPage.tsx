@@ -41,7 +41,7 @@ type Message = {
 };
 type FeedbackData = { messages: Message[]; open: number; closed: number };
 
-const PAGE = 20;
+const PAGE = 12;
 const KINDS = {
   bug: { label: "Bug", variant: "failed", Icon: Bug },
   idea: { label: "Idea", variant: "accent", Icon: Lightbulb },

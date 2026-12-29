@@ -104,6 +104,12 @@ export const EVENTS: Record<string, Kind> = {
     text: (whom) => `ended a session of ${whom}`,
     tone: "pending",
   },
+  END_OPEN_SESSIONS: {
+    area: "Training",
+    label: "All open sessions ended by an admin",
+    text: () => "ended every session left open",
+    tone: "pending",
+  },
   CLEAR_STATEMENT: {
     area: "ProblemStatement",
     label: "Saved statement cleared",

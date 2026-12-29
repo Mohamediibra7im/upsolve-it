@@ -8,6 +8,7 @@ import { sentenceOf } from "./events";
 import {
   Load,
   Num,
+  Paged,
   Panel,
   plural,
   Quiet,
@@ -54,98 +55,89 @@ export default function SecurityPage() {
               <Num label="Open log-ins" value={openLogins} />
               <Num label="Locked accounts" value={locked.length} />
             </div>
-            <div className="a-split a-half a-cols">
-              <div className="a-stack">
-                <Panel title="Wrong passwords" aside="Last 7 days, most first">
-                  {failed.length ? (
-                    <ul className="a-rows">
-                      {failed.map((f) => (
-                        <Row
-                          key={f.user._id}
-                          user={f.user}
-                          text={`${plural(f.times, "time")} from ${plural(f.addresses, "address", "addresses")}, last ${ago(f.last)}`}
-                          side={
-                            f.user.locked && <StandingBadge user={f.user} />
-                          }
-                        >
-                          {signOut(f.user)}
-                          {does.canLock(f.user) && !f.user.locked && (
-                            <Button
-                              variant="destructive"
-                              onClick={() => does.lock(f.user)}
-                            >
-                              <Lock />
-                              Lock
-                            </Button>
-                          )}
-                        </Row>
-                      ))}
-                    </ul>
-                  ) : (
-                    <Quiet>Nobody typed a wrong password this week.</Quiet>
-                  )}
-                </Panel>
-                <Panel
-                  title="Passwords and emails changed"
-                  aside="Newest first"
-                >
-                  {changes.length ? (
-                    <ul className="a-rows">
-                      {changes.map((c, i) => (
-                        <Row
-                          key={i}
-                          user={c.user}
-                          text={`${capital(sentenceOf(c.action))}, ${ago(c.at)}`}
-                        />
-                      ))}
-                    </ul>
-                  ) : (
-                    <Quiet>None yet.</Quiet>
-                  )}
-                </Panel>
-              </div>
-              <div className="a-stack">
-                <Panel title="Open log-ins" aside="Most devices first">
-                  {logins.length ? (
-                    <ul className="a-rows">
-                      {logins.map((l) => (
-                        <Row
-                          key={l.user._id}
-                          user={l.user}
-                          text={`${plural(l.count, "device")}, newest ${ago(l.last)}`}
-                        >
-                          {signOut(l.user)}
-                        </Row>
-                      ))}
-                    </ul>
-                  ) : (
-                    <Quiet>Nobody is logged in.</Quiet>
-                  )}
-                </Panel>
-                <Panel title="Locked accounts">
-                  {locked.length ? (
-                    <ul className="a-rows">
-                      {locked.map((u) => (
-                        <Row
-                          key={u._id}
-                          user={u}
-                          text="Cannot log in until you unlock them"
-                        >
+            <div className="a-flow">
+              <Panel title="Wrong passwords" aside="Last 7 days, most first">
+                {failed.length ? (
+                  <Paged items={failed}>
+                    {(f) => (
+                      <Row
+                        key={f.user._id}
+                        user={f.user}
+                        text={`${plural(f.times, "time")} from ${plural(f.addresses, "address", "addresses")}, last ${ago(f.last)}`}
+                        side={f.user.locked && <StandingBadge user={f.user} />}
+                      >
+                        {signOut(f.user)}
+                        {does.canLock(f.user) && !f.user.locked && (
                           <Button
-                            variant="outline"
-                            onClick={() => does.unlock(u)}
+                            variant="destructive"
+                            onClick={() => does.lock(f.user)}
                           >
-                            <LockOpen />
-                            Unlock
+                            <Lock />
+                            Lock
                           </Button>
-                        </Row>
-                      ))}
-                    </ul>
-                  ) : (
-                    <Quiet>Nobody is locked out.</Quiet>
-                  )}
-                </Panel>
-              </div>
+                        )}
+                      </Row>
+                    )}
+                  </Paged>
+                ) : (
+                  <Quiet>Nobody typed a wrong password this week.</Quiet>
+                )}
+              </Panel>
+              <Panel title="Open log-ins" aside="Most devices first">
+                {logins.length ? (
+                  <Paged items={logins} size={12}>
+                    {(l) => (
+                      <Row
+                        key={l.user._id}
+                        user={l.user}
+                        text={`${plural(l.count, "device")}, newest ${ago(l.last)}`}
+                      >
+                        {signOut(l.user)}
+                      </Row>
+                    )}
+                  </Paged>
+                ) : (
+                  <Quiet>Nobody is logged in.</Quiet>
+                )}
+              </Panel>
+              <Panel title="Passwords and emails changed" aside="Newest first">
+                {changes.length ? (
+                  <Paged items={changes}>
+                    {(c, i) => (
+                      <Row
+                        key={i}
+                        user={c.user}
+                        text={`${capital(sentenceOf(c.action))}, ${ago(c.at)}`}
+                      />
+                    )}
+                  </Paged>
+                ) : (
+                  <Quiet>None yet.</Quiet>
+                )}
+              </Panel>
+              <Panel title="Locked accounts">
+                {locked.length ? (
+                  <Paged items={locked}>
+                    {(u) => (
+                      <Row
+                        key={u._id}
+                        user={u}
+                        text="Cannot log in until you unlock them"
+                      >
+                        <Button
+                          variant="outline"
+                          onClick={() => does.unlock(u)}
+                        >
+                          <LockOpen />
+                          Unlock
+                        </Button>
+                      </Row>
+                    )}
+                  </Paged>
+                ) : (
+                  <Quiet>Nobody is locked out.</Quiet>
+                )}
+              </Panel>
             </div>
           </div>
         )}

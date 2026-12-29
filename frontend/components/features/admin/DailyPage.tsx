@@ -9,6 +9,7 @@ import {
   at,
   DayBars,
   Load,
+  Paged,
   Panel,
   plural,
   Quiet,
@@ -107,33 +108,32 @@ export default function DailyPage() {
                   : "No problems were drawn on this day."}
               </Quiet>
             )}
-            <div className="a-split">
-              <DayBars
-                title="Solved, last 30 days"
-                days={days.map((d) => ({ day: d.day, count: d.solved }))}
-                unit={["solve", "solves"]}
-                chosen={shown}
-                onChoose={setDay}
-              />
-              <Panel
-                title="Who solved them"
-                aside={plural(solvers.length, "solve")}
-              >
-                {solvers.length ? (
-                  <ul className="a-rows a-rows--tall">
-                    {solvers.map((s) => (
-                      <Row
-                        key={`${s.user._id}${s.judge}`}
-                        user={s.user}
-                        text={`${JUDGE_NAMES[s.judge]}, ${at(s.solvedAt)}`}
-                      />
-                    ))}
-                  </ul>
-                ) : (
-                  <Quiet>Nobody yet.</Quiet>
-                )}
-              </Panel>
-            </div>
+            <Panel
+              title="Who solved them"
+              aside={plural(solvers.length, "solve")}
+            >
+              {solvers.length ? (
+                // a new day starts at its own first page
+                <Paged key={shown} items={solvers}>
+                  {(s) => (
+                    <Row
+                      key={`${s.user._id}${s.judge}`}
+                      user={s.user}
+                      text={`${JUDGE_NAMES[s.judge]}, ${at(s.solvedAt)}`}
+                    />
+                  )}
+                </Paged>
+              ) : (
+                <Quiet>Nobody yet.</Quiet>
+              )}
+            </Panel>
+            <DayBars
+              title="Solved, last 30 days"
+              days={days.map((d) => ({ day: d.day, count: d.solved }))}
+              unit={["solve", "solves"]}
+              chosen={shown}
+              onChoose={setDay}
+            />
           </div>
         )}
       </Load>

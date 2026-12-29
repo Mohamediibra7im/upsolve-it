@@ -193,6 +193,7 @@ export function Row({
   title,
   text,
   side,
+  pick,
   children,
 }: {
   Icon?: LucideIcon;
@@ -203,11 +204,23 @@ export function Row({
   text?: ReactNode;
   /** A badge or a time: stays on the same line on a phone. */
   side?: ReactNode;
+  /** Makes the line one that can be chosen, with a box in front. */
+  pick?: { label: string; chosen: boolean; onChoose: () => void };
   /** Buttons. */
   children?: ReactNode;
 }) {
   return (
-    <li className="a-row">
+    <li className="a-row" data-chosen={pick?.chosen || undefined}>
+      {pick && (
+        <label className="a-check">
+          <input
+            type="checkbox"
+            aria-label={pick.label}
+            checked={pick.chosen}
+            onChange={pick.onChoose}
+          />
+        </label>
+      )}
       {Icon && (
         <span className="a-tile" data-lead={lead || undefined}>
           <Icon aria-hidden="true" />
@@ -316,18 +329,21 @@ export function Pager({
   page,
   pageSize,
   total,
+  stay = false,
   onPage,
 }: {
   page: number;
   pageSize: number;
   total: number;
+  /** One list of several on a page: does not jump to the top of it. */
+  stay?: boolean;
   onPage: (page: number) => void;
 }) {
   const last = Math.max(1, Math.ceil(total / pageSize));
   if (last === 1) return null;
   const go = (to: number) => {
     onPage(to);
-    scrollTo({ top: 0 });
+    if (!stay) scrollTo({ top: 0 });
   };
   return (
     <div className="a-pager">
@@ -356,6 +372,44 @@ export function Pager({
         </Button>
       </nav>
     </div>
+  );
+}
+
+/** A list that is all here already, a page at a time. In a panel it is two
+ *  across, so its height never depends on the panel beside it. */
+export function Paged<T>({
+  items,
+  size = 6,
+  className = "a-rows a-rows--two",
+  children,
+}: {
+  items: readonly T[];
+  size?: number;
+  className?: string;
+  children: (item: T, index: number) => ReactNode;
+}) {
+  const [at, setAt] = useState(1);
+  const list = useRef<HTMLUListElement>(null);
+  // a list that got shorter steps back instead of showing nothing
+  const page = Math.min(at, Math.max(1, Math.ceil(items.length / size)));
+  return (
+    <>
+      <ul ref={list} className={className}>
+        {items.slice((page - 1) * size, page * size).map(children)}
+      </ul>
+      <Pager
+        stay
+        page={page}
+        pageSize={size}
+        total={items.length}
+        onPage={(to) => {
+          setAt(to);
+          // on a phone the list is taller than the screen: back to its start
+          if (list.current && list.current.getBoundingClientRect().top < 0)
+            list.current.scrollIntoView();
+        }}
+      />
+    </>
   );
 }
 

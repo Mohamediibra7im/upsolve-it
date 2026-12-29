@@ -7,7 +7,16 @@ import { useAdmin } from "@/hooks/admin/useAdmin";
 import type { Judge } from "@/types/Contest";
 import { AdminHead } from "./AdminFrame";
 import { AdminState } from "./AdminState";
-import { Face, Load, plural, Rating, Row, span, type Person } from "./parts";
+import {
+  Face,
+  Load,
+  Paged,
+  plural,
+  Rating,
+  Row,
+  span,
+  type Person,
+} from "./parts";
 import { modeName } from "./SessionText";
 
 type Room = {
@@ -137,11 +146,13 @@ export default function RoomsPage() {
               deleted two days after it was made.
             </p>
             {rooms.length ? (
-              <ul className="a-cards a-cards--wide items-start">
-                {rooms.map((r) => (
-                  <RoomCard key={r.code} room={r} now={now} />
-                ))}
-              </ul>
+              <Paged
+                items={rooms}
+                size={12}
+                className="a-cards a-cards--wide items-start"
+              >
+                {(r) => <RoomCard key={r.code} room={r} now={now} />}
+              </Paged>
             ) : (
               <AdminState
                 title="No rooms yet"

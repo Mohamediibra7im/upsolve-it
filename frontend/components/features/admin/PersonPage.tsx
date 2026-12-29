@@ -31,6 +31,7 @@ import {
   nameOf,
   notConfirmed,
   Num,
+  Paged,
   Panel,
   Quiet,
   Rating,
@@ -244,81 +245,75 @@ export default function PersonPage({ id }: { id: string }) {
               />
             </div>
 
-            <div className="a-split a-half a-cols">
-              <div className="a-stack">
-                <Facts user={user} does={does} />
-                <Panel title="Sessions" aside="The last 10">
-                  {sessions.length ? (
-                    <ul className="a-rows">
-                      {sessions.map((s) => (
-                        <SessionText key={s._id} session={s} />
-                      ))}
-                    </ul>
-                  ) : (
-                    <Quiet>No sessions yet.</Quiet>
-                  )}
-                </Panel>
-                {!does.isMe(user) && (
-                  <Panel title="Rights and removal">
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant="outline"
-                        onClick={() => does.changeRole(user)}
-                      >
-                        <ShieldCheck />
-                        {user.role === "admin" ? "Remove admin" : "Make admin"}
-                      </Button>
-                      {does.canLock(user) && (
-                        <Button
-                          variant="destructive"
-                          onClick={() => does.remove(user)}
-                        >
-                          <Trash2 />
-                          Delete account
-                        </Button>
-                      )}
-                    </div>
-                  </Panel>
+            <div className="a-flow">
+              <Facts user={user} does={does} />
+              <Panel title="Devices" aside="Logged in right now">
+                {logins.length ? (
+                  <Paged items={logins}>
+                    {(l) => (
+                      <Row
+                        key={l._id}
+                        Icon={MonitorSmartphone}
+                        title={deviceName(l.deviceInfo)}
+                        text={`Since ${at(l.createdAt)}${l.ipAddress ? `, from ${l.ipAddress}` : ""}`}
+                      />
+                    )}
+                  </Paged>
+                ) : (
+                  <Quiet>Not logged in anywhere.</Quiet>
                 )}
-              </div>
-              <div className="a-stack">
-                <Panel title="Devices" aside="Logged in right now">
-                  {logins.length ? (
-                    <ul className="a-rows">
-                      {logins.map((l) => (
-                        <Row
-                          key={l._id}
-                          Icon={MonitorSmartphone}
-                          title={deviceName(l.deviceInfo)}
-                          text={`Since ${at(l.createdAt)}${l.ipAddress ? `, from ${l.ipAddress}` : ""}`}
-                        />
-                      ))}
-                    </ul>
-                  ) : (
-                    <Quiet>Not logged in anywhere.</Quiet>
-                  )}
+              </Panel>
+              <Panel title="Sessions" aside="Newest first">
+                {sessions.length ? (
+                  <Paged items={sessions}>
+                    {(s) => <SessionText key={s._id} session={s} />}
+                  </Paged>
+                ) : (
+                  <Quiet>No sessions yet.</Quiet>
+                )}
+              </Panel>
+              <Panel title="What happened" aside="Newest first">
+                {events.length ? (
+                  <Paged items={events}>
+                    {(e, i) => (
+                      <EventRow
+                        key={i}
+                        event={e}
+                        // in someone's own story, they are "they"
+                        actor={
+                          e.performedBy === user._id
+                            ? null
+                            : e.performedByHandle
+                        }
+                      />
+                    )}
+                  </Paged>
+                ) : (
+                  <Quiet>Nothing was written down yet.</Quiet>
+                )}
+              </Panel>
+              {!does.isMe(user) && (
+                <Panel title="Rights and removal">
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => does.changeRole(user)}
+                    >
+                      <ShieldCheck />
+                      {user.role === "admin" ? "Remove admin" : "Make admin"}
+                    </Button>
+                    {does.canLock(user) && (
+                      <Button
+                        variant="destructive"
+                        onClick={() => does.remove(user)}
+                      >
+                        <Trash2 />
+                        Delete account
+                      </Button>
+                    )}
+                  </div>
                 </Panel>
-                <Panel title="What happened" aside="Newest first">
-                  {events.length ? (
-                    <ul className="a-rows">
-                      {events.map((e, i) => (
-                        <EventRow
-                          key={i}
-                          event={e}
-                          // in someone's own story, they are "they"
-                          actor={
-                            e.performedBy === user._id
-                              ? null
-                              : e.performedByHandle
-                          }
-                        />
-                      ))}
-                    </ul>
-                  ) : (
-                    <Quiet>Nothing was written down yet.</Quiet>
-                  )}
-                </Panel>
-              </div>
+              )}
             </div>
           </div>
         )}

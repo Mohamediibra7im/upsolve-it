@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import {
   formatTrainingModeLabel,
@@ -35,18 +35,21 @@ export function SessionText({
   session: s,
   user,
   text,
+  pick,
   children,
 }: {
   session: SessionRow;
   /** Names the person; without it the line starts with the mode. */
   user?: Person | null;
   text?: ReactNode;
+  pick?: ComponentProps<typeof Row>["pick"];
   children?: ReactNode;
 }) {
   const solved = `${s.solvedCount} of ${plural(s.problems, "problem")} solved`;
   return (
     <Row
       user={user}
+      pick={pick}
       title={modeName(s.trainingMode)}
       text={
         text ?? (

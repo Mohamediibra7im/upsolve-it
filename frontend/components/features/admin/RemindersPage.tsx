@@ -11,6 +11,7 @@ import {
   at,
   Load,
   Num,
+  Paged,
   Panel,
   plural,
   Quiet,
@@ -131,8 +132,8 @@ export default function RemindersPage() {
               }
             >
               {data.people.length ? (
-                <ul className="a-rows a-rows--grid">
-                  {data.people.map((u) => (
+                <Paged items={data.people} size={12}>
+                  {(u) => (
                     <Row
                       key={u._id}
                       user={u}
@@ -142,8 +143,8 @@ export default function RemindersPage() {
                           : "Never got one"
                       }
                     />
-                  ))}
-                </ul>
+                  )}
+                </Paged>
               ) : (
                 <Quiet>Nobody is due within a day.</Quiet>
               )}
