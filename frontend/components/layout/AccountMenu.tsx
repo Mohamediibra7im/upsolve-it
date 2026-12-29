@@ -171,8 +171,8 @@ export default function AccountMenu(p: Props) {
                 key={i}
                 className={cn(
                   "h-2 rounded-[1px]",
-                  done ? "bg-accent" : "bg-surface-sunk",
-                  i === 6 && !done && "outline outline-1 outline-accent/60",
+                  done ? "bg-primary" : "bg-surface-sunk",
+                  i === 6 && !done && "outline outline-1 outline-primary/60",
                 )}
               />
             ))}

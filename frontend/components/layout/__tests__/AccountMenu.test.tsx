@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import AccountMenu from "../AccountMenu";
+import type { Daily } from "@/hooks/data/useDaily";
 import type { User } from "@/types/User";
 
 const user = {
@@ -12,7 +13,7 @@ const user = {
   role: "user",
 } as User;
 
-const show = () =>
+const show = (daily?: Daily) =>
   render(
     <AccountMenu
       user={user}
@@ -20,6 +21,7 @@ const show = () =>
       admin={false}
       loading={false}
       waiting={2}
+      daily={daily}
       syncing={false}
       onSync={jest.fn()}
       onLogout={jest.fn()}
@@ -40,6 +42,19 @@ describe("AccountMenu", () => {
     expect(name.title).toBe("Expert 1650");
     // nothing under the name: no rank words, no rating
     expect(trigger().textContent).not.toMatch(/expert|1650/i);
+  });
+
+  it("lights the days of the week that were kept", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    show({ solvedDays: [today], done: true, current: 1 } as Daily);
+    fireEvent.pointerDown(trigger(), pointer);
+    act(() => jest.runOnlyPendingTimers());
+    const days = [...document.querySelectorAll(".grid-cols-7 > i")];
+    // `bg-accent` is the hover fill of menus here: dark, not volt
+    expect(days.map((day) => day.classList.contains("bg-primary"))).toEqual([
+      ...Array(6).fill(false),
+      true,
+    ]);
   });
 
   it("leaves no focus on its button after a click outside closes it", () => {
