@@ -180,10 +180,7 @@ function Row({ p, query }: { p: CatalogProblem; query: CatalogQuery }) {
           title={`Open on ${JUDGE_NAME[p.judge]}`}
           className="u-btn u-btn--sm u-btn--icon flex-none max-lg:!size-10"
         >
-          <BrandIcon
-            name={p.judge}
-            className="size-[18px] max-lg:size-5"
-          />
+          <BrandIcon name={p.judge} className="size-[18px] max-lg:size-5" />
         </a>
       </span>
     </li>
