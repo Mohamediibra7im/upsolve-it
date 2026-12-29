@@ -1146,13 +1146,44 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.01em;
   }
-  /* The fire, outside in. Ash until today is done, then alight. */
+  /* The fire, outside in. Each length of streak has its three colours; until
+     today is done the flame is ash and only its ember keeps the colour. */
   .u-fire {
     flex: none;
     width: 32px;
     height: 32px;
+    overflow: visible;
+  }
+  .u-fire[data-tier="1"] {
+    --f1: #ff7a2f;
+    --f2: #ff9d4a;
+    --f3: #ffd9a0;
+  }
+  .u-fire[data-tier="2"] {
+    --f1: #ff9a2a;
+    --f2: #ffc53d;
+    --f3: var(--accent);
+  }
+  .u-fire[data-tier="3"] {
+    --f1: #ffb020;
+    --f2: var(--accent);
+    --f3: var(--ink);
+  }
+  .u-fire[data-tier="4"] {
+    --f1: var(--accent);
+    --f2: #e6ff8a;
+    --f3: var(--ink);
+  }
+  .u-fire[data-tier="5"] {
+    --f1: var(--accent);
+    --f2: var(--ink);
+    --f3: #fff;
+  }
+  .u-fire[data-tier="5"][data-lit] {
+    filter: drop-shadow(0 0 5px rgb(200 245 42 / 0.6));
   }
   .u-fire > path {
+    transform-origin: 12px 22.8px;
     fill: #4a5042;
     transition: fill 0.3s;
   }
@@ -1160,16 +1191,44 @@
     fill: var(--line-strong);
   }
   .u-fire > path:nth-child(3) {
-    fill: var(--ink-muted);
+    fill: var(--f1);
+    animation: u-ember 2.6s ease-in-out infinite;
   }
-  [data-done] > .u-fire > path {
-    fill: #ffb020;
+  .u-fire[data-lit] > path {
+    fill: var(--f1);
+    animation: u-burn 1.9s ease-in-out infinite;
   }
-  [data-done] > .u-fire > path:nth-child(2) {
-    fill: var(--accent);
+  .u-fire[data-lit] > path:nth-child(2) {
+    fill: var(--f2);
+    animation-duration: 1.3s;
+    animation-direction: reverse;
   }
-  [data-done] > .u-fire > path:nth-child(3) {
-    fill: var(--ink);
+  .u-fire[data-lit] > path:nth-child(3) {
+    fill: var(--f3);
+    animation-duration: 0.9s;
+  }
+  @keyframes u-burn {
+    0%,
+    100% {
+      transform: none;
+    }
+    20% {
+      transform: scale(0.95, 1.07) skewX(-5deg);
+    }
+    42% {
+      transform: scale(1.03, 0.93) skewX(3deg);
+    }
+    66% {
+      transform: scale(0.96, 1.09) skewX(6deg);
+    }
+    84% {
+      transform: scale(1.02, 0.96) skewX(-3deg);
+    }
+  }
+  @keyframes u-ember {
+    50% {
+      opacity: 0.45;
+    }
   }
   .u-menu.u-acct.u-daily {
     width: 400px;
@@ -1235,6 +1294,9 @@
     color: var(--ground);
     stroke-width: 3;
   }
+  .u-dailyp .u-acct-lbl {
+    line-height: 1.4;
+  }
   .u-dailyp > li[data-solved] .u-acct-lbl {
     color: var(--solved);
   }
@@ -1290,27 +1352,44 @@
     /* the streak over its month, each the full width */
     .u-daily__strip {
       grid-template-columns: minmax(0, 1fr);
-      gap: 14px;
+      gap: 18px;
     }
   }
-  /* the streak as a figure: the number in the headline type */
+  /* the streak as a figure: its flame, the number in the headline type, and
+     what they say under them */
   .u-streakfig {
-    display: flex;
-    align-items: flex-end;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: 14px 6px;
+  }
+  .u-streakfig > .u-fire {
+    width: 60px;
+    height: 60px;
+    margin: 0 0 -3px -9px;
   }
   .u-streakfig > b {
     font: 800 64px/0.8 var(--font-display);
     font-variant-numeric: tabular-nums;
     color: var(--accent);
   }
-  .u-streakfig > span {
+  .u-streakfig > p {
     display: grid;
-    gap: 4px;
+    grid-column: 1 / -1;
+    gap: 6px;
     font: 700 18px/1 var(--font-display);
     letter-spacing: 0.04em;
     text-transform: uppercase;
     white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    .u-streakfig {
+      grid-template-columns: auto auto minmax(0, 1fr);
+      column-gap: 10px;
+    }
+    .u-streakfig > p {
+      grid-column: auto;
+    }
   }
   .u-streakfig small {
     font: 500 11px/1 var(--font-mono);

@@ -1,5 +1,6 @@
 import {
   clock,
+  flameTier,
   monthGrid,
   shiftMonth,
   timeLeft,
@@ -88,5 +89,16 @@ describe("timeLeft", () => {
     expect(timeLeft(59 * 60_000 + 59_000)).toBe("59m");
     expect(timeLeft(20_000)).toBe("under a minute");
     expect(timeLeft(-5)).toBe("under a minute");
+  });
+});
+
+describe("flameTier", () => {
+  it("changes the flame on the day the streak reaches it, not before", () => {
+    const tiers = [0, 1, 6, 7, 29, 30, 99, 100, 364, 365, 900];
+    expect(tiers.map((d) => flameTier(d).tier)).toEqual([
+      1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5,
+    ]);
+    expect(flameTier(82).next).toEqual({ name: "Volt", from: 100 });
+    expect(flameTier(365).next).toBeNull();
   });
 });

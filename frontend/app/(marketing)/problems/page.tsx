@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Code2, ExternalLink, Tags } from "lucide-react";
+import { ArrowLeft, ArrowRight, Code2, Tags, X } from "lucide-react";
 import CatalogFilters from "@/components/features/catalog/CatalogFilters";
 import QueueButton from "@/components/features/catalog/QueueButton";
 import SolvedMark, {
@@ -32,23 +32,24 @@ type Props = {
 };
 
 const n = (value: number) => value.toLocaleString("en-US");
+/** "3.8K": a count in the room a phone has for it. */
+const short = (value: number) =>
+  value.toLocaleString("en-US", { notation: "compact" });
 
 // id · name · topics · rating · buttons, from 1024px; stacked below that
 const COLUMNS =
   "lg:grid-cols-[8rem_minmax(0,4fr)_minmax(0,5fr)_4.5rem_13rem] lg:gap-x-6";
 
 /**
- * The rating spread of what the other filters keep, one column per rank
- * colour. A column is also a filter: it sets the range to its band, and the
- * chosen one clears it again.
+ * The rating spread of what the other filters keep: one track, each rank's
+ * piece as long as its share of the problems. A piece is also a filter: it
+ * sets the range to its band, and the chosen one clears it again.
  */
 function Bands({ page, query }: { page: CatalogPage; query: CatalogQuery }) {
-  const most = Math.max(1, ...page.bands.map((band) => band.count));
+  // nothing found: equal pieces, so the track still fills its row
+  const found = page.bands.some((band) => band.count);
   return (
-    <nav
-      aria-label="Rating bands"
-      className="grid grid-cols-7 gap-1 sm:gap-2 lg:gap-3"
-    >
+    <nav aria-label="Rating bands" className="flex gap-[3px]">
       {page.bands.map((band, i) => {
         const chosen = query.min === band.min && query.max === band.max;
         const inRange =
@@ -70,34 +71,31 @@ function Bands({ page, query }: { page: CatalogPage; query: CatalogQuery }) {
             data-rank={rankKey(band.min)}
             aria-current={chosen ? "true" : undefined}
             aria-label={`${rankName(band.min)}, ${range}: ${n(band.count)} problems${chosen ? ". Chosen: clears the rating range" : ""}`}
-            className={cn(
-              "group grid min-w-0 gap-1.5 transition-opacity",
-              !inRange && "opacity-40 hover:opacity-100",
-            )}
+            style={{ flexGrow: found ? band.count : 1 }}
+            className="group grid min-w-9 basis-0 gap-2 transition-[flex-grow] duration-300 md:min-w-[5.5rem]"
           >
-            <span className="flex h-14 items-end rounded-sm bg-surface-sunk lg:h-[72px]">
-              <i
-                className="block w-full rounded-sm bg-[var(--rank)]"
-                style={{
-                  height: `${band.count ? Math.max(4, (band.count / most) * 100) : 0}%`,
-                }}
-              />
+            <span
+              className={cn(
+                "flex h-11 items-center justify-center font-heading text-[17px] font-extrabold leading-none transition-colors group-first:rounded-l group-last:rounded-r md:h-[52px] md:justify-between md:px-3 md:text-2xl",
+                !band.count
+                  ? "text-ink-faint shadow-[inset_0_0_0_1px_var(--line)]"
+                  : inRange
+                    ? "bg-[var(--rank)] text-ground group-hover:brightness-110"
+                    : "bg-surface shadow-[inset_0_-5px_0_var(--rank)] group-hover:bg-surface-sunk",
+              )}
+            >
+              <span className="md:hidden">{short(band.count)}</span>
+              <span className="max-md:hidden">{n(band.count)}</span>
+              {chosen && <X className="size-[18px] max-md:hidden" />}
             </span>
             <span
               className={cn(
-                "t-num border-t-2 pt-1.5 text-[11px] leading-4 sm:text-[13px]",
-                chosen
-                  ? "border-ink"
-                  : "border-transparent group-hover:border-line-strong",
+                "t-num text-[11px] font-semibold leading-4 max-md:text-center md:text-[13px]",
+                chosen ? "text-ink" : "text-ink-muted group-hover:text-ink",
               )}
             >
-              <span className="block truncate font-semibold">
-                <span className="md:hidden">{band.min}</span>
-                <span className="max-md:hidden">{range}</span>
-              </span>
-              <span className="block truncate text-ink-muted">
-                {n(band.count)}
-              </span>
+              <span className="md:hidden">{range.split("–")[0]}</span>
+              <span className="max-md:hidden">{range}</span>
             </span>
           </Link>
         );
@@ -116,7 +114,7 @@ function Row({ p, query }: { p: CatalogProblem; query: CatalogQuery }) {
       )}
     >
       <span className="t-num t-sm flex min-w-0 items-center gap-2 text-ink-muted">
-        <BrandIcon name={p.judge} className="text-ink" />
+        {/* the judge's mark is on its button, at the end of the row */}
         <span className="sr-only">{JUDGE_NAME[p.judge]}</span>
         <span className="truncate">{problemId(p)}</span>
         <SolvedMark problem={p} />
@@ -182,7 +180,10 @@ function Row({ p, query }: { p: CatalogProblem; query: CatalogQuery }) {
           title={`Open on ${JUDGE_NAME[p.judge]}`}
           className="u-btn u-btn--sm u-btn--icon flex-none max-lg:!size-10"
         >
-          <ExternalLink aria-hidden="true" />
+          <BrandIcon
+            name={p.judge}
+            className="size-[18px] max-lg:size-5"
+          />
         </a>
       </span>
     </li>
