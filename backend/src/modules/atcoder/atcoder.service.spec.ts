@@ -1,5 +1,9 @@
 import { AtcoderService, codeforcesRating } from './atcoder.service';
-import { homeContest } from '../../common/utils/atcoder-api';
+import {
+  clipDifficulty,
+  homeContest,
+  unclipDifficulty,
+} from '../../common/utils/atcoder-api';
 
 const answer = (body: unknown) =>
   Promise.resolve({
@@ -15,15 +19,36 @@ const submission = (id: number, task: string, result: string, at: number) => ({
 });
 
 describe('codeforcesRating', () => {
-  it('stretches AtCoder difficulty onto the Codeforces scale, in hundreds', () => {
-    expect([650, 900, 1150, 1400, 2800].map(codeforcesRating)).toEqual([
-      1200, 1400, 1600, 1800, 2900,
-    ]);
+  const at = (...difficulties: number[]) => difficulties.map(codeforcesRating);
+
+  it('puts easy tasks a few hundred above their AtCoder number', () => {
+    expect(at(400, 650, 800, 1200)).toEqual([1000, 1200, 1300, 1600]);
   });
 
-  it('stays between 800 and 3500', () => {
-    expect(codeforcesRating(5)).toBe(800);
-    expect(codeforcesRating(4383)).toBe(3500);
+  it('puts the middle closer to it, where the old line was 200 too high', () => {
+    expect(at(1400, 1600, 2000, 2400)).toEqual([1700, 1800, 2100, 2400]);
+  });
+
+  it('meets it at the hard end', () => {
+    expect(at(2800, 3200)).toEqual([2800, 3100]);
+  });
+
+  it('reads the squeezed low end as 800, the lowest Codeforces rating', () => {
+    expect(at(0, 5, 100, 300)).toEqual([800, 800, 800, 800]);
+    expect(at(350)).toEqual([900]);
+  });
+
+  it('never passes 3500, and a harder task never reads as an easier one', () => {
+    expect(at(4383)).toEqual([3500]);
+    const all = at(...Array.from({ length: 460 }, (_, i) => i * 10));
+    expect(all).toEqual([...all].sort((a, b) => a - b));
+  });
+
+  it('undoes the squeeze AtCoder Problems applies under 400', () => {
+    for (const real of [-300, 0, 250, 400, 1900])
+      expect(
+        Math.abs(unclipDifficulty(clipDifficulty(real)) - real),
+      ).toBeLessThan(5);
   });
 });
 
