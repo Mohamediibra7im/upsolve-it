@@ -10,6 +10,9 @@ const problem = (extra: Partial<UpsolveProblem>): UpsolveProblem => ({
   tags: [],
   url: "https://codeforces.com/problemset/problem/1996/D",
   solvedTime: null,
+  type: "PROGRAMMING",
+  points: 0,
+  problemsetName: "",
   ...extra,
 });
 const inASession = sessionProblemKeys([

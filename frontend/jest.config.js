@@ -8,8 +8,13 @@ const config = {
   },
   testMatch: ['**/__tests__/**/*.test.{ts,tsx}', '**/*.test.{ts,tsx}'],
   transformIgnorePatterns: [
-    '/node_modules/(?!(@testing-library|react-markdown|remark-|rehype-|unified|bail|is-plain-obj|trough|micromark|decode-named-character-reference|character-entities|property-information|comma-separated-tokens|space-separated-tokens|hast-util-|mdast-util-)/)',
+    '/node_modules/(?!(@testing-library|@wasm-fmt|react-markdown|remark-|rehype-|unified|bail|is-plain-obj|trough|micromark|decode-named-character-reference|character-entities|property-information|comma-separated-tokens|space-separated-tokens|hast-util-|mdast-util-)/)',
   ],
 };
 
-module.exports = require('next/jest')({ dir: './' })(config);
+// next/jest puts a pattern of its own in front that leaves every package
+// untransformed, so the list above has to be set again after it.
+module.exports = async () => ({
+  ...(await require('next/jest')({ dir: './' })(config)()),
+  transformIgnorePatterns: config.transformIgnorePatterns,
+});
