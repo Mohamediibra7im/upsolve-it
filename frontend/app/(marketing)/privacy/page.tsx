@@ -86,10 +86,10 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
             are friends with.
           </>,
           <>
-            <B>Your rooms.</B> When you train in a room: who joined, and what
-            each person tried and solved there. A room is deleted two days after
-            it was opened. The session you ran in it stays in your training
-            history.
+            <B>Your rooms.</B> When you train in a room: who joined, when each
+            person last had it open, and what they tried and solved there. A
+            room is deleted two days after it was opened. The session you ran in
+            it stays in your training history.
           </>,
           <>
             <B>When you were last online.</B> Whether you are online right now

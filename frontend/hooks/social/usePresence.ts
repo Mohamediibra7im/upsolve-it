@@ -1,8 +1,15 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useSWRConfig } from "swr";
 import { apiFetcher, resolveApiUrl } from "@/lib/apiClient";
 
-type PresenceEvent = { userId: string; online: boolean; lastSeenAt: string };
+type PresenceEvent = {
+  type?: undefined;
+  userId: string;
+  online: boolean;
+  lastSeenAt: string;
+};
+/** A room this person is in changed; what changed is read, not sent. */
+type RoomEvent = { type: "room"; code: string };
 type Row = { _id: string };
 
 /** The lists that show who is online, and where each keeps its people. */
@@ -11,10 +18,32 @@ const LISTS = [
   ["/api/admin/users?limit=0", "users"],
 ] as const;
 
+const isRoom = (key: unknown) =>
+  typeof key === "string" && key.startsWith("/api/rooms/");
+
+let socketOpen = false;
+const watchers = new Set<() => void>();
+const setSocketOpen = (open: boolean) => {
+  socketOpen = open;
+  watchers.forEach((tell) => tell());
+};
+
+/** Whether changes are being pushed right now, so a page need not keep asking. */
+export const useSocketOpen = () =>
+  useSyncExternalStore(
+    (tell) => {
+      watchers.add(tell);
+      return () => watchers.delete(tell);
+    },
+    () => socketOpen,
+    () => false,
+  );
+
 /**
  * Keeps one socket open while someone is signed in. Holding it is what makes
  * them "online"; what arrives on it is friends (and, for an admin, everyone)
- * coming and going, which is written straight into the lists already loaded.
+ * coming and going, which is written straight into the lists already loaded,
+ * and word that a room they are in changed, which reads that room again.
  */
 export function usePresence(userId?: string) {
   const { mutate } = useSWRConfig();
@@ -34,9 +63,15 @@ export function usePresence(userId?: string) {
         tries = 0;
         // whatever changed while there was no socket
         for (const [key] of LISTS) void mutate(key);
+        void mutate(isRoom);
+        setSocketOpen(true);
       };
       ws.onmessage = (message) => {
-        const event = JSON.parse(message.data) as PresenceEvent;
+        const event = JSON.parse(message.data) as PresenceEvent | RoomEvent;
+        if (event.type === "room") {
+          void mutate(`/api/rooms/${event.code}`);
+          return;
+        }
         for (const [key, field] of LISTS)
           void mutate(
             key,
@@ -58,6 +93,7 @@ export function usePresence(userId?: string) {
       };
       ws.onclose = () => {
         if (stopped) return;
+        setSocketOpen(false);
         timer = setTimeout(
           async () => {
             // A socket cannot renew an expired session; an API call does,
@@ -73,6 +109,7 @@ export function usePresence(userId?: string) {
 
     return () => {
       stopped = true;
+      setSocketOpen(false);
       clearTimeout(timer);
       ws?.close();
     };

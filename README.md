@@ -309,7 +309,7 @@ All API endpoints are served under `/api`, and interactive OpenAPI documentation
 | `/api/upsolve` | Upsolve list CRUD, dismissal tracking, Codeforces & AtCoder contest/status sync (`POST /api/upsolve/sync`) and the re-solve schedule |
 | `/api/daily` | One problem of the day per judge and the streak kept by solving one each day |
 | `/api/rooms` | Rooms: create, join, start, report progress, vote to end, leave |
-| `/api/presence` | WebSocket: who is online, pushed to that account's friends and to admins |
+| `/api/presence` | WebSocket: who is online, pushed to that account’s friends and to admins, and word to the members of a room that it changed |
 | `/api/problems` | Public problem catalogue and topic list, and a problem's statement and samples |
 | `/api/run` | Runs a user's code on sample inputs in an outside sandbox (`/api/run/try` is the public version) |
 | `/api/atcoder` | AtCoder problems for training sets and the caller's own AtCoder submissions |
