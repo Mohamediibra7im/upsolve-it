@@ -15,7 +15,7 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}
  *  line up. The fills turn volt when the lane is hovered. */
 function Difficulty({ window }: { window?: [from: number, to: number] }) {
   const fill =
-    "bg-line-strong transition-colors group-hover:bg-primary group-focus-visible:bg-primary";
+    "bg-line-strong transition-colors group-hover:bg-accent-ink group-focus-visible:bg-accent-ink";
   // The same scale as the public modes page: 400 below your rating to 300 above.
   const at = (rating: number) => `${((rating + 400) / 700) * 100}%`;
   return (
@@ -141,7 +141,7 @@ export default function ModeSelector({
               chosen.current = true;
               onChange(mode.id as TrainingMode);
             }}
-            className="group u-panel text-left transition-colors hover:border-primary focus-visible:border-primary lg:row-span-5 lg:grid lg:grid-rows-subgrid"
+            className="group u-panel text-left transition-colors hover:border-accent-ink focus-visible:border-accent-ink lg:row-span-5 lg:grid lg:grid-rows-subgrid"
           >
             {/* below lg: one compact row */}
             <span className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 lg:hidden">
@@ -160,7 +160,7 @@ export default function ModeSelector({
             {/* from lg: five rows on the lanes' shared tracks */}
             <span className="hidden lg:contents">
               <Row>
-                <span className="grid size-10 place-items-center rounded-sm bg-surface-sunk transition-colors group-hover:bg-primary group-hover:text-primary-foreground group-focus-visible:bg-primary group-focus-visible:text-primary-foreground">
+                <span className="grid size-10 place-items-center rounded-sm bg-surface-sunk transition-colors group-hover:bg-accent-ink group-hover:text-primary-foreground group-focus-visible:bg-accent-ink group-focus-visible:text-primary-foreground">
                   <mode.icon className="size-5" aria-hidden="true" />
                 </span>
                 <b className="t-h2 mt-1 lg:max-xl:text-[20px]">{mode.name}</b>
@@ -207,7 +207,7 @@ export default function ModeSelector({
                 <Difficulty window={mode.window} />
               </Row>
               <Row>
-                <span className="u-btn u-btn--sm w-full justify-between transition-colors group-hover:border-primary">
+                <span className="u-btn u-btn--sm w-full justify-between transition-colors group-hover:border-accent-ink">
                   Choose <ArrowRight aria-hidden="true" />
                 </span>
               </Row>

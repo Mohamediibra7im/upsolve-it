@@ -36,6 +36,7 @@ import { rankKey, rankName } from "@/utils/rank";
 import type { User } from "@/types/User";
 import Brand from "./Brand";
 import { BUGS_URL } from "./publicLinks";
+import ThemeSwitch from "./ThemeSwitch";
 
 type Props = {
   /** Signed out when missing. */
@@ -236,6 +237,7 @@ export default function MobileMenu(p: Props) {
                   <Bug aria-hidden="true" />
                   Report a bug
                 </a>
+                <ThemeSwitch />
               </nav>
               <button
                 type="button"

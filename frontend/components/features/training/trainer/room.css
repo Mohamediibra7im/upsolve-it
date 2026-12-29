@@ -57,7 +57,7 @@ body:has(.room) {
   background: var(--surface);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent),
-    0 34px 80px rgba(0, 0, 0, 0.65),
+    0 34px 80px var(--shade),
     0 0 110px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .room .sw-col > .sw-panel {

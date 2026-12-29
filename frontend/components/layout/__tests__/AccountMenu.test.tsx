@@ -50,8 +50,8 @@ describe("AccountMenu", () => {
     fireEvent.pointerDown(trigger(), pointer);
     act(() => jest.runOnlyPendingTimers());
     const days = [...document.querySelectorAll(".grid-cols-7 > i")];
-    // `bg-accent` is the hover fill of menus here: dark, not volt
-    expect(days.map((day) => day.classList.contains("bg-primary"))).toEqual([
+    // `bg-accent` is the hover fill of menus here, not the mark
+    expect(days.map((day) => day.classList.contains("bg-accent-ink"))).toEqual([
       ...Array(6).fill(false),
       true,
     ]);

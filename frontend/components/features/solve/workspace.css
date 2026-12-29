@@ -359,6 +359,8 @@ span.sw-tab {
   margin: 0 1px;
   border-radius: 0;
   background: none;
+}
+:root:not([data-theme="light"]) .sw-prose img.tex-formula {
   filter: invert(1);
 }
 .sw-prose table {

@@ -40,7 +40,7 @@
   background: var(--solved);
 }
 .ins-steps li[data-comfort] .ins-steps__col i {
-  background: var(--accent);
+  background: var(--accent-ink);
 }
 .ins-steps li[data-comfort] .ins-steps__col {
   box-shadow: 0 0 28px color-mix(in srgb, var(--accent) 30%, transparent);
@@ -157,7 +157,7 @@
 .ins-lanes__track i {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--accent-ink);
 }
 
 /* --- session slots --- */

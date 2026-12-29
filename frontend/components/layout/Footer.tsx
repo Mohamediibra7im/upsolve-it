@@ -5,6 +5,7 @@ import Brand from "./Brand";
 import FooterAccount from "./FooterAccount";
 import FooterContest from "./FooterContest";
 import { BUGS_URL, guestLinks } from "./publicLinks";
+import { VisitorThemeSwitch } from "./ThemeSwitch";
 
 const REPO = "https://github.com/Mohamediibra7im/upsolve-it";
 const community = [
@@ -125,6 +126,7 @@ export default function Footer() {
 
         <div className="u-foot__base">
           <span>© {new Date().getFullYear()} Upsolve It · Free to use</span>
+          <VisitorThemeSwitch />
           <p>
             Built under the{" "}
             <a
