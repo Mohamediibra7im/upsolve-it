@@ -10,8 +10,11 @@ import {
 const MIN_GAP_MS = 15_000;
 /** A first read goes back through the whole history: up to 10,000 submissions. */
 const HISTORY_PAGES = 20;
-/** Handles kept in memory; the one read longest ago makes room for a new one. */
-const MAX_HANDLES = 500;
+/**
+ * Handles kept in memory; the one read longest ago makes room for a new one.
+ * A full history of 10,000 submissions is about 1 MB.
+ */
+const MAX_HANDLES = 200;
 
 /** Codeforces ratings at AtCoder 400, 800, 1200 and so on up to 3200. */
 const CODEFORCES_AT = [950, 1300, 1620, 1840, 2115, 2425, 2810, 3140];
@@ -88,11 +91,13 @@ export class AtcoderService {
    * Every submission of a handle, oldest first. The first call reads the whole
    * history; later ones only ask for what came after, and not more often than
    * every 15 seconds. If AtCoder Problems cannot be reached, what is already
-   * known is returned rather than nothing.
+   * known is returned rather than nothing. With `since` (in seconds) only what
+   * was sent from then on is returned.
    */
   async submissionsOf(
     handle: string,
     nowMs: number = Date.now(),
+    since = 0,
   ): Promise<JudgeSubmission[]> {
     const key = handle.trim().toLowerCase();
     const known = this.history.get(key);
@@ -118,7 +123,8 @@ export class AtcoderService {
     }
 
     const { problems } = await fetchAtcoderCatalog();
-    return submissions.map((s) => ({
+    const wanted = submissions.filter((s) => s.epoch_second >= since);
+    return wanted.map((s) => ({
       creationTimeSeconds: s.epoch_second,
       verdict:
         s.result === 'AC'
