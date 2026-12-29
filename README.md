@@ -66,7 +66,7 @@ Pick a mode on the training page and its lane opens with everything it needs. Se
 - **Solve workspace**: Read the statement, write code, and run it on the samples without leaving the site. Languages: C++ 20, C++ 17, Python, Java, Go and TypeScript. Code runs in an outside sandbox service, never on the API. Submitting still happens on the judge. `/try` shows it with no account.
 - **Daily problem and streak**: One Codeforces and one AtCoder problem a day, the same for everyone. Solve either one that UTC day to keep your streak.
 - **Rooms**: Up to 8 people train on the same set with one shared clock and live standings.
-- **Problem catalogue and contest calendar**: Public pages that list Codeforces and AtCoder problems (`/problems`, `/topics`) and every upcoming round (`/contests`).
+- **Problem catalogue and contest calendar**: Public pages that list Codeforces and AtCoder problems (`/problems`, `/topics`), open any of them in the site’s own editor, and list every upcoming round (`/contests`).
 
 ### Profiles
 - **Your profile**: Display name, bio, links (GitHub, LinkedIn, website and more), and a generated avatar picked from [glyph-avatar](https://github.com/nilbuild/glyph-avatar) or your Codeforces photo. Account, email, privacy, and session controls live on a separate **Settings** page.
@@ -90,7 +90,7 @@ Pick a mode on the training page and its lane opens with everything it needs. Se
 
 | Area | Routes |
 | --- | --- |
-| **Public** | `/` landing, `/modes`, `/ladder`, `/how-it-works`, `/faq`, `/about`, `/contact`, `/problems`, `/topics`, `/contests`, `/try`, `/u/<handle>`, `/privacy`, `/terms` |
+| **Public** | `/` landing, `/modes`, `/ladder`, `/how-it-works`, `/faq`, `/about`, `/contact`, `/problems`, `/problems/<judge>/<contest>/<index>` (one problem in the editor), `/topics`, `/contests`, `/try`, `/u/<handle>`, `/privacy`, `/terms` |
 | **Account** | `/login`, `/signup`, `/reset-password`, `/email` (reminder links) |
 | **App** | `/dashboard`, `/training`, `/training/reviews`, `/upsolve`, `/daily`, `/room/<code>`, `/statistics`, `/friends`, `/profile`, `/settings` |
 | **Admin** | `/admin/dashboard`, `/admin/users`, `/admin/announcements`, `/admin/logs` |
@@ -140,6 +140,7 @@ upsolve-it/
 ├── frontend/
 │   ├── app/
 │   │   ├── (marketing)/     # Landing, /modes, /ladder, /how-it-works, /faq, /about, /contact, /problems, /topics, /contests, /try, /u/[handle], /email, /privacy, /terms
+│   │   ├── (solve)/         # /problems/[judge]/[contestId]/[index]: one problem in the editor
 │   │   ├── (auth)/          # /login, /signup, /reset-password
 │   │   ├── (main)/          # /dashboard, /training, /upsolve, /daily, /room/[code], /statistics, /friends, /profile, /settings
 │   │   ├── admin/           # /admin/dashboard, /admin/users, /admin/announcements, /admin/logs

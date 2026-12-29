@@ -29,7 +29,7 @@ export const PUBLIC_PAGES = {
   "/problems": {
     title: "Problems",
     description:
-      "Browse Codeforces and AtCoder problems in one list: filter by judge, rating range and topic, search by name or id, and open any problem on its own judge.",
+      "Browse Codeforces and AtCoder problems in one list: filter by judge, rating range and topic, search by name or id, and solve any problem right here or on its own judge.",
   },
   "/topics": {
     title: "Topics",

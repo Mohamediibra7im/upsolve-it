@@ -345,7 +345,8 @@
     cursor: pointer;
     transition:
       border-color 0.15s,
-      background-color 0.15s;
+      background-color 0.15s,
+      color 0.15s;
   }
   .u-btn:hover {
     border-color: var(--ink);
