@@ -365,7 +365,22 @@ The site runs on our own server with Docker Compose. [`Dockerfile`](Dockerfile) 
 | `web` | `node frontend/server.js` | `127.0.0.1:3010`, behind the server's nginx (HTTPS) |
 | `api` | `node backend/dist/main` | Private: only `web` can reach it |
 
-Run exactly one `api`: login limits and the weekly reminder timer live in its memory. Its settings are in `.env.api` on the server, which is never committed. nginx must send `X-Forwarded-For $remote_addr`, or every visitor shares one login limit.
+Run exactly one `api`: login limits and the weekly reminder timer live in its memory. Its settings are in `.env.api` on the server, which is never committed. nginx must send `X-Forwarded-For $remote_addr`, or every visitor shares one login limit. It must also let the live socket through, or online status stays off and rooms only update every 4 seconds:
+
+```nginx
+location = /api/presence {
+    proxy_pass http://127.0.0.1:3010;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 1h;
+}
+```
+
+To check it, open a WebSocket to `/api/presence` without a session: the answer is 401, and 404 means nginx dropped the `Upgrade` header.
 
 [`deploy/deploy.sh`](deploy/deploy.sh) pulls `main`, builds, restarts, and goes back to the previous image if the new one is not healthy. The server runs its own copy, so after changing the script install it again:
 
