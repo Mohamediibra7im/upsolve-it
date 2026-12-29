@@ -40,7 +40,7 @@ export const PLATFORMS: ReadonlyArray<{
   },
   {
     key: "x",
-    label: "X",
+    label: "X (Twitter)",
     placeholder: "username",
     base: "https://x.com/",
     url: profileUrl("(?:x|twitter)\\.com"),

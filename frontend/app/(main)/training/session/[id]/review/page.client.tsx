@@ -295,7 +295,7 @@ export default function SessionReviewPage() {
                       {minutes(p.expectedTimeSeconds)}m
                     </span>
                   ) : isInUpsolveQueue(p) ? (
-                    <Badge variant="line">
+                    <Badge variant="line" className="u-badge--row">
                       <Check />
                       In your queue
                     </Badge>
