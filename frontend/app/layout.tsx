@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./sections.css";
 import { Barlow_Condensed, Barlow, JetBrains_Mono } from "next/font/google";
 import type React from "react";
 import type { Viewport } from "next";
@@ -7,6 +8,7 @@ import ThemeSync from "@/components/providers/ThemeSync";
 import { ToastProvider } from "@/components/providers/Toast";
 import Script from "next/script";
 import { THEME_SCRIPT } from "@/lib/theme";
+import { sectionMotion } from "@/lib/sectionMotion";
 import { cn } from "@/lib/utils";
 import PageTransition from "@/components/shared/PageTransition";
 import ErrorBoundary from "@/components/shared/ErrorBoundary";
@@ -71,6 +73,8 @@ export default function RootLayout({
             </AuthGuard>
           </div>
         </ToastProvider>
+        {/* last in the body: everything it holds back is above it */}
+        <script dangerouslySetInnerHTML={{ __html: `(${sectionMotion})()` }} />
         {process.env.NODE_ENV === "production" && (
           <Script
             defer

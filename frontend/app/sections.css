@@ -1,0 +1,125 @@
+/* Sections come in as you reach them, on every page: the heading, then its
+   text, then the panel beside or below it, then what is inside the panel, one
+   after the other. Each plays once and leaves nothing moving behind it.
+
+   The moves are here; lib/sectionMotion.ts holds each one until its element is
+   on screen and spaces them out. Without that script they all play as the page
+   opens, so nothing can stay hidden. Printing and reduced motion get none.
+
+   `translate` and `scale` are used instead of `transform`, so a hover or an
+   inline transform is left alone. They fill backwards only: once over, nothing
+   stays behind to trap a fixed or sticky child. :where() keeps every rule
+   weaker than an animation of the element's own. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* the words: up from below */
+  :where(main)
+    :where(
+      h1,
+      h2,
+      .t-eyebrow,
+      :is(h1, h2) ~ :is(p, div, ul, ol, dl, a, button),
+      :is(header, footer) > :is(p, div, dl, nav):not(:has(h1, h2)),
+      section > :is(p, ul, ol, dl)
+    ):where(:not(.contents, .sw *)) {
+    animation: sec-text 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  /* any other part of a section that has none of these inside it */
+  :where(main)
+    :where(
+      section,
+      header,
+      footer,
+      article,
+      .wrap,
+      .wrap > div,
+      section > div,
+      .contents
+    )
+    > :where(div, p, ul, ol, dl, form, figure):where(
+      :not(:has(h1, h2, .t-eyebrow, .u-panel, .u-stat, section, nav, tr, li))
+    ):where(:not(.contents, .sw *, .u-panel *, .u-stat *, .u-strip > *)) {
+    animation: sec-text 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  /* boxes and numbers: up from further below */
+  :where(main)
+    :where(
+      .u-panel,
+      .u-stat,
+      .u-strip > *,
+      .u-empty,
+      .u-rise,
+      nav:not(.u-panel nav, header nav),
+      aside > *
+    ) {
+    animation: sec-box 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  /* the second column of a section: in from its own side */
+  @media (min-width: 1024px) {
+    :where(main section.grid > :nth-child(2)):where(.u-panel, :has(> .u-panel))
+      :where(.u-panel:not(.u-panel .u-panel)),
+    :where(main section.grid > .u-panel:nth-child(2)) {
+      animation: sec-side 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+  }
+  /* what is inside: rows from the left, bars from where they start */
+  :where(main)
+    :where(
+      .u-table tbody tr:nth-child(-n + 30),
+      .u-prow,
+      .rv-a__row,
+      li:not(li li, nav li, .sw li)
+    ) {
+    animation: sec-row 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  :where(main)
+    :where(
+      .u-bar > i,
+      .u-lad__bar,
+      .ins-tiles__bar > i,
+      .ins-lanes__track > i,
+      .u-grow-x
+    ) {
+    transform-origin: left;
+    animation: sec-bar 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  :where(main) :where(.ins-steps__col, .u-grow-y) {
+    transform-origin: bottom;
+    animation: sec-column 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+}
+
+@keyframes sec-text {
+  from {
+    opacity: 0;
+    translate: 0 min(36px, 60%);
+  }
+}
+@keyframes sec-box {
+  from {
+    opacity: 0;
+    translate: 0 min(64px, 50%);
+    scale: 0.97;
+  }
+}
+@keyframes sec-side {
+  from {
+    opacity: 0;
+    translate: 90px 0;
+  }
+}
+@keyframes sec-row {
+  from {
+    opacity: 0;
+    translate: -44px 0;
+  }
+}
+@keyframes sec-bar {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes sec-column {
+  from {
+    scale: 1 0;
+  }
+}
