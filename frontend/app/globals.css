@@ -364,6 +364,7 @@
   .u-btn--primary:hover {
     background: var(--ink);
     border-color: var(--ink);
+    color: var(--ground);
   }
   .u-btn--ink {
     background: var(--ink);
@@ -539,7 +540,7 @@
     border-color: var(--ink-muted);
   }
   .u-select[data-state="open"] {
-    border-color: var(--accent);
+    border-color: var(--accent-ink);
   }
   .u-select[data-placeholder] {
     color: var(--ink-faint);
@@ -557,7 +558,7 @@
   }
   .u-select[data-state="open"] .u-select__chev {
     transform: rotate(180deg);
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   /* The open list, the same for a select and for a menu. The row under the
      pointer or the keyboard takes a volt edge; the chosen one a volt tick. */
@@ -596,7 +597,7 @@
   .u-menu__item[data-state="open"] {
     background: var(--surface-sunk);
     color: var(--ink);
-    box-shadow: inset 2px 0 0 var(--accent);
+    box-shadow: inset 2px 0 0 var(--accent-ink);
   }
   .u-menu__item[data-state="checked"] {
     color: var(--ink);
@@ -610,7 +611,7 @@
     display: flex;
     margin-left: auto;
     padding-left: 12px;
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .u-menu__label {
     padding: 8px 12px 6px;
@@ -657,7 +658,7 @@
     height: 48px;
     margin-bottom: -8px;
     padding-bottom: 8px;
-    border-color: var(--accent);
+    border-color: var(--accent-ink);
     border-bottom-color: var(--surface);
     border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
@@ -678,7 +679,7 @@
   }
   .u-acct-trigger[data-state="open"] .u-acct-caret {
     transform: rotate(180deg);
-    stroke: var(--accent);
+    stroke: var(--accent-ink);
   }
 
   .u-menu.u-acct {
@@ -687,7 +688,7 @@
     max-width: calc(100vw - 24px);
     min-width: var(--radix-dropdown-menu-trigger-width);
     padding: 0;
-    border-color: var(--accent);
+    border-color: var(--accent-ink);
     border-top: 0;
     border-radius: var(--radius-lg) 0 var(--radius-lg) var(--radius-lg);
     box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
@@ -700,7 +701,7 @@
     left: 0;
     width: calc(100% - var(--radix-dropdown-menu-trigger-width) + 1px);
     height: 1px;
-    background: var(--accent);
+    background: var(--accent-ink);
   }
   @keyframes u-acct-drop {
     from {
@@ -729,7 +730,7 @@
   .u-acct-item[data-highlighted] > svg:first-child,
   .u-acct-item[data-highlighted] > span:first-child,
   .u-acct-item[data-state="checked"] > svg:first-child {
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .u-acct .u-acct-aside {
     font: 500 11px/1 var(--font-mono);
@@ -771,7 +772,7 @@
     max-height: calc(100dvh - 72px);
     padding-bottom: max(14px, env(safe-area-inset-bottom));
     overflow-y: auto;
-    border-top: 3px solid var(--accent);
+    border-top: 3px solid var(--accent-ink);
     background: var(--surface);
   }
   .u-mobile[data-state="open"] {
@@ -902,7 +903,7 @@
   }
   .u-mobile__item[aria-current],
   .u-mobile__item[aria-current] > svg {
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .u-mobile__item:disabled {
     opacity: 0.45;
@@ -955,7 +956,7 @@
         "account account" auto
         "out out" auto / minmax(0, 1fr) auto;
       border-top: 0;
-      border-left: 3px solid var(--accent);
+      border-left: 3px solid var(--accent-ink);
       background: var(--ground);
     }
     .u-mobile__who {
@@ -1032,11 +1033,11 @@
     }
     .u-mobile__tiles > a:hover,
     .u-mobile__tiles[data-count] > a[aria-current] {
-      color: var(--accent);
+      color: var(--accent-ink);
     }
     .u-mobile__tiles > a:hover > svg {
       background: var(--accent-soft);
-      color: var(--accent);
+      color: var(--accent-ink);
     }
     .u-mobile__tiles > a[aria-current] > svg {
       background: var(--accent);
@@ -1325,7 +1326,7 @@
   .u-daily__clock svg {
     width: 15px;
     height: 15px;
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   /* Phones. The trigger is no longer at the right end of the bar (the menu
      button is), and the menu is as wide as the screen, so it cannot hang from
@@ -1336,14 +1337,14 @@
       height: 40px;
       margin-bottom: 0;
       padding-bottom: 0;
-      border-color: var(--accent);
+      border-color: var(--accent-ink);
       border-radius: var(--radius-md);
     }
     .u-menu.u-acct,
     .u-menu.u-acct.u-daily {
       width: calc(100vw - 24px);
       margin-top: 8px;
-      border-top: 1px solid var(--accent);
+      border-top: 1px solid var(--accent-ink);
       border-radius: var(--radius-lg);
     }
     .u-menu.u-acct::before {
@@ -1371,7 +1372,7 @@
   .u-streakfig > b {
     font: 800 64px/0.8 var(--font-display);
     font-variant-numeric: tabular-nums;
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .u-streakfig > p {
     display: grid;
@@ -1443,7 +1444,7 @@
     background: var(--accent);
   }
   .u-day[data-state="today"] {
-    box-shadow: inset 0 0 0 1px var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent-ink);
   }
   .u-day[data-state="before"],
   .u-day[data-state="future"] {
@@ -1584,7 +1585,7 @@
     position: absolute;
     inset: auto 6px 0;
     height: 2px;
-    background: var(--accent);
+    background: var(--accent-ink);
   }
   .u-sizes button:disabled {
     cursor: default;
@@ -1921,7 +1922,7 @@
     white-space: nowrap;
   }
   .u-admin .u-head__stats > div:first-child dd {
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .u-admin .u-head__desc,
   .u-admin .u-head__actions {
@@ -2128,8 +2129,8 @@
   .u-nav__zone {
     margin-left: -4px;
     padding: 3px 8px;
-    border: 1px solid var(--accent);
-    color: var(--accent);
+    border: 1px solid var(--accent-ink);
+    color: var(--accent-ink);
     font: 600 11px/14px var(--font-mono);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -2155,7 +2156,7 @@
     color: var(--ink);
   }
   .u-nav__links a[aria-current] {
-    border-bottom-color: var(--accent);
+    border-bottom-color: var(--accent-ink);
     color: var(--ink);
   }
   .u-nav__end {

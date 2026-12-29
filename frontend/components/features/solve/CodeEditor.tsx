@@ -48,7 +48,7 @@ const theme = EditorView.theme(
       lineHeight: "23px",
       overflow: "auto",
     },
-    ".cm-content": { padding: "14px 0", caretColor: "var(--accent)" },
+    ".cm-content": { padding: "14px 0", caretColor: "var(--accent-ink)" },
     ".cm-gutters": {
       backgroundColor: "var(--ground)",
       color: "var(--ink-faint)",
@@ -60,7 +60,7 @@ const theme = EditorView.theme(
       backgroundColor: "var(--surface)",
       color: "var(--ink)",
     },
-    ".cm-cursor": { borderLeftColor: "var(--accent)", borderLeftWidth: "2px" },
+    ".cm-cursor": { borderLeftColor: "var(--accent-ink)", borderLeftWidth: "2px" },
     "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground":
       { backgroundColor: "var(--accent-soft)" },
     // The site paints selected text dark for its volt highlight. The editor

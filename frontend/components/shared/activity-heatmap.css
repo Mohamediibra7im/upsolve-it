@@ -33,7 +33,7 @@
   outline: 1px solid var(--ink);
 }
 .act__grid i[data-today] {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
 }
 .act__month,

@@ -279,7 +279,7 @@ span.sw-tab {
   width: 4px;
   height: 17px;
   border-radius: 1px;
-  background: var(--accent);
+  background: var(--accent-ink);
 }
 .sw-field pre {
   margin: 0;
@@ -543,7 +543,7 @@ textarea.sw-field::placeholder {
   height: 14px;
   border-radius: 50%;
   border: 2px solid var(--line-strong);
-  border-top-color: var(--accent);
+  border-top-color: var(--accent-ink);
   animation: sw-spin 0.7s linear infinite;
 }
 @keyframes sw-spin {
