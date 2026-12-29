@@ -49,7 +49,9 @@ export default function ProfileHeader({
         <>
           <Link href="/settings" className="u-btn u-btn--sm u-btn--ghost">
             <Pencil aria-hidden="true" />
-            Edit profile
+            <span>
+              Edit<span className="max-sm:hidden"> profile</span>
+            </span>
           </Link>
           {user.publicProfile && user.codeforcesHandle && (
             <Link
@@ -57,7 +59,9 @@ export default function ProfileHeader({
               className="u-btn u-btn--sm u-btn--ghost"
             >
               <Eye aria-hidden="true" />
-              View public page
+              <span>
+                <span className="max-sm:hidden">View </span>public page
+              </span>
             </Link>
           )}
         </>

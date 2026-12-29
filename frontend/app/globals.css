@@ -2099,6 +2099,76 @@
       display: none;
     }
   }
+  /* A profile's links and the buttons after them. One row of buttons, except
+     on a phone: there the links are tiles that fill whole rows, whatever
+     their number, and the buttons share a row under them. */
+  .u-plinks,
+  .u-pacts {
+    display: contents;
+  }
+  @media (max-width: 639px) {
+    .u-plinks,
+    .u-pacts {
+      display: grid;
+      gap: 8px;
+      width: 100%;
+    }
+    .u-plinks[data-count="0"],
+    .u-pacts:empty {
+      display: none;
+    }
+    .u-pacts {
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+    }
+    .u-pacts > .u-btn {
+      height: 44px;
+      border-color: var(--line-strong);
+      font-size: 16px;
+    }
+    .u-plinks {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    .u-plinks > a {
+      grid-column: span 4;
+      flex-direction: column;
+      height: 76px;
+      padding: 0 2px;
+      border-color: transparent;
+      background: var(--surface-sunk);
+      font: 600 13px/16px var(--font-sans);
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    .u-plinks > a > :is(svg, span:first-child) {
+      width: 22px;
+      height: 22px;
+    }
+    .u-plinks[data-count="1"] > a {
+      grid-column: span 12;
+    }
+    .u-plinks:is([data-count="2"], [data-count="4"]) > a,
+    .u-plinks[data-count="5"] > a:nth-last-child(-n + 2) {
+      grid-column: span 6;
+    }
+    /* all seven: three, then four, the long names on the wider tiles */
+    .u-plinks[data-count="7"] > a:not([data-long]) {
+      grid-column: span 3;
+    }
+    .u-plinks[data-count="7"] > a[data-long] {
+      order: -1;
+    }
+  }
+  @media (max-width: 359px) {
+    .u-plinks > a {
+      font-size: 11px;
+    }
+    .u-pacts > .u-btn {
+      padding: 0 8px;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+  }
   /* An icon on a volt tile with one corner cut. */
   .u-notch {
     display: grid;
