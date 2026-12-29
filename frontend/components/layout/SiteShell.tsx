@@ -17,7 +17,7 @@ export default function SiteShell({
 }) {
   return (
     <>
-      <NavBar admin={admin} app={app} />
+      <NavBar admin={admin} />
       <main
         id="main-content"
         className={cn(

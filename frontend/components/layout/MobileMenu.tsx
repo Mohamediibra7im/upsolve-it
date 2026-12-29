@@ -6,6 +6,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import {
   BarChart3,
   BookOpen,
+  Bug,
   CalendarDays,
   CircleHelp,
   History,
@@ -34,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { rankKey, rankName } from "@/utils/rank";
 import type { User } from "@/types/User";
 import Brand from "./Brand";
+import { BUGS_URL } from "./publicLinks";
 
 type Props = {
   /** Signed out when missing. */
@@ -224,6 +226,16 @@ export default function MobileMenu(p: Props) {
                   />
                   {p.syncing ? "Syncing…" : "Sync profile"}
                 </button>
+                <a
+                  href={BUGS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="u-mobile__item"
+                  onClick={close}
+                >
+                  <Bug aria-hidden="true" />
+                  Report a bug
+                </a>
               </nav>
               <button
                 type="button"

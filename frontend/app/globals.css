@@ -822,8 +822,8 @@
     gap: 6px;
     padding: 6px 12px 0;
   }
-  /* Three across. Eight pages end in a row of two halves, and that is where
-     the longest title ("How it works") stands, so it has room at any width. */
+  /* Three across. Eight pages, and a visitor's five, end in a row of two
+     halves: the longest title ("How it works") stands there and has room. */
   .u-mobile__tiles {
     grid-area: pages;
     display: grid;
@@ -832,6 +832,7 @@
     padding: 0 12px 6px;
   }
   .u-mobile__tiles[data-count="8"] > a:nth-last-child(-n + 2),
+  .u-mobile__tiles[data-count="5"] > a:nth-last-child(-n + 2),
   .u-mobile__tiles[data-count="4"] > a {
     grid-column: span 3;
   }
@@ -920,7 +921,8 @@
     padding: 0 12px;
   }
   .u-mobile__chips > .u-mobile__item {
-    flex: 1 0 auto;
+    /* two across, whatever their number */
+    flex: 1 0 calc(50% - 3px);
     background: var(--surface-sunk);
   }
   /* the tile's cut corner would clip an outer ring */

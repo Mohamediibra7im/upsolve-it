@@ -10,16 +10,20 @@ import { useUser } from "@/hooks/auth";
 import { useUpsolvedProblems } from "@/hooks/data";
 import useDaily from "@/hooks/data/useDaily";
 import { useFriendRequests } from "@/hooks/social";
+import { cn } from "@/lib/utils";
 import AccountMenu from "./AccountMenu";
 import DailyStreak from "./DailyStreak";
 import Brand from "./Brand";
 import MobileMenu from "./MobileMenu";
-import { guestLinks } from "./publicLinks";
+import { visitorLinks } from "./publicLinks";
 
+/** The same on every page, public ones too: the bar never swaps under a member. */
 const memberLinks = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/training", label: "Training" },
   { href: "/upsolve", label: "Upsolve" },
+  { href: "/problems", label: "Problems" },
+  { href: "/contests", label: "Contests" },
   { href: "/statistics", label: "Statistics" },
   { href: "/training/reviews", label: "Reviews" },
   { href: "/friends", label: "Friends" },
@@ -39,18 +43,10 @@ function activeHref(pathname: string, links: { href: string }[]) {
 }
 
 /** One bar for every surface: public pages, the app and the admin. Never a sidebar. */
-export default function NavBar({
-  admin = false,
-  app = false,
-}: {
-  admin?: boolean;
-  /** Inside the app. On public pages a signed-in visitor keeps the public
-   *  links and gets their account menu plus a way back to the dashboard. */
-  app?: boolean;
-}) {
+export default function NavBar({ admin = false }: { admin?: boolean }) {
   const pathname = usePathname() ?? "";
   const [isSyncing, setIsSyncing] = useState(false);
-  const { user, logout, syncProfile } = useUser();
+  const { user, isLoading, logout, syncProfile } = useUser();
   const { toast } = useToast();
   const { incoming } = useFriendRequests(!!user);
   const requests = incoming.length;
@@ -59,7 +55,7 @@ export default function NavBar({
   const waiting = upsolvedProblems.filter((p) => !p.solvedTime).length;
   const { daily } = useDaily();
 
-  const links = admin ? adminLinks : app && user ? memberLinks : guestLinks;
+  const links = admin ? adminLinks : user ? memberLinks : visitorLinks;
   const current = activeHref(pathname, links);
   const count = requests > 0 && (
     <span className="u-count" aria-label={`${requests} friend requests`}>
@@ -93,7 +89,12 @@ export default function NavBar({
 
           <nav
             aria-label="Main navigation"
-            className="u-nav__links hidden xl:flex"
+            className={cn(
+              "u-nav__links hidden xl:flex",
+              // until it is known who this is, a member must not see a
+              // visitor's links
+              !admin && isLoading && "invisible",
+            )}
           >
             {links.map((link) => (
               <Link
@@ -141,7 +142,7 @@ export default function NavBar({
 
             <MobileMenu
               user={user}
-              title={admin ? "Admin" : app && user ? "Your training" : "Pages"}
+              title={admin ? "Admin" : user ? "Your training" : "Pages"}
               links={links}
               current={current}
               pathname={pathname}

@@ -260,6 +260,12 @@ export default function TrainingPage() {
             Training as{" "}
             <b className="text-ink">{user.codeforcesHandle ?? user.username}</b>
           </span>
+          <Link href="/modes" className="u-btn u-btn--sm">
+            How modes work
+          </Link>
+          <Link href="/ladder" className="u-btn u-btn--sm">
+            See the ladder
+          </Link>
         </PageHead>
       )}
 

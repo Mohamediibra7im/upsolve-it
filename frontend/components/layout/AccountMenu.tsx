@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   ArrowUpRight,
+  Bug,
   LayoutDashboard,
   LogOut,
   RefreshCw,
@@ -23,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { rankKey, rankName } from "@/utils/rank";
 import type { Daily } from "@/hooks/data/useDaily";
 import type { User } from "@/types/User";
+import { BUGS_URL } from "./publicLinks";
 
 type Props = {
   user: User;
@@ -118,6 +120,16 @@ export default function AccountMenu(p: Props) {
     </DropdownMenuItem>
   );
 
+  const bugItem = (
+    <DropdownMenuItem asChild className="u-acct-item">
+      <a href={BUGS_URL} target="_blank" rel="noopener noreferrer">
+        <Bug />
+        <span className="flex-1">Report a bug</span>
+        <ArrowUpRight className="u-acct-aside" />
+      </a>
+    </DropdownMenuItem>
+  );
+
   const signOut = (
     <DropdownMenuItem onSelect={p.onLogout} className="u-acct-item u-acct-out">
       <LogOut />
@@ -198,6 +210,7 @@ export default function AccountMenu(p: Props) {
           {codeforces}
           {adminItem}
           {syncItem}
+          {bugItem}
           <DropdownMenuSeparator />
           {signOut}
         </div>

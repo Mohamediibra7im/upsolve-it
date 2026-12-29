@@ -4,7 +4,7 @@ import BrandIcon from "@/components/shared/BrandIcon";
 import Brand from "./Brand";
 import FooterAccount from "./FooterAccount";
 import FooterContest from "./FooterContest";
-import { guestLinks } from "./publicLinks";
+import { BUGS_URL, guestLinks } from "./publicLinks";
 
 const REPO = "https://github.com/Mohamediibra7im/upsolve-it";
 const community = [
@@ -26,7 +26,7 @@ const columns = {
     { label: "About", href: "/about" },
     { label: "Contributors", href: "/about#contributors" },
     { label: "Contact", href: "/contact" },
-    { label: "Report a bug", href: `${REPO}/issues` },
+    { label: "Report a bug", href: BUGS_URL },
     { label: "Privacy", href: "/privacy" },
     { label: "Terms", href: "/terms" },
   ],

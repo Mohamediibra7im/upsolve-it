@@ -53,6 +53,7 @@ describe("MobileMenu", () => {
       "Dashboard",
       "Settings",
       "Sync profile",
+      "Report a bug",
     ]);
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
   });
