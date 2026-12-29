@@ -23,7 +23,10 @@ jest.mock("@/lib/apiClient", () => ({
   apiFetcher: (...args: unknown[]) => apiFetcher(...args),
 }));
 // the editor needs a real browser; what it holds is the draft either way
-jest.mock("../CodeEditor", () => ({ __esModule: true, default: () => null }));
+jest.mock("../CodeEditor", () => ({
+  __esModule: true,
+  default: () => <textarea className="cm-content" aria-label="code" />,
+}));
 
 const problem = {
   contestId: 4,
@@ -132,5 +135,65 @@ describe("Workspace", () => {
       screen.getByRole("button", { name: "Copy expected output" }),
     );
     await waitFor(() => expect(writeText).toHaveBeenLastCalledWith("YES\n"));
+  });
+
+  describe("shortcuts", () => {
+    const ctrl = { ctrlKey: true };
+
+    it("Ctrl or Cmd with Enter runs the code, once while a run is going", async () => {
+      apiFetcher.mockReturnValue(new Promise(() => {}));
+      show();
+      const run = screen.getByRole("button", { name: "Run" });
+      expect(run.title).toContain("Ctrl + Enter");
+
+      fireEvent.keyDown(document.body, { key: "Enter", ...ctrl });
+      await screen.findByRole("button", { name: "Running…" });
+      fireEvent.keyDown(document.body, { key: "Enter", ...ctrl });
+      fireEvent.keyDown(document.body, { key: "Enter", metaKey: true });
+      expect(apiFetcher).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not run for a plain Enter, a key the editor took, or one pressed outside", () => {
+      show();
+      const outside = document.body.appendChild(
+        document.createElement("input"),
+      );
+      const taken = new KeyboardEvent("keydown", {
+        key: "Enter",
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      taken.preventDefault();
+
+      fireEvent.keyDown(document.body, { key: "Enter" });
+      fireEvent(document.body, taken);
+      fireEvent.keyDown(outside, { key: "Enter", ...ctrl });
+      expect(apiFetcher).not.toHaveBeenCalled();
+      outside.remove();
+    });
+
+    it("Ctrl with ` goes round the panels, and with Shift back", () => {
+      show();
+      const panel = () =>
+        document.activeElement?.closest("section")?.getAttribute("aria-label");
+      const press = (more = {}) => {
+        fireEvent.keyDown(document.activeElement!, {
+          code: "Backquote",
+          ...ctrl,
+          ...more,
+        });
+        return panel();
+      };
+
+      expect([press(), press(), press(), press()]).toEqual([
+        "Code",
+        "Test cases",
+        "Problem",
+        "Code",
+      ]);
+      expect(press({ shiftKey: true })).toBe("Problem");
+      expect(press({ shiftKey: true })).toBe("Test cases");
+    });
   });
 });

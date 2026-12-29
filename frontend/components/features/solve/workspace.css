@@ -49,6 +49,17 @@
 .sw-top__mid {
   gap: 8px;
 }
+/* the shortcut beside a button's label, where there are keys to press */
+.sw-key {
+  font: 600 11px/1 var(--font-mono);
+  letter-spacing: 0;
+  opacity: 0.7;
+}
+@media (pointer: coarse) {
+  .sw-key {
+    display: none;
+  }
+}
 .sw-top__side--end {
   justify-content: flex-end;
   gap: 4px 6px;
@@ -213,6 +224,10 @@ span.sw-tab {
   grid-auto-rows: max-content;
   gap: 14px;
   padding: 20px;
+}
+/* a panel reached by its shortcut: the ring inside, where it is not cut off */
+.sw-body:focus-visible {
+  outline-offset: -2px;
 }
 
 /* ---- the problem ---- */
