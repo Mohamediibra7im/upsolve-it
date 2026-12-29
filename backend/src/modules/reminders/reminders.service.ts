@@ -52,10 +52,12 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
     // Move to a scheduled job if the API ever runs serverless-only.
     if (this.config.get('NODE_ENV') === 'test' || !this.mailConfigured())
       return;
-    this.timer = setInterval(
-      () => void this.sendDueReminders(),
-      CHECK_EVERY_MS,
-    );
+    this.timer = setInterval(() => {
+      // Without the catch, one lost database connection here ends the process.
+      this.sendDueReminders().catch((err) =>
+        this.logger.error('The reminder run stopped', err),
+      );
+    }, CHECK_EVERY_MS);
     this.timer.unref();
   }
 

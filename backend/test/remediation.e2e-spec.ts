@@ -322,6 +322,31 @@ describe('backend regression contracts (disposable replica set)', () => {
     ).toBeTruthy();
   });
 
+  it('renews the sessions of a whole campus behind one address', async () => {
+    const login = await app
+      .get(AuthService)
+      .login('tourist', 'OriginalP@ss1', `campus-${++ip}`);
+    const campus = `198.51.100.${++ip}`;
+    let cookie = `refreshToken=${login.refreshToken}`;
+    for (let member = 0; member < 40; member++) {
+      const renewed = await request(app.getHttpServer())
+        .post('/api/auth/refresh')
+        .set('Cookie', cookie)
+        .set('X-Forwarded-For', campus)
+        .expect(201);
+      cookie = renewed.headers['set-cookie']
+        .find((value: string) => value.startsWith('refreshToken='))!
+        .split(';')[0];
+    }
+  });
+
+  it('finds a refresh token by its index, not by reading every session', async () => {
+    const plan: any = await model('RefreshToken')
+      .findOne({ token: 'some-hash' })
+      .explain('queryPlanner');
+    expect(JSON.stringify(plan.queryPlanner.winningPlan)).toContain('token_1');
+  });
+
   it('keeps version-zero legacy sessions usable until explicitly revoked', async () => {
     const legacy = await app.get(JwtService).signAsync({ userId: uid() });
     expect(

@@ -16,7 +16,8 @@ export class RefreshToken {
   })
   userId!: Types.ObjectId;
 
-  @Prop({ required: true })
+  // Every renewal and logout looks a session up by this.
+  @Prop({ required: true, index: true })
   token!: string; // hashed refresh token
 
   @Prop({ required: true })

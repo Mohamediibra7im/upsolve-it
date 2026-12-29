@@ -76,8 +76,17 @@ async function handleLogoutRedirect() {
 }
 
 /**
+ * One refresh at a time across every open tab. The server takes a refresh
+ * token once, so a tab that raced another with the same one was refused and
+ * signed both out. Taking turns, the later tab sends the new cookie.
+ */
+const inTurn = (run: () => Promise<Response>) =>
+  navigator.locks ? navigator.locks.request("refresh-session", run) : run();
+
+/**
  * Attempts to refresh the expired token using refresh token from httpOnly cookie
- * Returns true if refresh was successful, false otherwise
+ * Returns true if refresh was successful, false if the session is over.
+ * Throws when the server gave no answer about the session: the user stays signed in.
  */
 async function refreshToken(): Promise<boolean> {
   // If already refreshing, wait for the existing refresh
@@ -89,19 +98,23 @@ async function refreshToken(): Promise<boolean> {
   // Refresh token is sent automatically via httpOnly cookie
   refreshPromise = (async () => {
     try {
-      const response = await fetch(resolveApiUrl("/api/auth/refresh"), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include", // Include cookies in request
-      });
+      const response = await inTurn(() =>
+        fetch(resolveApiUrl("/api/auth/refresh"), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include", // Include cookies in request
+        }),
+      );
 
-      if (!response.ok) {
-        // Refresh failed - user needs to log in again
+      if (response.status === 401) {
+        // The session is over: the user needs to log in again
         handleLogoutRedirect();
         return false;
       }
+      // Too many requests, or the API restarting: says nothing about the session
+      if (!response.ok) throw new Error(`Refresh answered ${response.status}`);
 
       const data = await response.json();
 
@@ -117,9 +130,7 @@ async function refreshToken(): Promise<boolean> {
       return true;
     } catch (error) {
       console.error("Token refresh error:", error);
-      // Don't logout on network errors; the server may just be temporarily unreachable.
-      // Only return false so the caller can handle it gracefully (e.g. SWR retry).
-      return false;
+      throw new Error("The server did not answer. Try again in a moment.");
     } finally {
       // Clear refresh promise so future requests can trigger refresh again
       refreshPromise = null;

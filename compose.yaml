@@ -1,8 +1,21 @@
 # Runs the site on our server: one image, two containers. nginx on the host
 # owns ports 80 and 443 and forwards to 127.0.0.1:3010.
 name: upsolve-it
+
+# Other sites share this server: ours may not take all of its memory, waits
+# its turn when the processor is busy, and keeps 30 MB of logs per container.
+x-limits: &limits
+  mem_limit: 1g
+  cpu_shares: 512 # half the usual weight, and only while others want it too
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
 services:
   web:
+    <<: *limits
     image: upsolve-it
     build:
       context: .
@@ -20,6 +33,7 @@ services:
 
   # Keep exactly one: login limits and the reminder timer live in its memory.
   api:
+    <<: *limits
     image: upsolve-it
     pull_policy: never
     command: node backend/dist/main

@@ -66,10 +66,63 @@ test("a temporary refresh network failure keeps the user on the current page", a
   await waitFor(() => expect(result.current.user).toEqual(user));
 
   await act(async () => {
-    await expect(apiFetcher("/api/trainings")).rejects.toThrow("Session expired");
+    await expect(apiFetcher("/api/trainings")).rejects.toThrow("did not answer");
   });
 
   expect(result.current.user).toEqual(user);
   expect(replace).not.toHaveBeenCalled();
   expect(refresh).not.toHaveBeenCalled();
+});
+
+// 429: many people behind one address. 500: the API is restarting in a deploy.
+test.each([429, 500])("a refresh answered with %i keeps the user signed in", async (status) => {
+  global.fetch = jest.fn(async (url) =>
+    String(url).endsWith("/auth/refresh")
+      ? { ok: false, status }
+      : { ok: false, status: 401 },
+  ) as jest.Mock;
+  const { result } = mountUser();
+  await waitFor(() => expect(result.current.user).toEqual(user));
+
+  await act(async () => {
+    await expect(apiFetcher("/api/trainings")).rejects.toThrow("did not answer");
+  });
+
+  expect(result.current.user).toEqual(user);
+  expect(replace).not.toHaveBeenCalled();
+  expect(global.fetch).not.toHaveBeenCalledWith("/api/auth/logout", expect.anything());
+});
+
+test("two tabs refreshing at once take turns, so neither is signed out", async () => {
+  // The browser's lock: one holder at a time, shared by every tab.
+  let last: Promise<unknown> = Promise.resolve();
+  Object.defineProperty(navigator, "locks", {
+    configurable: true,
+    value: { request: (_: string, run: () => Promise<unknown>) => (last = last.then(run)) },
+  });
+  // The server takes a refresh token once and gives the next one in a cookie.
+  let cookie = 1;
+  let valid = 1;
+  let isFresh = false;
+  global.fetch = jest.fn(async (url) => {
+    if (!String(url).endsWith("/auth/refresh"))
+      return isFresh ? { ok: true, status: 200, json: async () => "data" } : { ok: false, status: 401 };
+    const sent = cookie;
+    await new Promise((r) => setTimeout(r, 5));
+    if (sent !== valid) return { ok: false, status: 401 };
+    cookie = ++valid;
+    isFresh = true;
+    return { ok: true, status: 200, json: async () => ({}) };
+  }) as jest.Mock;
+  // Each tab has its own copy of the module.
+  const tabs = [0, 1].map(() => {
+    let tab!: typeof import("@/lib/apiClient");
+    jest.isolateModules(() => (tab = require("@/lib/apiClient")));
+    return tab;
+  });
+
+  const answers = await Promise.all(tabs.map((tab) => tab.apiFetcher("/api/trainings")));
+
+  expect(answers).toEqual(["data", "data"]);
+  Reflect.deleteProperty(navigator, "locks");
 });

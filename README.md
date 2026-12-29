@@ -365,6 +365,8 @@ The site runs on our own server with Docker Compose. [`Dockerfile`](Dockerfile) 
 | `web` | `node frontend/server.js` | `127.0.0.1:3010`, behind the server's nginx (HTTPS) |
 | `api` | `node backend/dist/main` | Private: only `web` can reach it |
 
+Each container may use 1 GB of memory and keeps 30 MB of logs, because the server runs other sites too.
+
 Run exactly one `api`: login limits and the weekly reminder timer live in its memory. Its settings are in `.env.api` on the server, which is never committed. nginx must send `X-Forwarded-For $remote_addr`, or every visitor shares one login limit. It must also let the live socket through, or online status stays off and rooms only update every 4 seconds:
 
 ```nginx
@@ -382,7 +384,9 @@ location = /api/presence {
 
 To check it, open a WebSocket to `/api/presence` without a session: the answer is 401, and 404 means nginx dropped the `Upgrade` header.
 
-[`deploy/deploy.sh`](deploy/deploy.sh) pulls `main`, builds, restarts, and goes back to the previous image if the new one is not healthy. The server runs its own copy, so after changing the script install it again:
+GitHub Actions builds the image and pushes it to `ghcr.io/mohamediibra7im/upsolve-it`, tagged with the commit. The package has to be public, because the server pulls it without an account. It holds no secrets: `.env` files never enter the image.
+
+[`deploy/deploy.sh`](deploy/deploy.sh) pulls `main` and the image of that commit, restarts, and goes back to the previous image if the new one is not healthy. The server runs its own copy, so after changing the script install it again:
 
 ```bash
 sudo install -m 755 deploy/deploy.sh /usr/local/sbin/deploy-upsolve
@@ -394,7 +398,8 @@ sudo install -m 755 deploy/deploy.sh /usr/local/sbin/deploy-upsolve
 
 1. **`frontend` job**: `npm ci`, `npm run lint`, `npm test -- --runInBand`, `tsc --noEmit`, and `npm run build`.
 2. **`backend` job**: `npm ci`, `npm run lint`, `npm test -- --runInBand`, `npm run test:e2e -- --runInBand`, `npm run typecheck`, and `npm run build`.
-3. **`deploy` job**: On pushes to `main`, runs `deploy/deploy.sh` on the server over SSH once both jobs pass. It needs the repository secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` and `DEPLOY_TARGET` (`user@host`).
+3. **`image` job**: On pushes to `main`, once both jobs pass, builds the image and pushes it to the GitHub container registry.
+4. **`deploy` job**: Runs `deploy/deploy.sh` on the server over SSH. It needs the repository secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` and `DEPLOY_TARGET` (`user@host`).
 
 `npm audit --audit-level=moderate` runs in both jobs on pushes to `main` and in the weekly run, not on pull requests, so a new advisory never fails a contributor's change.
 

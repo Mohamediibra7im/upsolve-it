@@ -20,17 +20,23 @@ healthy() {
   return 1
 }
 
+# CI built this image, and only because this commit passed every check. A
+# missing one stops here, with the old containers still running.
+image="ghcr.io/mohamediibra7im/upsolve-it:$(sudo -H -u machsol git rev-parse HEAD)"
+docker pull --quiet "$image"
+
 if docker image inspect upsolve-it:latest >/dev/null 2>&1; then
   docker tag upsolve-it:latest upsolve-it:previous
 fi
 
-# A failed build stops here, with the old containers still running.
-docker compose --progress plain build
+docker tag "$image" upsolve-it:latest
+# The short name is enough. A second one would keep every old image on the disk.
+docker image rm "$image" >/dev/null
 
-if ! docker compose up -d || ! healthy; then
+if ! docker compose up -d --no-build || ! healthy; then
   echo "The new version is not healthy. Going back to the previous one."
   docker tag upsolve-it:previous upsolve-it:latest
-  docker compose up -d
+  docker compose up -d --no-build
   healthy || echo "The previous version is not healthy either: look at the server now."
   exit 1
 fi

@@ -52,12 +52,6 @@ const loginLimiter = new RateLimiterMemory({
   blockDuration: 180,
 });
 
-const refreshLimiter = new RateLimiterMemory({
-  points: 10,
-  duration: 300,
-  blockDuration: 600,
-});
-
 // Per-user failed-login throttle: 5 wrong within window → temporary block
 // (auto-clears after blockDuration). Not a permanent lock.
 const loginUserLimiter = new RateLimiterMemory({
@@ -1140,13 +1134,6 @@ export class AuthService implements OnModuleInit {
 
   async refresh(refreshTokenValue: string, ip: string, userAgent: string) {
     if (!refreshTokenValue) throw new UnauthorizedException('Missing refresh');
-
-    const rateLimitResult = await this.rateLimit(ip, refreshLimiter);
-    if (!rateLimitResult.success) {
-      throw new UnauthorizedException(
-        `Too many refresh attempts. Retry after ${rateLimitResult.remainingSeconds}s`,
-      );
-    }
 
     const hashed = hashRefreshToken(refreshTokenValue);
     const result = await this.transactions.run(async () => {
