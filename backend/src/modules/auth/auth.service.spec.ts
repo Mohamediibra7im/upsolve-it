@@ -173,21 +173,21 @@ describe('AuthService', () => {
     });
 
     it('logs in by username, or by handle for an account without one', async () => {
-      userModel.findOne.mockReturnValue({
-        collation: jest.fn().mockResolvedValue(null),
-      });
+      const nobody = { collation: jest.fn().mockResolvedValue(null) };
+      userModel.findOne
+        .mockReturnValueOnce(nobody)
+        .mockResolvedValueOnce(null) // the email lookup has no collation
+        .mockReturnValueOnce(nobody);
 
       await expect(service.login('Tourist', 'pw', '127.0.0.9')).rejects.toThrow(
         UnauthorizedException,
       );
 
-      expect(userModel.findOne).toHaveBeenCalledWith({
-        $or: [
-          { username: 'Tourist' },
-          { email: 'tourist', emailVerified: true },
-          { username: { $exists: false }, codeforcesHandle: 'Tourist' },
-        ],
-      });
+      expect(userModel.findOne.mock.calls).toEqual([
+        [{ username: { $eq: 'Tourist', $type: 'string' } }],
+        [{ email: 'tourist', emailVerified: true }],
+        [{ username: { $exists: false }, codeforcesHandle: 'Tourist' }],
+      ]);
     });
   });
 

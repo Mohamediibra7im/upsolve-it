@@ -31,7 +31,6 @@ import {
   type UserStatsDocument,
 } from '../trainings/schemas/user-stats.schema';
 import { addUtcDays, toUtcDayKey } from '../trainings/utils/date-key';
-import { escapeRegex } from './utils/escape-regex';
 import {
   isValidCodeforcesHandleFormat,
   normalizeCodeforcesHandleInput,
@@ -164,14 +163,14 @@ export class FriendsService {
    */
   private async findByName(name: string) {
     return (
-      (await this.userModel.findOne({
-        codeforcesHandle: new RegExp(`^${escapeRegex(name)}$`, 'i'),
+      (await this.userModel
         // several accounts may have typed a handle; one has proven it
-        isVerified: true,
-      })) ??
+        .findOne({ codeforcesHandle: name, isVerified: true })
+        .collation(NAME_COLLATION)) ??
       (await this.userModel
         .findOne({
-          username: name,
+          // `$type` repeats the condition of the index, which needs it
+          username: { $eq: name, $type: 'string' },
           $or: [{ isVerified: true }, { atcoderVerified: true }],
         })
         .collation(NAME_COLLATION))

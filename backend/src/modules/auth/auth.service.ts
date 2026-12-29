@@ -258,16 +258,26 @@ export class AuthService implements OnModuleInit {
   }
 
   /** The account a typed login name belongs to, whatever its letter case. */
-  private findByLogin(name: string) {
+  private async findByLogin(name: string) {
+    // One lookup each: joined by $or, no index serves all of them.
+    return (
+      (await this.findByUsername(name)) ??
+      (await this.userModel.findOne({
+        email: name.toLowerCase(),
+        emailVerified: true,
+      })) ??
+      // An account the start-up pass has not reached has only its handle.
+      // This one reads every account, but only for a name nobody has.
+      (await this.userModel
+        .findOne({ username: { $exists: false }, codeforcesHandle: name })
+        .collation(NAME_COLLATION))
+    );
+  }
+
+  /** `$type` repeats the condition of the index, which is not used without it. */
+  private findByUsername(name: string) {
     return this.userModel
-      .findOne({
-        $or: [
-          { username: name },
-          { email: name.toLowerCase(), emailVerified: true },
-          // An account the start-up pass has not reached has only its handle.
-          { username: { $exists: false }, codeforcesHandle: name },
-        ],
-      })
+      .findOne({ username: { $eq: name, $type: 'string' } })
       .collation(NAME_COLLATION);
   }
 
@@ -299,10 +309,8 @@ export class AuthService implements OnModuleInit {
     }
     const address = email.trim().toLowerCase();
 
-    const sameName = await this.userModel
-      .findOne({ username })
-      .collation(NAME_COLLATION);
-    if (sameName) throw new BadRequestException('That username is taken.');
+    if (await this.findByUsername(username))
+      throw new BadRequestException('That username is taken.');
     await this.assertEmailFree(address);
 
     let user: UserDocument;
