@@ -2099,6 +2099,27 @@
       display: none;
     }
   }
+  /* An icon on a volt tile with one corner cut. */
+  .u-notch {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--accent);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - 11px),
+      calc(100% - 11px) 100%,
+      0 100%
+    );
+    color: var(--on-accent);
+  }
+  .u-notch > svg {
+    width: 22px;
+    height: 22px;
+  }
   /* A count beside a page or a heading: a small volt tile with one corner cut,
      the number in the headline type. The quiet one only informs; the full one
      waits for an answer. */

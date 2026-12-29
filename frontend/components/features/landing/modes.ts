@@ -27,7 +27,7 @@ export const MODES: {
     set: "4",
     minutes: "120",
     purpose: "Build confidence, one level at a time.",
-    detail: "Climb across 110 levels, target ratings 900–4050.",
+    detail: "Climb across 110 levels, target ratings 900 to 4050.",
   },
   {
     id: "weakness",
