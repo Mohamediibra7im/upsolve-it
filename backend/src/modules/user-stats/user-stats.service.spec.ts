@@ -189,7 +189,7 @@ describe('UserStatsService', () => {
         activeDays: ['2026-06-27'],
         save: jest.fn().mockResolvedValue(undefined),
       } as any;
-      userStatsModel.findOneAndUpdate.mockResolvedValue(existingDoc);
+      userStatsModel.findOne.mockResolvedValue(existingDoc);
 
       // Provide 5 training records so recomputeConsistency sees 5 active days
       const now = Date.now();
@@ -223,6 +223,7 @@ describe('UserStatsService', () => {
       expect(result.bestStreak).toBe(5); // max(bestTrainingStreak, bestUpsolveStreak)
       expect(result.consistencyScore).toBe(71); // round(5 / 7 * 100)
       expect(result.activeDays).toEqual(['2026-06-27']);
+      expect(existingDoc.save).not.toHaveBeenCalled();
     });
   });
 });

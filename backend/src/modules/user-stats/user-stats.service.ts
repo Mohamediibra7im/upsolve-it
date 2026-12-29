@@ -121,7 +121,7 @@ export class UserStatsService {
 
   /**
    * Streaks and solves per UTC day for the past year, for the public profile.
-   * Read-only (unlike getStreakPayload): an anonymous request must never write.
+   * Read-only: an anonymous request must never write.
    */
   async getPublicActivity(userId: string, nowMs: number = Date.now()) {
     const user = new Types.ObjectId(userId);
@@ -176,10 +176,13 @@ export class UserStatsService {
     };
   }
 
+  /** Read-only: the dashboard asks for this on every visit. */
   async getStreakPayload(userId: string) {
-    const doc = await this.getOrCreate(userId);
+    const doc =
+      (await this.userStatsModel.findOne({
+        user: new Types.ObjectId(userId),
+      })) ?? new this.userStatsModel();
     await this.recomputeConsistency(userId, doc);
-    await doc.save();
     return {
       trainingStreak: doc.trainingStreak,
       upsolveStreak: doc.upsolveStreak,
