@@ -286,6 +286,23 @@ export class AdminService {
     return await this.auditLogs.listLogs(limit, offset, filters);
   }
 
+  logKeepTime() {
+    return this.auditLogs.keepTime();
+  }
+
+  async setLogKeepTime(admin: UserDocument, days: number) {
+    const { days: before } = await this.auditLogs.keepTime();
+    await this.auditLogs.setKeepTime(days);
+    await this.auditLogs.logAction(
+      'CHANGE_LOG_TIME',
+      'AuditLog',
+      admin._id,
+      nameOf(admin),
+      { from: before ? `${before} days` : 'not set', to: `${days} days` },
+    );
+    return { days };
+  }
+
   async syncUserRating(admin: UserDocument, userId: string) {
     if (!Types.ObjectId.isValid(userId)) {
       throw new NotFoundException('Invalid user ID');

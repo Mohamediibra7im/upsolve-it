@@ -110,6 +110,12 @@ export const EVENTS: Record<string, Kind> = {
     text: () => "ended every session left open",
     tone: "pending",
   },
+  CHANGE_LOG_TIME: {
+    area: "AuditLog",
+    label: "Log time changed",
+    text: () => "changed how long the log is kept",
+    tone: "pending",
+  },
   CLEAR_STATEMENT: {
     area: "ProblemStatement",
     label: "Saved statement cleared",

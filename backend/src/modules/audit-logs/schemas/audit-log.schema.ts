@@ -43,10 +43,7 @@ export const AuditLogSchema = SchemaFactory.createForClass(AuditLog);
 
 // Add compound index for common queries
 AuditLogSchema.index({ entity: 1, action: 1 });
-// Entries are deleted by the database a year after they were written.
-AuditLogSchema.index(
-  { createdAt: -1 },
-  { expireAfterSeconds: 365 * 24 * 60 * 60 },
-);
+// The index on `createdAt`, which also deletes old entries, is made in
+// AuditLogsService: an admin chooses its time, so it is not written here.
 // everything that was done to one account, for its page in the admin area
 AuditLogSchema.index({ entityId: 1 });

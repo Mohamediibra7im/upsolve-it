@@ -155,6 +155,7 @@ describe('admin pages', () => {
         'reminders',
         'feedback',
         'logs',
+        'logs/keep',
         'announcements',
       ].map((p): ['get', string] => ['get', p]),
       ['post', `users/${id}/resend-email`],
@@ -165,6 +166,7 @@ describe('admin pages', () => {
       ['post', 'problems/clear-statement'],
       ['post', 'health/refresh'],
       ['post', 'reminders/run'],
+      ['patch', 'logs/keep'],
       ['patch', `feedback/${id}`],
       ['delete', `feedback/${id}`],
       ['patch', `announcements/${id}/published`],
@@ -271,6 +273,23 @@ describe('admin pages', () => {
       .find({ action: 'END_OPEN_SESSIONS' });
     expect(logged).toMatchObject([{ details: { sessions: 12 } }]);
     await trainings.deleteMany(mine);
+  });
+
+  it('keeps the log as long as an admin says, a year at most', async () => {
+    const path = '/admin/logs/keep';
+    expect((await call('get', path, 'boss')).body.days).toBe(365);
+    for (const days of [0, 1, 366, -30, 'all', null, undefined])
+      await call('patch', path, 'boss', { days }).expect(400);
+    await call('patch', path, 'boss', { days: 90 }).expect(200);
+    expect((await call('get', path, 'boss')).body.days).toBe(90);
+    const { body } = await call(
+      'get',
+      '/admin/logs?action=CHANGE_LOG_TIME',
+      'boss',
+    );
+    expect(body.logs).toMatchObject([
+      { details: { from: '365 days', to: '90 days' } },
+    ]);
   });
 
   it('gives Today the period asked for, beside the one before it', async () => {

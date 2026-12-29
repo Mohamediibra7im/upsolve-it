@@ -14,7 +14,12 @@ import { AdminGuard } from '../../common/guards/admin.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { UserDocument } from '../auth/schemas/user.schema';
 import { AdminService } from './admin.service';
-import { LockBatchDto, SyncBatchDto, UpdateRoleDto } from './dto/admin.dto';
+import {
+  LockBatchDto,
+  LogKeepTimeDto,
+  SyncBatchDto,
+  UpdateRoleDto,
+} from './dto/admin.dto';
 
 /** A date from a query string, or nothing when it is missing or not a date. */
 const date = (value?: string) => {
@@ -94,6 +99,19 @@ export class AdminController {
     @CurrentUser() current: UserDocument,
   ) {
     return await this.admin.setLocked(current, userId, false);
+  }
+
+  @Get('logs/keep')
+  logKeepTime() {
+    return this.admin.logKeepTime();
+  }
+
+  @Patch('logs/keep')
+  setLogKeepTime(
+    @Body() body: LogKeepTimeDto,
+    @CurrentUser() current: UserDocument,
+  ) {
+    return this.admin.setLogKeepTime(current, body.days);
   }
 
   @Get('logs')

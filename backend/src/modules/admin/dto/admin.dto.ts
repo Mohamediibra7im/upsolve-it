@@ -8,6 +8,7 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
+import { KEEP_DAYS } from '../../audit-logs/audit-logs.service';
 
 /** A member deleting their own account: both are typed again on purpose. */
 export class DeleteAccountDto {
@@ -39,4 +40,9 @@ export class SyncBatchDto {
 export class LockBatchDto extends SyncBatchDto {
   @IsBoolean()
   locked!: boolean;
+}
+
+export class LogKeepTimeDto {
+  @IsIn(KEEP_DAYS)
+  days!: (typeof KEEP_DAYS)[number];
 }

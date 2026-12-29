@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, Search } from "lucide-react";
+import { Clock, Download, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -12,21 +12,39 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAct, useAdmin } from "@/hooks/admin/useAdmin";
-import { apiFetcher } from "@/lib/apiClient";
+import { apiClient, apiFetcher } from "@/lib/apiClient";
 import { downloadCsv } from "@/lib/csv";
 import { AdminHead } from "./AdminFrame";
 import { AdminState } from "./AdminState";
 import { EventRow, type LoggedEvent } from "./EventRow";
 import { detailsOf, EVENT_AREAS, EVENTS, sentenceOf } from "./events";
-import { Chips, Load, nameOf, Pager, plural, type Person } from "./parts";
+import {
+  Ask,
+  Chips,
+  Load,
+  nameOf,
+  Pager,
+  plural,
+  type Person,
+  type Question,
+} from "./parts";
 
 type Log = LoggedEvent & { _id: string; performedBy: Person | null };
 type LogsData = { logs: Log[]; total: number };
+type KeepData = {
+  /** null: no time is set, so nothing is deleted. */
+  days: number | null;
+  /** The choices, and how many events each would delete now. */
+  options: { days: number; older: number }[];
+};
 
 const PAGE = 30;
 /** The most one file holds. */
 const MAX_EXPORT = 5000;
 const ALL = "all";
+
+const timeOf = (days: number) =>
+  days === 365 ? "1 year" : days === 180 ? "6 months" : `${days} days`;
 
 /** A day picked in a date field, as the start or the end of that local day. */
 const dayEdge = (day: string, end: boolean) =>
@@ -75,6 +93,31 @@ export default function LogsPage() {
   const page = useAdmin<LogsData>(path(PAGE, (current - 1) * PAGE));
   const filtered = !!(area || action !== ALL || who || from || to);
 
+  const keep = useAdmin<KeepData>("logs/keep");
+  const [question, setQuestion] = useState<Question | null>(null);
+  const askKeep = (days: number) => {
+    const time = timeOf(days);
+    const older = keep.data?.options.find((o) => o.days === days)?.older ?? 0;
+    setQuestion({
+      title: `Delete logs after ${time}?`,
+      body: older
+        ? `${plural(older, "event")} ${older === 1 ? "is" : "are"} older than that. The database deletes ${older === 1 ? "it" : "them"} in the next few minutes, here and on the pages of people, and this cannot be undone.`
+        : `Nothing is that old yet, so nothing is deleted now. From now on every event goes ${time} after it happened.`,
+      yes: older ? `Delete ${plural(older, "event")}` : "Change the time",
+      Icon: Clock,
+      danger: older > 0,
+      run: async () => {
+        await act(
+          "keep",
+          () => apiClient.patch("/api/admin/logs/keep", { days }),
+          `Logs are deleted after ${time} from now on.`,
+          "The time was not changed.",
+        );
+        await Promise.all([keep.mutate(), page.mutate()]);
+      },
+    });
+  };
+
   const exportCsv = () =>
     act(
       "export",
@@ -122,6 +165,35 @@ export default function LogsPage() {
             setAction(ALL);
           }}
         />
+        <div className="a-bar__end">
+          <label className="a-keep">
+            <span>Delete logs after</span>
+            <Select
+              value={String(keep.data?.days ?? "")}
+              disabled={!keep.data}
+              onValueChange={(days) => askKeep(Number(days))}
+            >
+              <SelectTrigger>
+                <SelectValue
+                  placeholder={
+                    keep.data
+                      ? "Not set"
+                      : keep.error
+                        ? "Not loaded"
+                        : "Loading…"
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {keep.data?.options.map(({ days }) => (
+                  <SelectItem key={days} value={String(days)}>
+                    {timeOf(days)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+        </div>
       </div>
       <div className="a-bar">
         <div className="a-search">
@@ -247,6 +319,7 @@ export default function LogsPage() {
           )
         }
       </Load>
+      <Ask question={question} onClose={() => setQuestion(null)} />
     </>
   );
 }

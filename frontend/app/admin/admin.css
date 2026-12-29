@@ -149,7 +149,8 @@
   min-width: 148px;
   height: 44px;
 }
-.a-date {
+.a-date,
+.a-keep {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -932,6 +933,9 @@
   }
   .a-date > span {
     width: 40px;
+  }
+  .a-keep .u-select {
+    flex: 1;
   }
   .a-panel {
     padding: 18px 14px 14px;
