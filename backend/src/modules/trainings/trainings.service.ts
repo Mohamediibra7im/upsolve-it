@@ -83,6 +83,7 @@ export class TrainingsService {
           problems
             .filter((p) => !isProblemMarkedSolved(p))
             .map((p) => ({ ...p, solvedTime: null })),
+          'session',
         );
         await this.userStats.recordTrainingCompleted(userId, doc.endTime);
       }

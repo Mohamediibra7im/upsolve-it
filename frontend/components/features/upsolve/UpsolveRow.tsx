@@ -3,7 +3,7 @@ import { Check, RotateCcw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Training } from "@/types/Training";
 
-import type { UpsolveProblem } from "@/types/UpsolveProblem";
+import { judgeOf, type UpsolveProblem } from "@/types/UpsolveProblem";
 
 export type { UpsolveProblem };
 
@@ -29,6 +29,21 @@ function ago(time: string | number) {
     : relative.format(-Math.round(days / 30), "month");
 }
 
+/**
+ * Where a problem came from, in words. Records from before `origin` was stored
+ * have none, so for them a problem of one of your sessions counts as from it.
+ */
+function sourceLabel(problem: UpsolveProblem, sessionKeys: Set<string>) {
+  if (problem.source === "manual") return "Added by you";
+  const origin =
+    problem.origin ??
+    (sessionKeys.has(problemKey(problem)) ? "session" : "contest");
+  if (origin === "session") return "From a training session";
+  return judgeOf(problem) === "atcoder"
+    ? "From an AtCoder contest"
+    : "From a Codeforces contest";
+}
+
 /** One problem of the upsolve queue. `children` are the row's actions. */
 export default function UpsolveRow({
   problem,
@@ -45,12 +60,7 @@ export default function UpsolveRow({
   const when = solved
     ? ago(problem.solvedTime!)
     : problem.createdAt && ago(problem.createdAt);
-  // ponytail: the API stores no source, so it is read from your sessions; a
-  // problem whose session you deleted reads as a contest. Store `source` on
-  // the upsolve record if that ever matters.
-  const source = sessionKeys.has(problemKey(problem))
-    ? "From a training session"
-    : "From a Codeforces contest";
+  const source = sourceLabel(problem, sessionKeys);
 
   return (
     <div className="u-prow" data-state={solved ? "solved" : "open"}>

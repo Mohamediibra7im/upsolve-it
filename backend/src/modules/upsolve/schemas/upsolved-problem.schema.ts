@@ -7,6 +7,9 @@ export const NOTE_MAX_LENGTH = 2000;
 export const UPSOLVE_SOURCES = ['failed', 'unattempted', 'manual'] as const;
 export type UpsolveSource = (typeof UPSOLVE_SOURCES)[number];
 
+export const UPSOLVE_ORIGINS = ['session', 'contest'] as const;
+export type UpsolveOrigin = (typeof UPSOLVE_ORIGINS)[number];
+
 export type UpsolvedProblemDocument = HydratedDocument<UpsolvedProblem>;
 
 @Schema({ timestamps: false })
@@ -42,6 +45,13 @@ export class UpsolvedProblem {
   /** How it got here: tried and failed, pasted as a link, or next in a contest. */
   @Prop({ type: String, enum: UPSOLVE_SOURCES, default: 'failed' })
   source!: UpsolveSource;
+
+  /**
+   * Where the user met it. Missing on a problem pasted as a link and on
+   * records from before this was stored.
+   */
+  @Prop({ type: String, enum: UPSOLVE_ORIGINS })
+  origin?: UpsolveOrigin;
 
   /** The user's own words about the problem: why it failed, the key idea. */
   @Prop({ type: String, default: '', maxlength: NOTE_MAX_LENGTH })

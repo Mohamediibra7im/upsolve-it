@@ -107,6 +107,21 @@ describe('upsolve queue against a real database', () => {
     expect(await noteOf(owner)).toBe('');
   });
 
+  it('remembers whether a problem came from a session or a contest', async () => {
+    const user = newUser();
+    await upsolve.insertMany(user, [problem(1980, 'A')]); // an older record
+    await upsolve.insertMany(user, [problem(1980, 'B')], 'session');
+    await upsolve.insertMany(
+      user,
+      [problem(1980, 'A'), problem(1980, 'B'), problem(1980, 'C')],
+      'contest',
+    );
+    const origins = Object.fromEntries(
+      (await upsolve.list(user)).map((p) => [p.index, p.origin]),
+    );
+    expect(origins).toEqual({ A: undefined, B: 'session', C: 'contest' });
+  });
+
   it('refuses a note longer than 2,000 characters', async () => {
     const check = (note: string) =>
       validate(
@@ -365,6 +380,7 @@ describe('upsolve queue against a real database', () => {
         rating: 0,
         url: 'https://atcoder.jp/contests/abc300/tasks/abc300_b',
         solvedTime: null,
+        origin: 'contest',
       });
 
       submissions = [...submissions, submission('b', 'AC', now - 3600)];

@@ -366,6 +366,7 @@ export class TrainingSessionsService {
             url: p.url,
             solvedTime: null,
           })),
+          'session',
         );
       }
 

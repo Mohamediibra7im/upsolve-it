@@ -127,6 +127,15 @@ describe('UpsolveService', () => {
     });
   });
 
+  it('stores the origin it is given on new records only', async () => {
+    await service.insertMany('uid', [{ contestId: 1, index: 'A' }], 'session');
+
+    const [op] = upsolveModel.bulkWrite.mock.calls[0][0];
+    expect(op.updateOne.update).toEqual({
+      $setOnInsert: { ...cf, user: 'uid', origin: 'session' },
+    });
+  });
+
   describe('bulkUpdateSolvedTime', () => {
     it('updates solvedTime via bulkWrite', async () => {
       const problems = [{ contestId: 1, index: 'A', solvedTime: 1000 }];
