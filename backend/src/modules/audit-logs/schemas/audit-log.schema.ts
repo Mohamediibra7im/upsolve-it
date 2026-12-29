@@ -48,3 +48,5 @@ AuditLogSchema.index(
   { createdAt: -1 },
   { expireAfterSeconds: 365 * 24 * 60 * 60 },
 );
+// everything that was done to one account, for its page in the admin area
+AuditLogSchema.index({ entityId: 1 });

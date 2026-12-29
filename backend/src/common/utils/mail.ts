@@ -1,6 +1,7 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import nodemailer, { type Transporter } from 'nodemailer';
+import { usage } from './usage';
 import { LOGO_CID, LOGO_PNG_BASE64 } from '../../modules/reminders/email-logo';
 
 export type Mail = { subject: string; text: string; html: string };
@@ -25,20 +26,31 @@ export async function sendMail(config: ConfigService, to: string, mail: Mail) {
     maxConnections: 1,
     auth: { user: from, pass },
   });
-  await transport.sendMail({
-    from: `"Upsolve It" <${from}>`,
-    to,
-    ...mail,
-    // The picture the template shows as the logo, inside the message.
-    attachments: mail.html.includes(`cid:${LOGO_CID}`)
-      ? [
-          {
-            filename: 'upsolve-it.png',
-            content: Buffer.from(LOGO_PNG_BASE64, 'base64'),
-            contentType: 'image/png',
-            cid: LOGO_CID,
-          },
-        ]
-      : [],
-  });
+  try {
+    await transport.sendMail({
+      from: `"Upsolve It" <${from}>`,
+      to,
+      ...mail,
+      // The picture the template shows as the logo, inside the message.
+      attachments: mail.html.includes(`cid:${LOGO_CID}`)
+        ? [
+            {
+              filename: 'upsolve-it.png',
+              content: Buffer.from(LOGO_PNG_BASE64, 'base64'),
+              contentType: 'image/png',
+              cid: LOGO_CID,
+            },
+          ]
+        : [],
+    });
+    usage.mailSent++;
+  } catch (err) {
+    usage.mailFailed++;
+    // The code only: the message can name the address it was going to.
+    usage.lastMailFailure = {
+      at: new Date(),
+      message: (err as { code?: string }).code ?? 'SEND_FAILED',
+    };
+    throw err;
+  }
 }

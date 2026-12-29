@@ -40,6 +40,21 @@ describe('keptCopy', () => {
     expect(load).toHaveBeenCalledTimes(3);
   });
 
+  it('reads again at once when forced, and says when it last could', async () => {
+    const load = jest
+      .fn()
+      .mockResolvedValueOnce('old')
+      .mockResolvedValueOnce('new')
+      .mockRejectedValue(new Error('down'));
+    const read = keptCopy(TTL, load);
+    expect(read.readAt()).toBeNull();
+    await read(0);
+    expect(await read(5, true)).toBe('new');
+    expect(read.readAt()).toBe(5);
+    expect(await read(9, true)).toBe('new');
+    expect(read.readAt()).toBe(5);
+  });
+
   it('passes the failure on while there is no copy, without asking again at once', async () => {
     const load = jest.fn().mockRejectedValue(new Error('down'));
     const read = keptCopy(TTL, load);

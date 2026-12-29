@@ -35,6 +35,7 @@ import { FriendRequest } from '../friends/schemas/friend-request.schema';
 import { RefreshToken } from '../auth/schemas/refresh-token.schema';
 import { PasswordResetChallenge } from '../auth/schemas/password-reset-challenge.schema';
 import { DailySolve } from '../daily/daily.schema';
+import { Feedback } from '../feedback/feedback.schema';
 import { Room } from '../rooms/schemas/room.schema';
 import { averageEffectiveProblemRatingForSession } from '../trainings/utils/session-performance';
 import { getRankFromRating } from '../../common/utils/rating';
@@ -59,23 +60,20 @@ const OWNED_BY_USER: [model: string, filter: (id: Types.ObjectId) => object][] =
     [RefreshToken.name, (id) => ({ userId: id })],
     [PasswordResetChallenge.name, (id) => ({ userId: id })],
     [DailySolve.name, (id) => ({ user: id })],
+    [Feedback.name, (id) => ({ user: id })],
   ];
 
 /** What the audit trail calls the admin who acted. */
-const nameOf = (u: UserDocument) =>
+export const nameOf = (u: UserDocument) =>
   u.username || u.codeforcesHandle || String(u._id);
 
 const LIST_FIELDS =
-  'username email codeforcesHandle links.atcoder role rating rank avatar glyphAvatar createdAt isVerified locked lastSeenAt';
-
-/** How far back the overview's charts reach. */
-export const STAT_RANGES = [7, 30, 90] as const;
-export type StatRange = (typeof STAT_RANGES)[number];
+  'username displayName email emailVerified codeforcesHandle links.atcoder role rating rank avatar glyphAvatar createdAt isVerified atcoderVerified locked lastSeenAt';
+/** The most accounts one list answers with; the page says so when there are more. */
+const MAX_LISTED = 5000;
 
 @Injectable()
 export class AdminService {
-  private statsCache = new Map<number, { data: any; expiresAt: number }>();
-
   constructor(
     private readonly auth: AuthService,
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
@@ -89,470 +87,18 @@ export class AdminService {
     private readonly presence: PresenceService,
   ) {}
 
-  /** Public: returns only the total number of registered users. */
-  async getUserCount(): Promise<{ count: number }> {
-    const count = await this.userModel.countDocuments();
-    return { count };
-  }
-
-  async stats(days: StatRange = 7) {
-    const now = Date.now();
-    const cached = this.statsCache.get(days);
-    if (cached && cached.expiresAt > now) return cached.data;
-
-    const { thirtyDaysAgo, trendStart, trendStartMs } =
-      this.getDateBoundaries(days);
-    const dayAgo = now - 24 * 60 * 60 * 1000;
-    const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
-
-    const solvedProblemsExpression = this.getSolvedExpression();
-
-    const [
-      userStats,
-      trainingStats,
-      upsolveStats,
-      ratingBandsRaw,
-      trainingModesRaw,
-      userTrendRaw,
-      trainingTrendRaw,
-      upsolveTrendRaw,
-      activeTrainingUsers,
-      activeUpsolveUsers,
-      dailyUsers,
-      weeklyUsers,
-      judgesRaw,
-      topUsersRaw,
-    ] = await Promise.all([
-      this.userModel.aggregate([
-        {
-          $group: {
-            _id: null,
-            totalUsers: { $sum: 1 },
-            adminUsers: {
-              $sum: { $cond: [{ $eq: ['$role', 'admin'] }, 1, 0] },
-            },
-            recentlyJoinedUsers: {
-              $sum: { $cond: [{ $gte: ['$createdAt', thirtyDaysAgo] }, 1, 0] },
-            },
-            verifiedUsers: {
-              $sum: { $cond: [{ $eq: ['$isVerified', true] }, 1, 0] },
-            },
-            averageRating: {
-              $avg: {
-                $cond: [{ $gt: ['$rating', 0] }, '$rating', null],
-              },
-            },
-          },
-        },
-      ]),
-      this.trainingModel.aggregate([
-        {
-          $group: {
-            _id: null,
-            totalTrainings: { $sum: 1 },
-            completedTrainings: {
-              $sum: { $cond: [{ $eq: ['$status', 'completed'] }, 1, 0] },
-            },
-            activeTrainings: {
-              $sum: { $cond: [{ $eq: ['$status', 'active'] }, 1, 0] },
-            },
-            abandonedTrainings: {
-              $sum: { $cond: [{ $eq: ['$status', 'abandoned'] }, 1, 0] },
-            },
-            totalTrainingProblems: {
-              $sum: { $size: { $ifNull: ['$problems', []] } },
-            },
-            solvedTrainingProblems: { $sum: solvedProblemsExpression },
-            averagePerformance: { $avg: '$performance' },
-            bestPerformance: { $max: '$performance' },
-          },
-        },
-      ]),
-      this.upsolveModel.aggregate([
-        {
-          $group: {
-            _id: null,
-            totalUpsolvedProblems: { $sum: 1 },
-            completedUpsolves: {
-              $sum: {
-                $cond: [
-                  { $ne: [{ $ifNull: ['$solvedTime', null] }, null] },
-                  1,
-                  0,
-                ],
-              },
-            },
-          },
-        },
-      ]),
-      this.userModel.aggregate<{ _id: string; count: number }>([
-        {
-          $project: {
-            band: {
-              $switch: {
-                branches: [
-                  {
-                    case: { $lte: [{ $ifNull: ['$rating', 0] }, 0] },
-                    then: 'Unrated',
-                  },
-                  {
-                    case: { $lt: [{ $ifNull: ['$rating', 0] }, 1200] },
-                    then: '<1200',
-                  },
-                  {
-                    case: { $lt: [{ $ifNull: ['$rating', 0] }, 1400] },
-                    then: '1200-1399',
-                  },
-                  {
-                    case: { $lt: [{ $ifNull: ['$rating', 0] }, 1600] },
-                    then: '1400-1599',
-                  },
-                  {
-                    case: { $lt: [{ $ifNull: ['$rating', 0] }, 1900] },
-                    then: '1600-1899',
-                  },
-                  {
-                    case: { $lt: [{ $ifNull: ['$rating', 0] }, 2100] },
-                    then: '1900-2099',
-                  },
-                  {
-                    case: { $lt: [{ $ifNull: ['$rating', 0] }, 2400] },
-                    then: '2100-2399',
-                  },
-                ],
-                default: '2400+',
-              },
-            },
-          },
-        },
-        { $group: { _id: '$band', count: { $sum: 1 } } },
-      ]),
-      this.trainingModel.aggregate<{
-        _id: string | null;
-        sessions: number;
-        solved: number;
-      }>([
-        {
-          $group: {
-            _id: '$trainingMode',
-            sessions: { $sum: 1 },
-            solved: { $sum: solvedProblemsExpression },
-          },
-        },
-        { $sort: { sessions: -1 } },
-      ]),
-      this.userModel.aggregate<{ _id: string; users: number }>([
-        { $match: { createdAt: { $gte: trendStart } } },
-        {
-          $group: {
-            _id: {
-              $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
-            },
-            users: { $sum: 1 },
-          },
-        },
-      ]),
-      this.trainingModel.aggregate<{ _id: string; sessions: number }>([
-        { $match: { startTime: { $gte: trendStartMs } } },
-        {
-          $group: {
-            _id: {
-              $dateToString: {
-                format: '%Y-%m-%d',
-                date: { $toDate: '$startTime' },
-              },
-            },
-            sessions: { $sum: 1 },
-          },
-        },
-      ]),
-      this.upsolveModel.aggregate<{ _id: string; upsolves: number }>([
-        { $match: { createdAt: { $gte: trendStart } } },
-        {
-          $group: {
-            _id: {
-              $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
-            },
-            upsolves: { $sum: 1 },
-          },
-        },
-      ]),
-      this.trainingModel.distinct('user', {
-        startTime: { $gte: thirtyDaysAgo.getTime() },
-      }),
-      this.upsolveModel.distinct('user', {
-        $or: [
-          { createdAt: { $gte: thirtyDaysAgo } },
-          { solvedTime: { $gte: thirtyDaysAgo.getTime() } },
-        ],
-      }),
-      // active means started a session: the same rule for a day and a week
-      this.trainingModel.distinct('user', { startTime: { $gte: dayAgo } }),
-      this.trainingModel.distinct('user', { startTime: { $gte: weekAgo } }),
-      this.userModel.aggregate<{
-        codeforces: number;
-        atcoder: number;
-        both: number;
-      }>([
-        {
-          $project: {
-            cf: { $eq: [{ $type: '$codeforcesHandle' }, 'string'] },
-            ac: {
-              $gt: [{ $strLenCP: { $ifNull: ['$links.atcoder', ''] } }, 0],
-            },
-          },
-        },
-        {
-          $group: {
-            _id: null,
-            codeforces: { $sum: { $cond: ['$cf', 1, 0] } },
-            atcoder: { $sum: { $cond: ['$ac', 1, 0] } },
-            both: { $sum: { $cond: [{ $and: ['$cf', '$ac'] }, 1, 0] } },
-          },
-        },
-      ]),
-      this.trainingModel.aggregate<{
-        _id: Types.ObjectId;
-        sessions: number;
-        solved: number;
-      }>([
-        { $match: { startTime: { $gte: thirtyDaysAgo.getTime() } } },
-        {
-          $group: {
-            _id: '$user',
-            sessions: { $sum: 1 },
-            solved: { $sum: solvedProblemsExpression },
-          },
-        },
-        { $sort: { solved: -1, sessions: -1 } },
-        { $limit: 5 },
-      ]),
-    ]);
-    const topPeople = await this.userModel
-      .find({ _id: { $in: topUsersRaw.map((r) => r._id) } })
-      .select('username codeforcesHandle rating avatar glyphAvatar')
-      .lean();
-    const topUsers = topUsersRaw.flatMap((row) => {
-      const person = topPeople.find((p) => p._id.equals(row._id));
-      return person
-        ? [{ ...person, sessions: row.sessions, solved: row.solved }]
-        : [];
-    });
-
-    const userTotals = userStats[0] ?? {};
-    const trainingTotals = trainingStats[0] ?? {};
-    const upsolveTotals = upsolveStats[0] ?? {};
-    const totalUsers = userTotals.totalUsers ?? 0;
-    const adminUsers = userTotals.adminUsers ?? 0;
-    const totalTrainingProblems = trainingTotals.totalTrainingProblems ?? 0;
-    const solvedTrainingProblems = trainingTotals.solvedTrainingProblems ?? 0;
-    const totalUpsolvedProblems = upsolveTotals.totalUpsolvedProblems ?? 0;
-    const completedUpsolves = upsolveTotals.completedUpsolves ?? 0;
-
-    const ratingBands = this.buildRatingBands(ratingBandsRaw);
-
-    const trainingModes = this.buildTrainingModes(trainingModesRaw);
-
-    const activityTrend = this.buildActivityTrend(
-      days,
-      trendStart,
-      userTrendRaw,
-      trainingTrendRaw,
-      upsolveTrendRaw,
-    );
-
-    const activeUserIds = new Set([
-      ...activeTrainingUsers.map((id) => String(id)),
-      ...activeUpsolveUsers.map((id) => String(id)),
-    ]);
-
-    const result = {
-      totalUsers,
-      adminUsers,
-      regularUsers: Math.max(totalUsers - adminUsers, 0),
-      recentlyJoinedUsers: userTotals.recentlyJoinedUsers ?? 0,
-      verifiedUsers: userTotals.verifiedUsers ?? 0,
-      unverifiedUsers: Math.max(
-        totalUsers - (userTotals.verifiedUsers ?? 0),
-        0,
-      ),
-      activeUsers: activeUserIds.size,
-      dailyActiveUsers: dailyUsers.length,
-      weeklyActiveUsers: weeklyUsers.length,
-      judges: judgesRaw[0] ?? { codeforces: 0, atcoder: 0, both: 0 },
-      topUsers,
-      days,
-      averageRating: Math.round(Number(userTotals.averageRating) || 0),
-      totalTrainings: trainingTotals.totalTrainings ?? 0,
-      completedTrainings: trainingTotals.completedTrainings ?? 0,
-      activeTrainings: trainingTotals.activeTrainings ?? 0,
-      abandonedTrainings: trainingTotals.abandonedTrainings ?? 0,
-      totalTrainingProblems,
-      solvedTrainingProblems,
-      solvingRate:
-        totalTrainingProblems > 0
-          ? Math.round((solvedTrainingProblems / totalTrainingProblems) * 100)
-          : 0,
-      averagePerformance: Math.round(
-        Number(trainingTotals.averagePerformance) || 0,
-      ),
-      bestPerformance: Math.round(Number(trainingTotals.bestPerformance) || 0),
-      totalUpsolvedProblems,
-      completedUpsolves,
-      upsolveSolveRate:
-        totalUpsolvedProblems > 0
-          ? Math.round((completedUpsolves / totalUpsolvedProblems) * 100)
-          : 0,
-      ratingBands,
-      trainingModes,
-      activityTrend,
-    };
-
-    this.statsCache.set(days, { data: result, expiresAt: Date.now() + 30_000 });
-    return result;
-  }
-
-  private getDateBoundaries(days: number) {
-    const now = new Date();
-    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const trendStart = new Date(now);
-    trendStart.setUTCHours(0, 0, 0, 0);
-    trendStart.setUTCDate(trendStart.getUTCDate() - (days - 1));
-    const trendStartMs = trendStart.getTime();
-    return { now, thirtyDaysAgo, trendStart, trendStartMs };
-  }
-
-  private getSolvedExpression() {
-    return {
-      $size: {
-        $filter: {
-          input: { $ifNull: ['$problems', []] },
-          as: 'problem',
-          cond: {
-            $or: [
-              { $eq: ['$$problem.isSolved', true] },
-              { $ne: [{ $ifNull: ['$$problem.solvedTime', null] }, null] },
-              { $ne: [{ $ifNull: ['$$problem.solvedAt', null] }, null] },
-            ],
-          },
-        },
-      },
-    };
-  }
-
-  private buildRatingBands(ratingBandsRaw: { _id: string; count: number }[]) {
-    const ratingBandOrder = [
-      'Unrated',
-      '<1200',
-      '1200-1399',
-      '1400-1599',
-      '1600-1899',
-      '1900-2099',
-      '2100-2399',
-      '2400+',
-    ];
-    const ratingBandMap = new Map(
-      ratingBandsRaw.map((band) => [band._id, band.count]),
-    );
-    return ratingBandOrder.map((label) => ({
-      label,
-      count: ratingBandMap.get(label) ?? 0,
-    }));
-  }
-
-  private buildTrainingModes(
-    trainingModesRaw: {
-      _id: string | null;
-      sessions: number;
-      solved: number;
-    }[],
-  ) {
-    const modeOrder = ['ladder', 'weakness', 'speed', 'contest', 'endurance'];
-    // sessions saved before modes existed have no mode: they were ladder
-    const modeMap = new Map<string, { sessions: number; solved: number }>();
-    for (const row of trainingModesRaw) {
-      const key = row._id ?? 'ladder';
-      const sum = modeMap.get(key) ?? { sessions: 0, solved: 0 };
-      sum.sessions += row.sessions ?? 0;
-      sum.solved += row.solved ?? 0;
-      modeMap.set(key, sum);
-    }
-    return modeOrder.map((mode) => {
-      const modeStats = modeMap.get(mode) ?? { sessions: 0, solved: 0 };
-      return {
-        mode,
-        label: mode.charAt(0).toUpperCase() + mode.slice(1),
-        sessions: modeStats.sessions,
-        solved: modeStats.solved,
-      };
-    });
-  }
-
-  private buildActivityTrend(
-    days: number,
-    trendStart: Date,
-    userTrend: { _id: string; users: number }[],
-    trainingTrend: { _id: string; sessions: number }[],
-    upsolveTrend: { _id: string; upsolves: number }[],
-  ) {
-    const trendMap = new Map<
-      string,
-      {
-        date: string;
-        label: string;
-        users: number;
-        sessions: number;
-        upsolves: number;
-      }
-    >();
-    for (let index = 0; index < days; index += 1) {
-      const date = new Date(trendStart);
-      date.setUTCDate(trendStart.getUTCDate() + index);
-      const dateKey = date.toISOString().slice(0, 10);
-      trendMap.set(dateKey, {
-        date: dateKey,
-        label: date.toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric',
-          timeZone: 'UTC',
-        }),
-        users: 0,
-        sessions: 0,
-        upsolves: 0,
-      });
-    }
-    for (const row of userTrend) {
-      const bucket = trendMap.get(row._id);
-      if (bucket) bucket.users = row.users ?? 0;
-    }
-    for (const row of trainingTrend) {
-      const bucket = trendMap.get(row._id);
-      if (bucket) bucket.sessions = row.sessions ?? 0;
-    }
-    for (const row of upsolveTrend) {
-      const bucket = trendMap.get(row._id);
-      if (bucket) bucket.upsolves = row.upsolves ?? 0;
-    }
-    return Array.from(trendMap.values());
-  }
-
-  // ponytail: skip countDocuments when limit=0 (returns all), lean() avoids Mongoose hydration
-  async listUsers(page = 1, limit = 50) {
-    const skip = (page - 1) * limit;
-    const returnAll = limit === 0;
-
-    const usersQuery = this.userModel
-      .find({})
-      .select(LIST_FIELDS)
-      .sort({ createdAt: -1 })
-      .lean();
-
-    // ponytail: last login and last session for everyone in two grouped
-    // queries; fine for thousands of users, page them if that grows
+  /** Every account with when it was last around, newest first. */
+  async listUsers() {
+    // ponytail: everyone at once, and last login and last session in two
+    // grouped queries; fine for a few thousand users, page them past the cap
     const [rows, total, lastLogin, lastSession] = await Promise.all([
-      // a hard cap even when all are asked for, so memory stays bounded
-      returnAll ? usersQuery.limit(5000) : usersQuery.skip(skip).limit(limit),
-      returnAll ? Promise.resolve(0) : this.userModel.countDocuments({}),
+      this.userModel
+        .find({})
+        .select(LIST_FIELDS)
+        .sort({ createdAt: -1 })
+        .limit(MAX_LISTED)
+        .lean(),
+      this.userModel.estimatedDocumentCount(),
       this.auditLogs.lastByUser('LOGIN'),
       this.trainingModel
         .aggregate<{ _id: Types.ObjectId; at: number }>([
@@ -566,9 +112,7 @@ export class AdminService {
       lastSessionAt: lastSession.get(String(u._id)) ?? null,
       online: this.presence.isOnline(String(u._id)),
     }));
-    return returnAll
-      ? { users, total: users.length, page: 1, limit: 0 }
-      : { users, total, page, limit };
+    return { users, total };
   }
 
   async updateUserRole(
@@ -581,7 +125,9 @@ export class AdminService {
         'You cannot remove your own admin privileges',
       );
     }
-    const target = await this.userModel.findById(userId).select('role');
+    const target = await this.userModel
+      .findById(userId)
+      .select('role username codeforcesHandle');
     if (!target) throw new NotFoundException('User not found');
     const previousRole = target.role;
 
@@ -589,7 +135,11 @@ export class AdminService {
       .findByIdAndUpdate(userId, { role }, { returnDocument: 'after' })
       .select(LIST_FIELDS);
     if (!updatedUser) throw new NotFoundException('User not found');
-    this.statsCache.clear();
+    // Two admins taking the role from each other at once would leave nobody.
+    if (role === 'user' && !(await this.userModel.exists({ role: 'admin' }))) {
+      await this.userModel.updateOne({ _id: userId }, { role: previousRole });
+      throw new ForbiddenException('The site needs at least one admin.');
+    }
 
     // a socket remembers the role it opened with; reopening re-reads it
     this.presence.kick(userId);
@@ -599,7 +149,13 @@ export class AdminService {
         'User',
         admin._id,
         nameOf(admin),
-        { userId, newRole: role, previousRole },
+        {
+          targetUserId: userId,
+          targetUsername: target.username,
+          targetHandle: target.codeforcesHandle,
+          newRole: role,
+          previousRole,
+        },
         userId,
       );
 
@@ -625,6 +181,8 @@ export class AdminService {
     const upsolvedProblems = await this.upsolveModel.find({ user: uid });
 
     const totalSessions = trainings.length;
+    // a running session, or one that was given up, has no score yet: it says 0
+    const scored = trainings.filter((t) => t.status === 'completed');
     const totalProblems = trainings.reduce(
       (acc, session) => acc + session.problems.length,
       0,
@@ -643,23 +201,18 @@ export class AdminService {
       (p) => p.solvedTime !== null && p.solvedTime !== undefined,
     ).length;
 
-    const averagePerformance =
-      totalSessions > 0
-        ? Math.round(
-            trainings.reduce((acc, session) => acc + session.performance, 0) /
-              totalSessions,
-          )
-        : 0;
+    const averagePerformance = scored.length
+      ? Math.round(
+          scored.reduce((acc, session) => acc + session.performance, 0) /
+            scored.length,
+        )
+      : 0;
 
-    const bestPerformance =
-      totalSessions > 0
-        ? Math.max(...trainings.map((session) => session.performance))
-        : 0;
+    const bestPerformance = Math.max(0, ...scored.map((t) => t.performance));
 
-    const worstPerformance =
-      totalSessions > 0
-        ? Math.min(...trainings.map((session) => session.performance))
-        : 0;
+    const worstPerformance = scored.length
+      ? Math.min(...scored.map((t) => t.performance))
+      : 0;
 
     const solvingRate =
       totalProblems > 0
@@ -683,9 +236,7 @@ export class AdminService {
       : 0;
 
     const recentTrend =
-      totalSessions >= 2
-        ? trainings[0].performance - trainings[1].performance
-        : 0;
+      scored.length >= 2 ? scored[0].performance - scored[1].performance : 0;
 
     const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
     const recentSessions = trainings.filter(
@@ -943,6 +494,27 @@ export class AdminService {
     return { message: locked ? 'User locked' : 'User unlocked', locked };
   }
 
+  /**
+   * Locks or unlocks many accounts in one request. Admins, the caller and
+   * accounts that are already that way are left alone and counted as skipped.
+   */
+  async setLockedBatch(admin: UserDocument, ids: string[], locked: boolean) {
+    const targets = await this.userModel
+      .find({
+        _id: { $in: [...new Set(ids)], $ne: admin._id },
+        locked: locked ? { $ne: true } : true,
+        ...(locked ? { role: { $ne: 'admin' } } : {}),
+      })
+      .select('_id')
+      .lean();
+    for (const { _id } of targets)
+      await this.setLocked(admin, String(_id), locked);
+    return {
+      changed: targets.length,
+      skipped: new Set(ids).size - targets.length,
+    };
+  }
+
   /** Signs an account out of every device without locking it. */
   async signOut(admin: UserDocument, targetUserId: string) {
     if (!Types.ObjectId.isValid(targetUserId))
@@ -1060,7 +632,6 @@ export class AdminService {
       if (!deletedCount)
         throw new ForbiddenException('That account can no longer be deleted.');
     });
-    this.statsCache.clear();
     this.presence.kick(String(id));
   }
 }

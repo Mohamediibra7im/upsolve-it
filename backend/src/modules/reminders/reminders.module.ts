@@ -31,5 +31,6 @@ import { RemindersService } from './reminders.service';
   ],
   controllers: [RemindersController],
   providers: [RemindersService],
+  exports: [RemindersService],
 })
 export class RemindersModule {}

@@ -77,7 +77,7 @@ const registerLimiter = new RateLimiterMemory({ points: 5, duration: 3600 });
 // One confirmation email a minute per account.
 const emailCodeLimiter = new RateLimiterMemory({ points: 1, duration: 60 });
 
-const EMAIL_CODE_LIFETIME_MS = 10 * 60 * 1000;
+export const EMAIL_CODE_LIFETIME_MS = 10 * 60 * 1000;
 /** A 6-digit code has a million values; this many guesses, then a new code. */
 const EMAIL_CODE_TRIES = 5;
 
@@ -709,6 +709,16 @@ export class AuthService implements OnModuleInit {
             );
           }
         }
+        // Only for an account that exists, and never what was typed. The
+        // limit above keeps a long attack from filling the log.
+        await this.auditLogs.logAction(
+          'LOGIN_FAILED',
+          'User',
+          user._id,
+          user.username || user.codeforcesHandle,
+          { ip },
+          user._id,
+        );
       }
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -1014,6 +1024,14 @@ export class AuthService implements OnModuleInit {
         );
       await this.revokeRefreshSessions(user._id);
     });
+    await this.auditLogs.logAction(
+      decoded ? 'PASSWORD_RESET' : 'PASSWORD_CHANGED',
+      'User',
+      user._id,
+      user.username || user.codeforcesHandle,
+      {},
+      user._id,
+    );
     return { message: 'Password has been reset successfully.' };
   }
 

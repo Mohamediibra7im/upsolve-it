@@ -9,6 +9,10 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { fetchAtcoderCatalog } from '../../common/utils/atcoder-api';
 import { readPage } from '../../common/utils/read-page';
+import {
+  forgetStatementFailure,
+  noteStatementFailure,
+} from '../../common/utils/usage';
 import { problemKey, type Judge } from '../upsolve/schemas/judge';
 import { codeforcesProblemUrl } from '../upsolve/utils/problem-url';
 import {
@@ -57,9 +61,18 @@ export class ProblemsService {
     try {
       return await fetching;
     } catch (err) {
+      if (err instanceof ServiceUnavailableException) noteStatementFailure(key);
       if (kept) return kept;
       throw err;
     }
+  }
+
+  /** Forgets our copy of a statement, so the next reader gets a fresh one. */
+  async clear(judge: Judge, contestId: number | string, index: string) {
+    const key = problemKey({ judge, contestId, index });
+    forgetStatementFailure(key);
+    const { deletedCount } = await this.statements.deleteOne(key);
+    return { cleared: deletedCount > 0 };
   }
 
   /** The judge's own page for a problem. Built from checked parts only, never from a caller's URL. */
@@ -105,6 +118,7 @@ export class ProblemsService {
         'The problem could not be read from its judge. Open it there instead.',
       );
 
+    forgetStatementFailure(key);
     const saved = await this.statements
       .findOneAndUpdate(
         key,

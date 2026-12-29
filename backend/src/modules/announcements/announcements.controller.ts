@@ -6,6 +6,7 @@ import {
   HttpCode,
   NotFoundException,
   Param,
+  Patch,
   Post,
   Put,
   Query,
@@ -19,7 +20,7 @@ import { AuthGuard } from '../../common/guards/auth.guard';
 import { OptionalAuthGuard } from '../../common/guards/optional-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { UserDocument } from '../auth/schemas/user.schema';
-import { AnnouncementDto } from './dto/announcement.dto';
+import { AnnouncementDto, PublishedDto } from './dto/announcement.dto';
 import { AnnouncementsService } from './announcements.service';
 
 @Controller('announcements')
@@ -78,6 +79,15 @@ export class AdminAnnouncementsController {
     @CurrentUser() admin: UserDocument,
   ) {
     return this.announcements.update(id, body, admin);
+  }
+
+  @Patch(':id/published')
+  setPublished(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Body() body: PublishedDto,
+    @CurrentUser() admin: UserDocument,
+  ) {
+    return this.announcements.setPublished(id, body.published, admin);
   }
 
   @Delete(':id')

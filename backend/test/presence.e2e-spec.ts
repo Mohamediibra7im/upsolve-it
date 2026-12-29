@@ -146,7 +146,7 @@ describe('presence socket', () => {
     const listed = async () =>
       (await app.get(FriendsService).listFriends(friend.id)).friends[0];
     expect(await listed()).toMatchObject({ _id: me.id, online: true });
-    const all = await app.get(AdminService).listUsers(1, 0);
+    const all = await app.get(AdminService).listUsers();
     expect(all.users.find((u) => String(u._id) === me.id)?.online).toBe(true);
 
     // closing one tab is not leaving; closing the last one is

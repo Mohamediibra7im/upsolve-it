@@ -110,6 +110,18 @@ export class AuditLogsService implements OnModuleInit {
     return new Map(rows.map((r) => [String(r._id), r.at]));
   }
 
+  /** What one account did and what was done to it, newest first. */
+  async aboutUser(userId: Types.ObjectId, limit = 30) {
+    return this.auditLogModel
+      .find({
+        $or: [{ performedBy: userId }, { entity: 'User', entityId: userId }],
+      })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .select('action performedBy performedByHandle details createdAt')
+      .lean();
+  }
+
   async listLogs(limit = 100, offset = 0, filters: AuditLogFilters = {}) {
     const query: QueryFilter<AuditLogDocument> = {};
 

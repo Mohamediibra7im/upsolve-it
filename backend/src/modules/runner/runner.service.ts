@@ -4,6 +4,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { usage } from '../../common/utils/usage';
 
 /**
  * The languages offered, and the compiler each one means at the service that
@@ -73,10 +74,21 @@ export class RunnerService {
   async run(language: Language, code: string, inputs: string[]) {
     const signal = AbortSignal.timeout(TOTAL_LIMIT_MS);
     const results: RunResult[] = [];
-    for (const input of inputs)
-      results.push(
-        await this.runOnce(LANGUAGES[language], code, input, signal),
-      );
+    try {
+      for (const input of inputs) {
+        results.push(
+          await this.runOnce(LANGUAGES[language], code, input, signal),
+        );
+        usage.runs++;
+      }
+    } catch (err) {
+      usage.runsFailed++;
+      usage.lastRunFailure = {
+        at: new Date(),
+        message: (err as Error).message,
+      };
+      throw err;
+    }
     return results;
   }
 

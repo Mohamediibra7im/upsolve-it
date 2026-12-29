@@ -12,12 +12,14 @@ import { AtcoderModule } from './modules/atcoder/atcoder.module';
 import { ProblemsModule } from './modules/problems/problems.module';
 import { RunnerModule } from './modules/runner/runner.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { AdminPagesModule } from './modules/admin/pages/admin-pages.module';
 import { AuditLogsModule } from './modules/audit-logs/audit-logs.module';
 import { TrainingLevelsModule } from './modules/training-levels/training-levels.module';
 import { FriendsModule } from './modules/friends/friends.module';
 import { RemindersModule } from './modules/reminders/reminders.module';
 import { PublicProfileModule } from './modules/public-profile/public-profile.module';
 import { AnnouncementsModule } from './modules/announcements/announcements.module';
+import { FeedbackModule } from './modules/feedback/feedback.module';
 import { HealthModule } from './modules/health/health.module';
 import { ContestsModule } from './modules/contests/contests.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
@@ -96,12 +98,14 @@ import { RateLimiterGuard } from './common/guards/rate-limiter.guard';
     ProblemsModule,
     RunnerModule,
     AdminModule,
+    AdminPagesModule,
     AuditLogsModule,
     TrainingLevelsModule,
     FriendsModule,
     RemindersModule,
     PublicProfileModule,
     AnnouncementsModule,
+    FeedbackModule,
     HealthModule,
     ContestsModule,
     RoomsModule,

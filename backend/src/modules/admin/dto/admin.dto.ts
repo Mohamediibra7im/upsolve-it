@@ -2,6 +2,7 @@ import {
   ArrayMaxSize,
   ArrayNotEmpty,
   IsArray,
+  IsBoolean,
   IsIn,
   IsMongoId,
   IsString,
@@ -33,4 +34,9 @@ export class SyncBatchDto {
   @ArrayMaxSize(500)
   @IsMongoId({ each: true })
   userIds!: string[];
+}
+
+export class LockBatchDto extends SyncBatchDto {
+  @IsBoolean()
+  locked!: boolean;
 }

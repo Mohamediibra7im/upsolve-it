@@ -4,8 +4,8 @@ import { Types } from 'mongoose';
  * Announcements that ship with a release. Each has a fixed id, so a restart
  * never adds one twice and an admin's later edits are kept.
  *
- * To retire one early, unpublish it in the admin area: a deleted one is added
- * again on the next start for as long as its entry is listed here.
+ * To retire one early, unpublish or delete it in the admin area: a deleted one
+ * is remembered and not added again.
  * Last in the list is shown first.
  */
 export const SEEDED_ANNOUNCEMENTS = [

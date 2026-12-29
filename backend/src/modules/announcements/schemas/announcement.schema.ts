@@ -35,6 +35,10 @@ export class Announcement {
   @Prop({ default: false })
   published!: boolean;
 
+  /** Deleted by an admin, kept so that the next start does not add it again. */
+  @Prop({ default: false })
+  removed!: boolean;
+
   /** Times the pop-up showed it, and times a visitor closed it. */
   @Prop({ default: 0 })
   views!: number;
