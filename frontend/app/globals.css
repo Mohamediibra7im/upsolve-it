@@ -1266,6 +1266,16 @@
     --f2: #79ccff;
     --f3: #fff;
   }
+  /* on a light ground the pale steps need a darker edge to be seen */
+  :root[data-theme="light"] .u-fire[data-tier="3"] {
+    --f1: #f0b400;
+    --f2: #ffe066;
+  }
+  :root[data-theme="light"] .u-fire[data-tier="4"] {
+    --f1: #9cc6ef;
+    --f2: #dceeff;
+    --f3: #1f74dc;
+  }
   .u-fire[data-tier="5"][data-lit] {
     filter: drop-shadow(0 0 5px rgb(47 109 255 / 0.7));
   }
