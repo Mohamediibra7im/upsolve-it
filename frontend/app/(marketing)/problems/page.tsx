@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, Tags } from "lucide-react";
+import { ArrowLeft, ArrowRight, Code2, ExternalLink, Tags } from "lucide-react";
 import CatalogFilters from "@/components/features/catalog/CatalogFilters";
 import QueueButton from "@/components/features/catalog/QueueButton";
 import SolvedMark, {
@@ -182,7 +182,7 @@ function Row({ p, query }: { p: CatalogProblem; query: CatalogQuery }) {
           title={`Open on ${JUDGE_NAME[p.judge]}`}
           className="u-btn u-btn--sm u-btn--icon flex-none max-lg:!size-10"
         >
-          <ArrowUpRight aria-hidden="true" />
+          <ExternalLink aria-hidden="true" />
         </a>
       </span>
     </li>
