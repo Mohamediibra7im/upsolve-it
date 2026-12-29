@@ -95,12 +95,37 @@ jobs:
         run: npm run build
 
   # Frontend and backend ship as one image, so they deploy together and only
-  # when both sets of checks pass. The key can do one thing on the server: run
-  # its copy of deploy/deploy.sh.
+  # when both sets of checks pass. It is built here because the server also
+  # runs other sites, and a build would take its processor and memory from them.
+  image:
+    name: Build the image
+    runs-on: ubuntu-latest
+    needs: [frontend, backend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and push
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          IMAGE: ghcr.io/mohamediibra7im/upsolve-it:${{ github.sha }}
+        run: |
+          touch .env.api # compose.yaml names it; the real one is only on the server
+          docker compose build
+          docker tag upsolve-it "$IMAGE"
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+
+  # The key can do one thing on the server: run its copy of deploy/deploy.sh.
   deploy:
     name: Deploy to the server
     runs-on: ubuntu-latest
-    needs: [frontend, backend]
+    needs: image
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     concurrency: deploy-production
     timeout-minutes: 20
