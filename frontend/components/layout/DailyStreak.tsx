@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   clock,
+  flameTier,
   monthGrid,
   shiftMonth,
   timeLeft,
@@ -144,10 +145,19 @@ function Problems({ daily }: { daily: Daily }) {
   );
 }
 
-/** Three flames, one inside the other. Their colours are in globals.css. */
-function Fire() {
+/**
+ * Three flames, one inside the other, each moving at its own pace. The colours
+ * of each tier are in globals.css; ash until today is done.
+ */
+function Fire({ daily }: { daily?: Daily }) {
   return (
-    <svg className="u-fire" viewBox="0 0 24 24" aria-hidden="true">
+    <svg
+      className="u-fire"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      data-tier={flameTier(daily?.current ?? 0).tier}
+      data-lit={daily?.done || undefined}
+    >
       <path d="M13.2 1.2C13.6 5.4 19.8 8.3 19.8 15C19.8 19.4 16.4 22.8 12 22.8C7.6 22.8 4.2 19.4 4.2 15C4.2 11.6 6 9.4 7.1 7.1C7.9 8.2 8.6 9.3 9.3 10.9C11.6 8.6 13.1 5.2 13.2 1.2Z" />
       <path d="M12.9 8.6C13.2 11 17.3 12.8 17.3 16.8C17.3 20 15 22 12 22C9 22 6.7 20 6.7 16.8C6.7 14.8 7.7 13.6 8.4 12.4C9 13 9.4 13.6 9.8 14.4C11.4 13 12.7 11 12.9 8.6Z" />
       <path d="M12.3 15.2C12.6 16.6 14.4 17.2 14.4 19.1C14.4 20.6 13.3 21.5 12 21.5C10.7 21.5 9.6 20.6 9.6 19.1C9.6 17.5 11.6 16.9 12.3 15.2Z" />
@@ -183,6 +193,8 @@ export default function DailyStreak() {
     return () => clearInterval(tick);
   }, [open]);
 
+  const next = daily && flameTier(daily.current).next;
+
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
@@ -193,9 +205,8 @@ export default function DailyStreak() {
               : "Daily streak"
           }
           className="u-acct-trigger u-streak"
-          data-done={daily?.done || undefined}
         >
-          <Fire />
+          <Fire daily={daily} />
           {daily && <b>{daily.current}</b>}
         </button>
       </DropdownMenuTrigger>
@@ -235,13 +246,19 @@ export default function DailyStreak() {
               </div>
             </div>
             <div className="u-daily__part u-daily__strip">
-              <p className="u-streakfig">
+              <div className="u-streakfig">
+                <Fire daily={daily} />
                 <b>{daily.current}</b>
-                <span>
+                <p>
                   day streak
                   <small>Best {days(daily.best)}</small>
-                </span>
-              </p>
+                  {next && (
+                    <small>
+                      {days(next.from - daily.current)} to {next.name}
+                    </small>
+                  )}
+                </p>
+              </div>
               <Month daily={daily} onPick={close} />
             </div>
           </>
