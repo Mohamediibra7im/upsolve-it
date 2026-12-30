@@ -300,16 +300,18 @@ export function Chips<K extends string>({
 
 /** A choice of one, on a sunk track: the period of a page. */
 export function Period<K extends number>({
+  label = "Period",
   options,
   value,
   onChange,
 }: {
+  label?: string;
   options: readonly (readonly [K, string])[];
   value: K;
   onChange: (value: K) => void;
 }) {
   return (
-    <div role="group" aria-label="Period" className="a-period">
+    <div role="group" aria-label={label} className="a-period">
       {options.map(([key, text]) => (
         <button
           key={key}

@@ -1,6 +1,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useSWRConfig } from "swr";
+import { REPLY_ARRIVED } from "@/components/features/feedback/replies";
 import { apiFetcher, resolveApiUrl } from "@/lib/apiClient";
+import { REPLIES_KEY } from "./useReplies";
 
 type PresenceEvent = {
   type?: undefined;
@@ -10,6 +12,8 @@ type PresenceEvent = {
 };
 /** A room this person is in changed; what changed is read, not sent. */
 type RoomEvent = { type: "room"; code: string };
+/** We answered something this person wrote to us. */
+type ReplyEvent = { type: "reply"; id: string };
 type Row = { _id: string };
 
 /** The lists that show who is online, and where each keeps its people. */
@@ -43,7 +47,8 @@ export const useSocketOpen = () =>
  * Keeps one socket open while someone is signed in. Holding it is what makes
  * them "online"; what arrives on it is friends (and, for an admin, everyone)
  * coming and going, which is written straight into the lists already loaded,
- * and word that a room they are in changed, which reads that room again.
+ * word that a room they are in changed, which reads that room again, and word
+ * that we answered them.
  */
 export function usePresence(userId?: string) {
   const { mutate } = useSWRConfig();
@@ -64,12 +69,19 @@ export function usePresence(userId?: string) {
         // whatever changed while there was no socket
         for (const [key] of LISTS) void mutate(key);
         void mutate(isRoom);
+        void mutate(REPLIES_KEY);
         setSocketOpen(true);
       };
       ws.onmessage = (message) => {
-        const event = JSON.parse(message.data) as PresenceEvent | RoomEvent;
+        const event = JSON.parse(message.data) as
+          PresenceEvent | RoomEvent | ReplyEvent;
         if (event.type === "room") {
           void mutate(`/api/rooms/${event.code}`);
+          return;
+        }
+        if (event.type === "reply") {
+          void mutate(REPLIES_KEY);
+          dispatchEvent(new CustomEvent(REPLY_ARRIVED, { detail: event.id }));
           return;
         }
         for (const [key, field] of LISTS)

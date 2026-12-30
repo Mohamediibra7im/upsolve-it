@@ -36,8 +36,9 @@ export default function FeedbackForm() {
         <p className="t-h2">Thank you</p>
         <p className="t-muted">
           We read every message.{" "}
-          {(user?.email || email) &&
-            `If it needs an answer, it comes to ${user?.email ?? email}.`}
+          {user
+            ? "If it needs an answer, the bell at the top of the page shows it."
+            : email && `If it needs an answer, it comes to ${email}.`}
         </p>
         <Button
           variant="outline"

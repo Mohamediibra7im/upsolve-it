@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -16,7 +17,7 @@ import { AdminGuard } from '../../common/guards/admin.guard';
 import { AuthGuard } from '../../common/guards/auth.guard';
 import { OptionalAuthGuard } from '../../common/guards/optional-auth.guard';
 import type { UserDocument } from '../auth/schemas/user.schema';
-import { FeedbackDoneDto, FeedbackDto } from './feedback.dto';
+import { FeedbackDoneDto, FeedbackDto, FeedbackReplyDto } from './feedback.dto';
 import { FeedbackService } from './feedback.service';
 
 @Controller('feedback')
@@ -28,6 +29,22 @@ export class FeedbackController {
   @Post()
   add(@Body() body: FeedbackDto, @CurrentUser() user: UserDocument | null) {
     return this.feedback.add(body, user);
+  }
+
+  /** What we answered this member, newest first. */
+  @UseGuards(AuthGuard)
+  @Get('replies')
+  replies(@CurrentUser() user: UserDocument) {
+    return this.feedback.replies(user._id);
+  }
+
+  @UseGuards(AuthGuard)
+  @Post('replies/:id/read')
+  read(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @CurrentUser() user: UserDocument,
+  ) {
+    return this.feedback.read(id, user._id);
   }
 }
 
@@ -55,6 +72,15 @@ export class AdminFeedbackController {
     @Body() body: FeedbackDoneDto,
   ) {
     return this.feedback.setDone(id, body.done);
+  }
+
+  @Put(':id/reply')
+  reply(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Body() body: FeedbackReplyDto,
+    @CurrentUser() admin: UserDocument,
+  ) {
+    return this.feedback.reply(id, body.reply, admin);
   }
 
   @Delete(':id')

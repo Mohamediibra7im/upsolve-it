@@ -19,6 +19,8 @@ type ToastItem = {
   description?: string;
   variant?: ToastVariant;
   durationMs?: number;
+  /** One thing to do about it; doing it closes the toast. */
+  action?: { label: string; run: () => void };
 };
 
 type ToastContextValue = {
@@ -94,7 +96,7 @@ const ToastCard = ({
   item: ToastItem;
   onClose: (id: string) => void;
 }) => {
-  const { id, title, description, variant = "default" } = item;
+  const { id, title, description, action, variant = "default" } = item;
   const Icon = ICON[variant];
   const duration = item.durationMs ?? DURATION[variant];
 
@@ -142,6 +144,18 @@ const ToastCard = ({
         {title && <b>{title}</b>}
         {description && <span>{description}</span>}
       </div>
+      {action && (
+        <button
+          type="button"
+          className="u-btn u-toast__act"
+          onClick={() => {
+            action.run();
+            setLeaving(true);
+          }}
+        >
+          {action.label}
+        </button>
+      )}
       <button
         type="button"
         aria-label="Close notification"

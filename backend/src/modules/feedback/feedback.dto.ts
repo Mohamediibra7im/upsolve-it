@@ -1,4 +1,4 @@
-import { Transform } from 'class-transformer';
+import { Transform, type TransformFnParams } from 'class-transformer';
 import {
   IsBoolean,
   IsEmail,
@@ -13,6 +13,7 @@ import { MULTI_LINE, trim } from '../announcements/dto/announcement.dto';
 import { FEEDBACK_KINDS, type FeedbackKind } from './feedback.schema';
 
 export const MESSAGE_MAX = 2000;
+export const REPLY_MAX = 5000;
 
 /** Typed by anyone and read by an admin, so it is held to plain text. */
 export class FeedbackDto {
@@ -40,6 +41,23 @@ export class FeedbackDto {
   @IsEmail({}, { message: 'That email address does not look right.' })
   @MaxLength(254)
   email?: string;
+}
+
+/** Markdown, written by an admin. The site renders it without raw HTML. */
+export class FeedbackReplyDto {
+  // pasted code brings tabs and Windows line ends
+  @Transform(({ value }: TransformFnParams): unknown =>
+    typeof value === 'string'
+      ? value.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').trim()
+      : value,
+  )
+  @IsString()
+  @IsNotEmpty({ message: 'Write a reply first.' })
+  @MaxLength(REPLY_MAX, {
+    message: `A reply can be at most ${REPLY_MAX} characters.`,
+  })
+  @Matches(MULTI_LINE, { message: 'The reply must be plain text.' })
+  reply!: string;
 }
 
 export class FeedbackDoneDto {

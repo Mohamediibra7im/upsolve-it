@@ -15,6 +15,7 @@ import { SEEDED_ANNOUNCEMENTS } from '../src/modules/announcements/announcements
 import { AnnouncementsModule } from '../src/modules/announcements/announcements.module';
 import { AnnouncementsService } from '../src/modules/announcements/announcements.service';
 import { AuthService } from '../src/modules/auth/auth.service';
+import { PresenceService } from '../src/modules/presence/presence.service';
 import { RemindersService } from '../src/modules/reminders/reminders.service';
 
 jest.setTimeout(120_000);
@@ -140,7 +141,7 @@ describe('admin pages', () => {
 
   it('answers nobody but an admin, on every route', async () => {
     const id = String(new Types.ObjectId());
-    const routes: ['get' | 'post' | 'patch' | 'delete', string][] = [
+    const routes: ['get' | 'post' | 'patch' | 'put' | 'delete', string][] = [
       ...[
         'today',
         'users',
@@ -169,6 +170,7 @@ describe('admin pages', () => {
       ['patch', 'logs/keep'],
       ['patch', `feedback/${id}`],
       ['delete', `feedback/${id}`],
+      ['put', `feedback/${id}/reply`],
       ['patch', `announcements/${id}/published`],
     ];
     for (const [method, path] of routes) {
@@ -418,6 +420,73 @@ describe('admin pages', () => {
     await call('delete', `/admin/feedback/${body.messages[1]._id}`, 'boss');
     const after = (await call('get', '/admin/feedback?done=1', 'boss')).body;
     expect(after).toMatchObject({ open: 0, closed: 1 });
+  });
+
+  it('answers a member on the site, once, and shows the answer to nobody else', async () => {
+    const send = jest.spyOn(app.get(PresenceService), 'send');
+    const mine = await db
+      .model('Feedback')
+      .create({ kind: 'bug', message: 'It is broken', user: member._id });
+    const visitors = await db
+      .model('Feedback')
+      .create({ kind: 'idea', message: 'Hello', email: 'v@example.com' });
+    const url = `/admin/feedback/${mine._id}/reply`;
+    const replies = async (who: string) =>
+      (await call('get', '/feedback/replies', who).expect(200)).body.replies;
+
+    for (const reply of ['', '   ', 'x'.repeat(5001), 'a\u202Eb', 5])
+      await call('put', url, 'boss', { reply }).expect(400);
+    await call('put', `/admin/feedback/${visitors._id}/reply`, 'boss', {
+      reply: 'Hi',
+    }).expect(400);
+    await call('put', `/admin/feedback/${new Types.ObjectId()}/reply`, 'boss', {
+      reply: 'Hi',
+    }).expect(404);
+    expect(await replies('member')).toEqual([]);
+    expect(send).not.toHaveBeenCalled();
+
+    const first = await call('put', url, 'boss', {
+      reply: '**Fixed**\r\n\r\n\tcode',
+    }).expect(200);
+    expect(first.body).toEqual({ first: true });
+    expect(send).toHaveBeenCalledWith([String(member._id)], {
+      type: 'reply',
+      id: String(mine._id),
+    });
+    const [got] = await replies('member');
+    expect(got).toMatchObject({
+      message: 'It is broken',
+      reply: '**Fixed**\n\n    code',
+      seenAt: null,
+    });
+    expect((await db.model('Feedback').findById(mine._id)).done).toBe(true);
+
+    // nobody else sees it, or can mark it as opened
+    await call('get', '/feedback/replies').expect(401);
+    expect(await replies('boss')).toEqual([]);
+    await call('post', `/feedback/replies/${mine._id}/read`, 'boss');
+    expect((await replies('member'))[0].seenAt).toBeNull();
+
+    await call('post', `/feedback/replies/${mine._id}/read`, 'member');
+    const { seenAt } = (await replies('member'))[0];
+    expect(seenAt).toBeTruthy();
+    await call('post', `/feedback/replies/${mine._id}/read`, 'member');
+
+    // a correction keeps its place, stays opened and tells nobody
+    const again = await call('put', url, 'boss', { reply: 'Fixed.' });
+    expect(again.body).toEqual({ first: false });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect((await replies('member'))[0]).toMatchObject({
+      reply: 'Fixed.',
+      seenAt,
+      repliedAt: got.repliedAt,
+    });
+    const log = await db
+      .model('AuditLog')
+      .findOne({ action: 'ANSWER_FEEDBACK' });
+    expect(String(log.performedBy)).toBe(String(boss._id));
+    send.mockRestore();
+    await db.model('Feedback').deleteMany({ _id: [mine._id, visitors._id] });
   });
 
   it('keeps a deleted built-in announcement deleted, and refuses one that has ended', async () => {
