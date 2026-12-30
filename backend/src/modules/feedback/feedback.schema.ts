@@ -28,9 +28,21 @@ export class Feedback {
   @Prop({ default: false })
   done!: boolean;
 
+  /** Our answer, in Markdown. Only a member has one: it is read on the site. */
+  @Prop({ type: String, default: null })
+  reply!: string | null;
+
+  @Prop({ type: Date, default: null })
+  repliedAt!: Date | null;
+
+  /** When the member opened the answer. */
+  @Prop({ type: Date, default: null })
+  seenAt!: Date | null;
+
   createdAt!: Date;
 }
 
 export type FeedbackDocument = HydratedDocument<Feedback>;
 export const FeedbackSchema = SchemaFactory.createForClass(Feedback);
 FeedbackSchema.index({ done: 1, createdAt: -1 });
+FeedbackSchema.index({ user: 1, repliedAt: -1 });

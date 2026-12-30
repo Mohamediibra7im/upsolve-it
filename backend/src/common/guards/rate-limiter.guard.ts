@@ -112,6 +112,12 @@ export class RateLimiterGuard implements CanActivate {
         duration: 60,
         keyPrefix: 'upsolve:waiting',
       },
+      // the bell in the same bar
+      'FeedbackController.replies': {
+        points: 600,
+        duration: 60,
+        keyPrefix: 'feedback:replies',
+      },
       'FriendsController.sendRequest': {
         points: 10,
         duration: 60 * 60,
