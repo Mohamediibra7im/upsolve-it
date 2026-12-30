@@ -16,6 +16,7 @@ import {
 import { applyActivityToStreak } from '../trainings/utils/streak-logic';
 import { addUtcDays, toUtcDayKey } from '../trainings/utils/date-key';
 import { isProblemMarkedSolved } from '../trainings/utils/problem-solved';
+import { makeProblemId } from '../trainings/utils/problem-ids';
 
 @Injectable()
 export class UserStatsService {
@@ -131,30 +132,39 @@ export class UserStatsService {
       this.trainingModel
         .find({ user, endTime: { $gte: since } })
         .select(
-          'endTime problems.isSolved problems.solvedAt problems.solvedTime',
+          'endTime problems.contestId problems.index problems.isSolved problems.solvedAt problems.solvedTime',
         )
         .lean(),
       this.upsolveModel
         .find({ user, solvedTime: { $ne: null, $gte: since } })
-        .select('solvedTime')
+        .select('solvedTime contestId index')
         .lean(),
     ]);
 
     const activity: Record<string, number> = {};
-    const add = (ms: number) => {
+    // One solve can be in a session and in the queue: it counts once a day,
+    // as on the dashboard.
+    const counted = new Set<string>();
+    const add = (
+      ms: number,
+      p: { contestId: number | string; index: string },
+    ) => {
       if (ms < since || ms > nowMs) return;
       const key = toUtcDayKey(ms);
+      const solve = `${key} ${makeProblemId(p.contestId, p.index)}`;
+      if (counted.has(solve)) return;
+      counted.add(solve);
       activity[key] = (activity[key] ?? 0) + 1;
     };
     for (const t of trainings) {
       for (const p of t.problems ?? []) {
         if (isProblemMarkedSolved(p)) {
-          add(p.solvedAt || p.solvedTime || t.endTime);
+          add(p.solvedAt || p.solvedTime || t.endTime, p);
         }
       }
     }
     for (const u of upsolves) {
-      if (u.solvedTime) add(u.solvedTime);
+      if (u.solvedTime) add(u.solvedTime, u);
     }
 
     // A stored streak only counts while its last active day is today or yesterday.

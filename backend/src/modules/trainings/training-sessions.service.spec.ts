@@ -18,6 +18,7 @@ const build = (model: Record<string, jest.Mock>) =>
     {} as never,
     {} as never,
     { run: (work: () => Promise<unknown>) => work() } as never,
+    {} as never,
   );
 
 describe('TrainingSessionsService', () => {

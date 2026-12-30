@@ -305,7 +305,7 @@ All API endpoints are served under `/api`, and interactive OpenAPI documentation
 | --- | --- |
 | `/api/auth` | Registration, email confirmation, login, refresh token rotation, logout, connecting & verifying Codeforces and AtCoder handles, profile sync, password reset |
 | `/api/trainings` | Historical training CRUD |
-| `/api/training-sessions` | Active session creation, problem timers, live Codeforces sync, session completion & reviews |
+| `/api/training-sessions` | Active session creation, problem timers, live Codeforces sync, session completion, a re-check for late AtCoder results (`POST /api/training-sessions/recheck`) & reviews |
 | `/api/levels` | 110 seeded canonical training levels |
 | `/api/upsolve` | Upsolve list CRUD, dismissal tracking, Codeforces & AtCoder contest/status sync (`POST /api/upsolve/sync`) and the re-solve schedule |
 | `/api/daily` | One problem of the day per judge and the streak kept by solving one each day |

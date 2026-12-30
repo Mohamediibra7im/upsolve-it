@@ -10,7 +10,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageHead } from "@/components/ui/kit";
 import { useUser } from "@/hooks/auth";
-import { useHistory, useUpsolvedProblems } from "@/hooks/data";
+import {
+  useHistory,
+  useLateResults,
+  useUpsolvedProblems,
+} from "@/hooks/data";
 import { apiClient } from "@/lib/apiClient";
 import { problemId } from "@/lib/catalog";
 import { sessionLine } from "@/services/training/sessionLine";
@@ -63,6 +67,9 @@ const PACE: Partial<Record<SpeedStatus, string>> = {
 const reading = (p: ReviewProblem) =>
   p.solved ? PACE[p.speedStatus] : "A good problem to revisit";
 
+/** How long after a session the page says an AtCoder accept may still come. */
+const LATE_FOR_MS = 24 * 60 * 60 * 1000;
+
 const minutes = (seconds: number) => Math.round(seconds / 60);
 
 const problemUrl = (p: ReviewProblem) =>
@@ -74,6 +81,8 @@ export default function SessionReviewPage() {
   const { addUpsolvedProblems, upsolvedProblems } = useUpsolvedProblems();
   const { history } = useHistory();
   const { user } = useUser();
+  // no answer yet and nothing found are the same to this page
+  const lateResults = useLateResults() ?? 0;
 
   const [data, setData] = useState<ReviewPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +107,8 @@ export default function SessionReviewPage() {
     return () => {
       cancelled = true;
     };
-  }, [id, retryCount]);
+    // a late AtCoder accept may have changed this session: read it again
+  }, [id, retryCount, lateResults]);
 
   const isInUpsolveQueue = (p: ReviewProblem) =>
     upsolvedProblems.some(
@@ -187,6 +197,10 @@ export default function SessionReviewPage() {
   const expected = solved.length
     ? solved.reduce((sum, p) => sum + p.expectedTimeSeconds, 0) / solved.length
     : 0;
+  const mayComeLate =
+    !!endTime &&
+    Date.now() - endTime < LATE_FOR_MS &&
+    problems.some((p) => p.judge === "atcoder" && !p.solved);
   const notes = problems.filter((p) => p.insightMessage || p.recommendation);
   // The session's own letter: the judge's index can say D for the third one.
   const slot = (p: ReviewProblem) => slotOf(problems.indexOf(p));
@@ -318,6 +332,12 @@ export default function SessionReviewPage() {
               </li>
             ))}
           </ul>
+        )}
+        {mayComeLate && (
+          <p className="t-sm t-muted mt-5">
+            AtCoder results can reach us an hour late. An accept from this
+            session is added here when it arrives.
+          </p>
         )}
       </section>
 

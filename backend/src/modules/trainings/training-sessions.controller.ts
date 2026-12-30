@@ -39,6 +39,17 @@ export class TrainingSessionsController {
     return await this.sessions.getActive(user._id.toString(), have);
   }
 
+  /** Finished sessions that were waiting for an AtCoder result get it here. */
+  @Post('recheck')
+  async recheck(@CurrentUser() user: UserDocument) {
+    const handle = user.links?.atcoder?.trim();
+    return {
+      updated: handle
+        ? await this.sessions.recheckFinished(user._id.toString(), handle)
+        : 0,
+    };
+  }
+
   @Post(':id/abandon')
   async abandon(@Param('id') id: string, @CurrentUser() user: UserDocument) {
     await this.sessions.abandonSession(user._id.toString(), id);

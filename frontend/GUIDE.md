@@ -176,6 +176,7 @@ The Contests page lists every Codeforces and AtCoder round that has not started 
 - Connect and verify AtCoder at sign-up, or add your AtCoder username later in Settings, under Profile.
 - With a username saved, training sets mix in AtCoder problems at random. Their ratings are estimates on the Codeforces scale, shown with a dotted underline.
 - Sets drawn by topic come from Codeforces only, because AtCoder problems have no topics. This includes Weakness mode.
+- An AtCoder result can reach us an hour late. If you were accepted during a session and the review says unsolved, open Reviews again later. The accept is added then, and the session is scored again.
 - Your AtCoder contests feed the upsolve queue.
 - One of the two daily problems is from AtCoder.
 

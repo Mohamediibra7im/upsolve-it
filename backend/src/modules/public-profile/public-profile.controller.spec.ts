@@ -315,6 +315,11 @@ describe('UserStatsService.getPublicActivity', () => {
     const query = { select: () => query, lean: () => Promise.resolve(data) };
     return query;
   };
+  const named = (index: string, rest: object) => ({
+    contestId: 4,
+    index,
+    ...rest,
+  });
 
   it('counts solves per UTC day and drops streaks that have lapsed', async () => {
     const save = jest.fn();
@@ -337,14 +342,20 @@ describe('UserStatsService.getPublicActivity', () => {
             {
               endTime: now - day,
               problems: [
-                { isSolved: true, solvedAt: now - day },
-                { isSolved: true, solvedAt: null, solvedTime: null },
-                { isSolved: false, solvedAt: null, solvedTime: null },
+                named('A', { isSolved: true, solvedAt: now - day }),
+                named('B', { isSolved: true, solvedAt: null }),
+                named('C', { isSolved: false, solvedAt: null }),
               ],
             },
           ]),
       } as never,
-      { find: () => lean([{ solvedTime: now }, { solvedTime: now }]) } as never,
+      {
+        find: () =>
+          lean([
+            named('C', { solvedTime: now }),
+            named('D', { solvedTime: now }),
+          ]),
+      } as never,
     );
 
     await expect(

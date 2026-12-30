@@ -20,6 +20,10 @@ import { buildInsightAndRecommendation } from './utils/insights';
 import { computeSessionPerformance } from './utils/session-performance';
 import { UserStatsService } from '../user-stats/user-stats.service';
 import { UpsolveService } from '../upsolve/upsolve.service';
+import {
+  AtcoderService,
+  type JudgeSubmission,
+} from '../atcoder/atcoder.service';
 import { topWeakTags, type TagAgg } from './utils/weakness';
 import { isProblemMarkedSolved, toPlainProblem } from './utils/problem-solved';
 import { ensureProblemIds, makeProblemId } from './utils/problem-ids';
@@ -41,6 +45,7 @@ export class TrainingSessionsService {
     private readonly userStats: UserStatsService,
     private readonly upsolve: UpsolveService,
     private readonly transactions: TransactionsService,
+    private readonly atcoder: AtcoderService,
   ) {}
 
   async createSession(userId: string, body: CreateTrainingDto) {
@@ -282,72 +287,9 @@ export class TrainingSessionsService {
         throw new BadRequestException('Invalid end time');
       session.endTime = endTime;
 
-      const updates = body.problemUpdates ?? {};
-      for (const p of session.problems) {
-        const u = updates[p.problemId];
-        let next = toPlainProblem(p) as TrainingProblemStored;
-        if (u) {
-          next = this.mergeProblemSync(session, p, u);
-        }
-        next = this.finalizeProblem(session, next);
-        const insight = buildInsightAndRecommendation({
-          isSolved: isProblemMarkedSolved(next),
-          speedStatus: (next.speedStatus as SpeedStatus) ?? 'unsolved',
-          problemRating: next.rating ?? 0,
-          userRating,
-          attempts: next.attempts ?? 0,
-        });
-        next.insightMessage = insight.insightMessage;
-        next.recommendation = insight.recommendation;
-        Object.assign(p, next);
-      }
-
-      session.solvedCount = session.problems.filter(
-        isProblemMarkedSolved,
-      ).length;
-      // ponytail: 0-solve sessions get neutral performance (user's rating).
-      // computeSessionPerformance penalizes unsolved problems and produces
-      // ~600 for 0 solves, which drags down averages on abandoned sessions.
-      if (session.solvedCount === 0) {
-        session.performance = userRating;
-      } else {
-        session.performance = computeSessionPerformance(
-          {
-            startTime: session.startTime,
-            endTime: session.endTime,
-            customRatings: session.customRatings,
-            problems: session.problems,
-          },
-          userRating,
-        );
-      }
+      this.score(session, body.problemUpdates ?? {}, userRating);
       session.status = 'completed';
       session.reviewGenerated = true;
-
-      // ponytail: contest modes use incremental (delta) time, not CF cumulative.
-      // Each problem's time = time since previous AC (or session start for first).
-      if (['ladder', 'contest'].includes(session.trainingMode)) {
-        let prev = session.startTime;
-        const solved = session.problems
-          .filter((p) => isProblemMarkedSolved(p) && p.solvedAt != null)
-          .sort((a, b) => (a.solvedAt ?? 0) - (b.solvedAt ?? 0));
-        for (const p of solved) {
-          const incremental = Math.max(
-            0,
-            Math.round(((p.solvedAt ?? prev) - prev) / 1000),
-          );
-          p.timeSpentSeconds = incremental;
-          p.speedStatus = computeSpeedStatus(
-            true,
-            incremental,
-            p.expectedTimeSeconds ??
-              expectedTimeSecondsFromRating(p.rating ?? 0),
-          );
-          prev = p.solvedAt ?? prev;
-        }
-      }
-
-      session.markModified('problems');
       await session.save();
 
       const unsolved = session.problems.filter(
@@ -372,6 +314,166 @@ export class TrainingSessionsService {
       await this.userStats.recordTrainingCompleted(userId, endTime);
       return session;
     });
+  }
+
+  /**
+   * Writes what is known about each problem into the session and works out its
+   * numbers from the whole set: one more solve changes the performance, and in
+   * the contest modes the time of the solve after it.
+   */
+  private score(
+    session: TrainingDocument,
+    updates: Record<string, Partial<TrainingProblemStored>>,
+    userRating: number,
+  ) {
+    for (const p of session.problems) {
+      const u = updates[p.problemId];
+      let next = toPlainProblem(p) as TrainingProblemStored;
+      if (u) {
+        next = this.mergeProblemSync(session, p, u);
+      }
+      next = this.finalizeProblem(session, next);
+      const insight = buildInsightAndRecommendation({
+        isSolved: isProblemMarkedSolved(next),
+        speedStatus: (next.speedStatus as SpeedStatus) ?? 'unsolved',
+        problemRating: next.rating ?? 0,
+        userRating,
+        attempts: next.attempts ?? 0,
+      });
+      next.insightMessage = insight.insightMessage;
+      next.recommendation = insight.recommendation;
+      Object.assign(p, next);
+    }
+
+    session.solvedCount = session.problems.filter(isProblemMarkedSolved).length;
+    // ponytail: 0-solve sessions get neutral performance (user's rating).
+    // computeSessionPerformance penalizes unsolved problems and produces
+    // ~600 for 0 solves, which drags down averages on abandoned sessions.
+    if (session.solvedCount === 0) {
+      session.performance = userRating;
+    } else {
+      session.performance = computeSessionPerformance(
+        {
+          startTime: session.startTime,
+          endTime: session.endTime,
+          customRatings: session.customRatings,
+          problems: session.problems,
+        },
+        userRating,
+      );
+    }
+    // ponytail: contest modes use incremental (delta) time, not CF cumulative.
+    // Each problem's time = time since previous AC (or session start for first).
+    if (['ladder', 'contest'].includes(session.trainingMode)) {
+      let prev = session.startTime;
+      const solved = session.problems
+        .filter((p) => isProblemMarkedSolved(p) && p.solvedAt != null)
+        .sort((a, b) => (a.solvedAt ?? 0) - (b.solvedAt ?? 0));
+      for (const p of solved) {
+        const incremental = Math.max(
+          0,
+          Math.round(((p.solvedAt ?? prev) - prev) / 1000),
+        );
+        p.timeSpentSeconds = incremental;
+        p.speedStatus = computeSpeedStatus(
+          true,
+          incremental,
+          p.expectedTimeSeconds ?? expectedTimeSecondsFromRating(p.rating ?? 0),
+        );
+        prev = p.solvedAt ?? prev;
+      }
+    }
+
+    session.markModified('problems');
+  }
+
+  /**
+   * Gives finished sessions the AtCoder accepts that reached us after they
+   * ended. AtCoder Problems can take an hour to collect a submission, so the
+   * last read of a session often misses the newest ones. Only accepts sent
+   * while the session ran count. Resolves to how many sessions changed.
+   */
+  async recheckFinished(userId: string, atcoderHandle: string) {
+    const waiting = await this.trainingModel
+      .find({
+        user: new Types.ObjectId(userId),
+        status: 'completed',
+        problems: {
+          $elemMatch: { judge: 'atcoder', isSolved: { $ne: true } },
+        },
+      })
+      .select('startTime endTime problems')
+      .lean();
+    if (!waiting.length) return 0;
+
+    // before the transaction: a first read of a long history takes a while
+    const byProblem = new Map<string, JudgeSubmission[]>();
+    const since = Math.min(...waiting.map((s) => s.startTime));
+    for (const s of await this.atcoder.submissionsOf(
+      atcoderHandle,
+      undefined,
+      Math.floor(since / 1000),
+    )) {
+      const id = makeProblemId(s.problem.contestId, s.problem.index);
+      const same = byProblem.get(id);
+      if (same) same.push(s);
+      else byProblem.set(id, [s]);
+    }
+
+    const late = waiting
+      .map((session) => ({
+        id: String(session._id),
+        updates: this.lateSolves(session, byProblem),
+      }))
+      .filter(({ updates }) => Object.keys(updates).length > 0);
+    if (!late.length) return 0;
+
+    await this.transactions.run(async () => {
+      const user = await this.userModel.findById(userId);
+      for (const { id, updates } of late) {
+        const session = await this.requireOwnedSession(userId, id);
+        this.score(session, updates, user?.rating ?? 1500);
+        await session.save();
+        // the end of the session put them in the queue as unsolved
+        await this.upsolve.bulkUpdateSolvedTime(
+          userId,
+          session.problems
+            .filter((p) => updates[p.problemId])
+            .map((p) => ({
+              judge: p.judge,
+              contestId: p.contestId,
+              index: p.index,
+              solvedTime: p.solvedAt,
+            })),
+        );
+      }
+    });
+    return late.length;
+  }
+
+  /** The unsolved AtCoder problems of a session that were accepted while it ran. */
+  private lateSolves(
+    session: Pick<Training, 'startTime' | 'endTime' | 'problems'>,
+    byProblem: Map<string, JudgeSubmission[]>,
+  ) {
+    const updates: Record<string, Partial<TrainingProblemStored>> = {};
+    for (const p of session.problems) {
+      if (p.judge !== 'atcoder' || isProblemMarkedSolved(p)) continue;
+      const all = byProblem.get(makeProblemId(p.contestId, p.index)) ?? [];
+      const sent = all.filter(
+        ({ creationTimeSeconds: at }) =>
+          at * 1000 >= session.startTime && at * 1000 <= session.endTime,
+      );
+      const accepted = sent.findIndex((s) => s.verdict === 'OK');
+      if (accepted < 0) continue;
+      updates[p.problemId] = {
+        isSolved: true,
+        solvedAt: sent[accepted].creationTimeSeconds * 1000,
+        attempts: sent.slice(0, accepted).filter((s) => s.verdict !== 'TESTING')
+          .length,
+      };
+    }
+    return updates;
   }
 
   private finalizeProblem(
