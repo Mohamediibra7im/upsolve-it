@@ -29,7 +29,7 @@ describe("notFoundYet", () => {
 
   it("otherwise explains the wait for AtCoder and that the day is safe", () => {
     const text = notFoundYet({ connected: both, unreached: [] });
-    expect(text).toMatch(/AtCoder/);
+    expect(text).toMatch(/AtCoder accept can take several hours/);
     expect(text).toMatch(/keeps checking/);
     expect(text).toMatch(/counts for the day it was accepted/);
   });

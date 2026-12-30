@@ -91,7 +91,7 @@ describe("an AtCoder problem whose accept has not reached us", () => {
       }),
     ],
   });
-  const note = /AtCoder results can reach us an hour late/;
+  const note = /AtCoder results can take several hours to reach us/;
 
   it("says so while it can still arrive, and shows the accept once it does", async () => {
     endTime = Date.now() - 60_000;

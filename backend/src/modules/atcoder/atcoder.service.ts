@@ -11,8 +11,9 @@ const MIN_GAP_MS = 15_000;
 /**
  * How far before the last known submission a later read starts, in seconds.
  * AtCoder Problems collects some submissions out of order and stores some
- * before they are judged; both were seen to take most of an hour to settle
- * (December 2026). A day leaves room and is still one request.
+ * before they are judged. On 30 December 2026 it had 14% of the last half
+ * hour, half after two and a half hours, and 99% only after five and a half.
+ * A day leaves room and is still one request.
  */
 const SETTLES_WITHIN = 24 * 60 * 60;
 /** A first read goes back through the whole history: up to 10,000 submissions. */

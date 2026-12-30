@@ -149,7 +149,7 @@ export class DailyService {
    * for and keeps the days they earn. Codeforces is read from Codeforces and
    * is current to the second. AtCoder has no public list of submissions (its
    * own pages need a sign-in), so its accepts are read from AtCoder Problems,
-   * which collects them some minutes after they happen: a check right after
+   * which collects them minutes to hours after they happen: a check right after
    * an AtCoder accept does not see it yet, and a later one does. Yesterday is read as well as today, so
    * an accept just before midnight still counts when it is checked after.
    */

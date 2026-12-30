@@ -335,8 +335,8 @@ export default function SessionReviewPage() {
         )}
         {mayComeLate && (
           <p className="t-sm t-muted mt-5">
-            AtCoder results can reach us an hour late. An accept from this
-            session is added here when it arrives.
+            AtCoder results can take several hours to reach us. An accept from
+            this session is added here when it arrives.
           </p>
         )}
       </section>

@@ -979,7 +979,11 @@ export default function Workspace({
                 <span className="sw-slot" aria-hidden="true">
                   4
                 </span>
-                <span>{afterSubmit}</span>
+                <span>
+                  {afterSubmit}
+                  {problem.judge === "atcoder" &&
+                    " An AtCoder result can take several hours to reach us."}
+                </span>
               </li>
             )}
           </ol>

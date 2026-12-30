@@ -89,6 +89,26 @@ describe("Workspace", () => {
     expect(await screen.findByText("All cases passed")).toBeTruthy();
   });
 
+  it("warns in the submit steps that an AtCoder result comes hours later", async () => {
+    const steps = async (judge: "codeforces" | "atcoder") => {
+      const page = render(
+        <Workspace
+          title="Set"
+          problems={[{ ...problem, judge }]}
+          statuses={[]}
+          hideDetails={false}
+          onProblemOpen={() => {}}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+      const text = (await screen.findByRole("dialog")).textContent;
+      page.unmount();
+      return text;
+    };
+    expect(await steps("atcoder")).toMatch(/can take several hours/);
+    expect(await steps("codeforces")).not.toMatch(/several hours/);
+  });
+
   it("for a visitor, names the fixed problem and sends no inputs", async () => {
     show(["watermelon"]);
 

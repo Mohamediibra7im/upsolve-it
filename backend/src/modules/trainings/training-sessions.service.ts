@@ -390,7 +390,7 @@ export class TrainingSessionsService {
 
   /**
    * Gives finished sessions the AtCoder accepts that reached us after they
-   * ended. AtCoder Problems can take an hour to collect a submission, so the
+   * ended. AtCoder Problems can take hours to collect a submission, so the
    * last read of a session often misses the newest ones. Only accepts sent
    * while the session ran count. Resolves to how many sessions changed.
    */
