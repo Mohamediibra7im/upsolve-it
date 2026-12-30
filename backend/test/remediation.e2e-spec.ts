@@ -624,6 +624,27 @@ describe('backend regression contracts (disposable replica set)', () => {
     ).toBe(1);
   });
 
+  it.each([
+    [
+      'ending a session',
+      async () => {
+        const { body } = await post('training-sessions', training());
+        await post(`training-sessions/${body.sessionId}/end`).expect(201);
+      },
+    ],
+    [
+      'saving a training',
+      async () => {
+        await post('trainings', training()).expect(201);
+      },
+    ],
+  ])('%s queues its unsolved problems as session ones', async (_, finish) => {
+    await finish();
+    expect(await model('UpsolvedProblem').find().lean()).toEqual([
+      expect.objectContaining({ contestId: 4, index: 'A', origin: 'session' }),
+    ]);
+  });
+
   it('reports legacy string references without modifying historical records', async () => {
     await model('Training').collection.insertOne({
       user: uid(),
