@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { mutate } from "swr";
 import { useHistory, useLateResults } from "@/hooks/data";
 
@@ -47,4 +47,22 @@ it("reads the history again when a late result changed a session, and only then"
   const second = page();
   await waitFor(() => expect(second.result.current.history.isLoading).toBe(false));
   expect(asked.filter((a) => a === RECHECK)).toHaveLength(1);
+});
+
+it("answers something new each time it finds a late result, so an open page reads its session again", async () => {
+  found = 1;
+  const { result } = page();
+  await waitFor(() => expect(result.current.late).toBeDefined());
+  const askAgain = async () => {
+    await act(async () => {
+      await mutate("/api/training-sessions/recheck");
+    });
+    return result.current.late;
+  };
+  const first = result.current.late;
+  const second = await askAgain();
+  expect(second).not.toBe(first);
+
+  found = 0;
+  expect(await askAgain()).toBe(second);
 });
