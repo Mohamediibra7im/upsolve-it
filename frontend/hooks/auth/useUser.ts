@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { useRouter } from "next/navigation";
 import { User } from "@/types/User";
 import { Response, SuccessResponse, ErrorResponse } from "@/types/Response";
@@ -25,6 +25,20 @@ const useUser = () => {
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
   });
+
+  const { mutate: mutateAll } = useSWRConfig();
+  /**
+   * Keeps the account that just signed in. The app stays open between two
+   * sign-ins, so what the account before it loaded is dropped first.
+   */
+  const enter = useCallback(
+    async (next: User) => {
+      void mutateAll((key) => key !== USER_CACHE_KEY, undefined);
+      localStorage.setItem("user", JSON.stringify(next));
+      await mutate(next, false);
+    },
+    [mutate, mutateAll],
+  );
 
   // Single effect: read localStorage + register callbacks.
   // React 18 batches mutate() + setIsReady() into one re-render, so
@@ -78,15 +92,14 @@ const useUser = () => {
         if (!res.ok) {
           return ErrorResponse(data.message);
         }
-        localStorage.setItem("user", JSON.stringify(data.user));
-        await mutate(data.user, false);
+        await enter(data.user);
         return SuccessResponse(data.user);
       } catch (error) {
         console.error("Login failed:", error);
         return ErrorResponse("Failed to connect to the server.");
       }
     },
-    [mutate],
+    [enter],
   );
 
   /** Makes the account and signs it in. The email code is sent by the server. */
@@ -107,15 +120,14 @@ const useUser = () => {
         if (!res.ok) {
           return ErrorResponse([data.message].flat().join(". "));
         }
-        localStorage.setItem("user", JSON.stringify(data.user));
-        await mutate(data.user, false);
+        await enter(data.user);
         return SuccessResponse(data.user);
       } catch (error) {
         console.error("Registration failed:", error);
         return ErrorResponse("Failed to connect to the server.");
       }
     },
-    [mutate],
+    [enter],
   );
 
   const logout = useCallback(async () => {
