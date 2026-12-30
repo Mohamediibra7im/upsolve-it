@@ -5,9 +5,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSWRConfig } from "swr";
 import { Check, Clock, RefreshCw, Undo2, X } from "lucide-react";
-import "./workspace.css";
+import { Panels, SoloLead } from "./Solo";
 import { VisitorCard } from "./SolveLink";
-import { BrandMark } from "@/components/layout/Brand";
 import NavBar from "@/components/layout/NavBar";
 import { useToast } from "@/components/providers/Toast";
 import { Badge } from "@/components/ui/badge";
@@ -19,36 +18,6 @@ import getTrainingSubmissionStatus, {
   type SubmissionStatus,
 } from "@/services/codeforces/getTrainingSubmissionStatus";
 import type { TrainingProblem } from "@/types/TrainingProblem";
-
-/** The workspace's panels, empty: while it loads, and behind the card that
- *  tells a visitor what an account opens. */
-function Panels({ className }: { className?: string }) {
-  return (
-    <div className={cn("sw", className)} aria-hidden="true">
-      <div className="u-panel h-[54px]" />
-      <div className="sw-grid">
-        <div className="u-panel sw-panel">
-          <div className="sw-head" />
-          <div className="sw-body">
-            <div className="sw-skel">
-              <i />
-              <i />
-              <i />
-            </div>
-          </div>
-        </div>
-        <div className="sw-col">
-          <div className="u-panel sw-panel sw-panel--code">
-            <div className="sw-head" />
-          </div>
-          <div className="u-panel sw-panel">
-            <div className="sw-head" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // Only in the browser: the editor opens on the draft this device kept.
 const Workspace = dynamic(() => import("./Workspace"), {
@@ -201,18 +170,7 @@ export default function ProblemEditor({
       <Workspace
         title="Practice"
         lead={
-          <>
-            <Link href="/" aria-label="Upsolve It home">
-              <BrandMark className="size-8" />
-            </Link>
-            <span className="grid gap-0.5">
-              <span className="t-eyebrow !text-[11px] !leading-[14px]">
-                {id}
-              </span>
-              <h1 className="font-heading text-xl font-bold uppercase leading-5">
-                Practice
-              </h1>
-            </span>
+          <SoloLead eyebrow={id} title="Practice">
             {solved && (
               <Badge variant="solved">
                 <Check aria-hidden="true" />
@@ -234,7 +192,7 @@ export default function ProblemEditor({
             {!solved && !waiting && status?.status === "TESTING" && (
               <Badge variant="pending">Being judged</Badge>
             )}
-          </>
+          </SoloLead>
         }
         problems={[solving]}
         statuses={status ? [status] : []}

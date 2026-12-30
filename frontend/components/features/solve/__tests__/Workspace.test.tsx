@@ -89,6 +89,24 @@ describe("Workspace", () => {
     expect(await screen.findByText("All cases passed")).toBeTruthy();
   });
 
+  it("keeps the switcher beside a page's own lead only when there is a choice", () => {
+    const page = (problems: (typeof problem)[]) => (
+      <Workspace
+        title="Daily"
+        lead={<h1>Today</h1>}
+        problems={problems}
+        statuses={[]}
+        hideDetails={false}
+        onProblemOpen={() => {}}
+      />
+    );
+    const { rerender } = render(page([problem, { ...problem, index: "B" }]));
+    expect(screen.getByRole("heading", { name: "Today" })).toBeTruthy();
+    expect(screen.getByTitle("Problem B")).toBeTruthy();
+    rerender(page([problem]));
+    expect(screen.queryByTitle("Problem A")).toBeNull();
+  });
+
   it("warns in the submit steps that an AtCoder result comes hours later", async () => {
     const steps = async (judge: "codeforces" | "atcoder") => {
       const page = render(

@@ -178,8 +178,8 @@ export default function Workspace({
 }: {
   /** The session's name, shown beside the problem switcher. */
   title: string;
-  /** One problem on its own, outside any set: stands in the bar in place of
-   *  the name and the switcher, and the problem carries no letter. */
+  /** For a page that is the workspace and nothing else: stands in the bar in
+   *  place of the name. With one problem there is no switcher and no letter. */
   lead?: ReactNode;
   /** The last step of submitting: how the result is seen here. Null when this
    *  page has no way to show one. */
@@ -215,7 +215,7 @@ export default function Workspace({
   const id = idOf(problem);
   const tryKey = tryKeys?.[Math.min(selected, problems.length - 1)];
   const guest = tryKeys !== undefined;
-  const alone = lead !== undefined;
+  const alone = lead !== undefined && problems.length === 1;
 
   // Showing a problem is opening it: the session times it from here.
   const opened = useRef(new Set<string>());
@@ -491,46 +491,44 @@ export default function Workspace({
     <div ref={root} className="sw" data-room={room || undefined}>
       <div className="u-panel sw-top">
         <div className="sw-top__side">
-          {lead ?? (
-            <>
-              <span className="t-eyebrow">{title}</span>
-              <span
-                className="sw-slots"
-                role="group"
-                aria-label="Problems of this session"
-              >
-                {problems.map((p, i) => {
-                  const status = statuses.find(
-                    (st) => st.problemId === idOf(p),
-                  )?.status;
-                  const solved = status === "AC" || Boolean(p.solvedTime);
-                  const state = solved
-                    ? "accepted"
-                    : status === "WA"
-                      ? "wrong answer"
-                      : "";
-                  return (
-                    <button
-                      key={idOf(p)}
-                      type="button"
-                      className="sw-slot"
-                      aria-pressed={i === selected}
-                      data-state={
-                        solved ? "ok" : status === "WA" ? "bad" : undefined
-                      }
-                      title={`Problem ${letter(i)}${state && `, ${state}`}`}
-                      onClick={() => setSelected(i)}
-                    >
-                      {solved ? <Check aria-hidden="true" /> : letter(i)}
-                      <span className="sr-only">
-                        {solved && `Problem ${letter(i)}`}
-                        {state && `, ${state}`}
-                      </span>
-                    </button>
-                  );
-                })}
-              </span>
-            </>
+          {lead ?? <span className="t-eyebrow">{title}</span>}
+          {!alone && (
+            <span
+              className="sw-slots"
+              role="group"
+              aria-label="Problems of this session"
+            >
+              {problems.map((p, i) => {
+                const status = statuses.find(
+                  (st) => st.problemId === idOf(p),
+                )?.status;
+                const solved = status === "AC" || Boolean(p.solvedTime);
+                const state = solved
+                  ? "accepted"
+                  : status === "WA"
+                    ? "wrong answer"
+                    : "";
+                return (
+                  <button
+                    key={idOf(p)}
+                    type="button"
+                    className="sw-slot"
+                    aria-pressed={i === selected}
+                    data-state={
+                      solved ? "ok" : status === "WA" ? "bad" : undefined
+                    }
+                    title={`Problem ${letter(i)}${state && `, ${state}`}`}
+                    onClick={() => setSelected(i)}
+                  >
+                    {solved ? <Check aria-hidden="true" /> : letter(i)}
+                    <span className="sr-only">
+                      {solved && `Problem ${letter(i)}`}
+                      {state && `, ${state}`}
+                    </span>
+                  </button>
+                );
+              })}
+            </span>
           )}
         </div>
         <div className="sw-top__mid">
