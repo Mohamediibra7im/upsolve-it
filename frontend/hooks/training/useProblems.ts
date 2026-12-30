@@ -13,15 +13,7 @@ import {
 } from "@/services/training/atcoderSlots";
 import { pickProblem } from "@/services/training/pickProblem";
 import { swrFetcher } from "@/lib/apiClient";
-
-/** A user's AtCoder submissions, as GET /api/atcoder/submissions answers. */
-type AtcoderSubmissions = {
-  handle: string | null;
-  submissions: {
-    verdict: string;
-    problem: { contestId: string; index: string };
-  }[];
-};
+import useAtcoderSubmissions from "@/hooks/data/useAtcoderSubmissions";
 
 const PROBLEMS_CACHE_KEY = "codeforces-all-problems";
 const SOLVED_PROBLEMS_CACHE_KEY = (handle: string) =>
@@ -111,11 +103,7 @@ const useProblems = (user: User | null | undefined) => {
       dedupingInterval: 6 * 3_600_000,
     },
   );
-  const { data: atcoderSubmissions } = useSWR<AtcoderSubmissions>(
-    hasAtcoder ? "/api/atcoder/submissions" : null,
-    swrFetcher,
-    { revalidateOnFocus: false, dedupingInterval: 300000 },
-  );
+  const atcoderSubmissions = useAtcoderSubmissions(user);
 
   const refreshSolvedProblems = useCallback(async () => {
     if (!user) {
@@ -239,7 +227,7 @@ const useProblems = (user: User | null | undefined) => {
               ratings,
               atcoder.problems,
               new Set(
-                atcoderSubmissions.submissions
+                atcoderSubmissions
                   .filter((s) => s.verdict === "OK")
                   .map((s) => atcoderKey(s.problem)),
               ),

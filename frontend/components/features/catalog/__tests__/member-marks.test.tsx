@@ -14,10 +14,21 @@ jest.mock("@/hooks/auth/useUser", () => ({
 /** The queue as the server holds it, and every request the page makes. */
 let queue: object[];
 let refuse: string | null;
+/** Results for "Dice Product 3", as our own API sends them; null when it fails. */
+let atcoder: string[] | null;
 const asked: string[] = [];
 jest.mock("@/lib/apiClient", () => {
   const ask = async (url: string, init?: RequestInit) => {
     asked.push(`${init?.method ?? "GET"} ${url}`);
+    if (url === "/api/atcoder/submissions") {
+      if (!atcoder) throw new Error("down");
+      return {
+        submissions: atcoder.map((verdict) => ({
+          verdict,
+          problem: { contestId: "abc300", index: "E" },
+        })),
+      };
+    }
     if (!init) return { items: queue, dismissed: [] };
     if (refuse) throw new Error(refuse);
     const problem = PROBLEMS.find(
@@ -75,6 +86,7 @@ beforeEach(() => {
   user = { codeforcesHandle: "tourist" };
   queue = [];
   refuse = null;
+  atcoder = [];
   asked.length = 0;
   codeforces.mockReset().mockResolvedValue({
     json: async () => ({
@@ -93,8 +105,46 @@ describe("solved marks", () => {
     show();
     await screen.findByText("Solved");
     expect(solvedRows()).toEqual(["Decode"]);
-    expect(screen.getByText(/AtCoder problems stay unmarked/)).toBeTruthy();
     expect(codeforces).toHaveBeenCalledTimes(1);
+  });
+
+  it("mark what the member solved on AtCoder too, from one read of it", async () => {
+    user = { codeforcesHandle: "tourist", links: { atcoder: "tourist" } };
+    atcoder = ["WRONG_ANSWER", "OK"];
+    show();
+    await waitFor(() =>
+      expect(solvedRows()).toEqual(["Decode", "Dice Product 3"]),
+    );
+    expect(asked.filter((a) => a.includes("atcoder"))).toHaveLength(1);
+    expect(screen.getByText(/can take an hour to show/)).toBeTruthy();
+  });
+
+  it("are not there for an AtCoder problem only tried", async () => {
+    user = { codeforcesHandle: "tourist", links: { atcoder: "tourist" } };
+    atcoder = ["WRONG_ANSWER", "TESTING"];
+    show();
+    await screen.findByText("Solved");
+    expect(solvedRows()).toEqual(["Decode"]);
+  });
+
+  it("stay on Codeforces problems when AtCoder does not answer", async () => {
+    user = { codeforcesHandle: "tourist", links: { atcoder: "tourist" } };
+    atcoder = null;
+    show();
+    await screen.findByText("Solved");
+    expect(solvedRows()).toEqual(["Decode"]);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("need an AtCoder username, and say where to add it", async () => {
+    show();
+    await screen.findByText("Solved");
+    expect(asked.some((a) => a.includes("atcoder"))).toBe(false);
+    expect(
+      screen
+        .getByRole("link", { name: "Add your AtCoder username" })
+        .getAttribute("href"),
+    ).toBe("/settings");
   });
 
   it("are not there, with no error shown, when Codeforces does not answer", async () => {
