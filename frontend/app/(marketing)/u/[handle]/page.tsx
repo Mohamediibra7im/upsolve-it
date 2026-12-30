@@ -5,6 +5,7 @@ import PublicProfileView, {
 } from "@/components/features/profile/PublicProfileView";
 import { fetchPublicProfile } from "@/lib/publicProfile";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
+import { publicPagePath } from "@/utils/profileLinks";
 
 type Props = { params: Promise<{ handle: string }> };
 
@@ -18,10 +19,10 @@ async function loadProfile(handle: string): Promise<PublicProfile> {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { handle, stats } = await loadProfile((await params).handle);
+  const { judge, handle, stats } = await loadProfile((await params).handle);
   const title = `${handle} on ${SITE_NAME}`;
   const description = `${handle} has trained for ${count(stats.sessions, "session")} on ${SITE_NAME}: ${count(stats.solved, "problem")} solved in training, ${stats.upsolved.toLocaleString("en-US")} upsolved, and a longest streak of ${count(stats.longestStreak, "day")}.`;
-  const url = new URL(`/u/${handle}`, SITE_URL).toString();
+  const url = new URL(publicPagePath(judge, handle), SITE_URL).toString();
   return {
     title: { absolute: title },
     description,

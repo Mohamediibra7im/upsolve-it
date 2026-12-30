@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 /* Upsolve It design system, "Track" direction: black ground, one volt accent,
-   condensed uppercase headlines, sharp corners. Dark only.
+   condensed uppercase headlines, sharp corners. Light is the same design with
+   a second set of colours.
    Tokens first, then the component classes (u-*) and type classes (t-*).
    Layout is done with Tailwind utilities; components and type use these classes. */
 
@@ -48,7 +49,11 @@
     --heat-3: #9bc322;
     --heat-4: #c8f52a;
     --focus: #c8f52a;
-    --shadow-pop: 0 0 0 1px #2b2f26, 0 16px 40px rgba(0, 0, 0, 0.6);
+    --shade: rgba(0, 0, 0, 0.6);
+    --shadow-pop: 0 0 0 1px var(--line), 0 16px 40px var(--shade);
+    /* the streak's flame: ash until today is done, then alight */
+    --flame-ash: #4a5042;
+    --flame-coal: #6f7665;
 
     /* type, shape, layout */
     --font-display: var(--ff-display), "Arial Narrow", sans-serif;
@@ -88,6 +93,79 @@
     --chart-4: 0 100% 74%;
     --chart-5: 85 8% 43%;
     --radius: 4px;
+  }
+
+  /* Light, chosen in the account menu: chalk ground, white panels, and volt
+     kept for fills. Volt cannot be read on white, so as text and as a thin
+     line it is --accent-ink, a dark olive. Every text colour here is at least
+     4.5:1 on --ground, --surface and --surface-sunk. */
+  :root[data-theme="light"] {
+    color-scheme: light;
+
+    --ground: #f5f6f0;
+    --surface: #ffffff;
+    --surface-sunk: #eaede2;
+    --line: #dcdfd2;
+    --line-strong: #858c78;
+    --ink: #14170f;
+    --ink-muted: #4f5646;
+    --ink-faint: #676a5f;
+    --accent: #c8f52a;
+    --on-accent: #0b0c0a;
+    --accent-ink: #5b700a;
+    --accent-soft: #ecf8c0;
+    --inverse: #c8f52a;
+    --on-inverse: #0b0c0a;
+    --inverse-muted: #364406;
+    --inverse-line: #a3c91d;
+    --inverse-raised: #b8e41f;
+    --solved-soft: #d5f5da;
+    --solved: #047a36;
+    --failed-soft: #fde4e4;
+    --failed: #c42a2f;
+    --pending-soft: #fee8c5;
+    --pending: #985a00;
+    --rank-newbie: #676962;
+    --rank-pupil: #00791e;
+    --rank-specialist: #007671;
+    --rank-expert: #3c5cdd;
+    --rank-cm: #a930bb;
+    --rank-master: #9a5808;
+    --rank-gm: #cb252d;
+    --heat-0: #e4e7da;
+    --heat-1: #d6ee7d;
+    --heat-2: #a9cf2a;
+    --heat-3: #749711;
+    --heat-4: #466000;
+    --focus: #5b700a;
+    --shade: rgba(20, 23, 15, 0.16);
+    --flame-ash: #c3c8b8;
+    --flame-coal: #a4ab96;
+
+    --background: 70 25% 95%;
+    --foreground: 83 21% 7%;
+    --card: 0 0% 100%;
+    --card-foreground: 83 21% 7%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 83 21% 7%;
+    --primary: 73 91% 56%;
+    --primary-foreground: 90 9% 4%;
+    --secondary: 76 23% 91%;
+    --secondary-foreground: 83 21% 7%;
+    --muted: 76 23% 91%;
+    --muted-foreground: 86 10% 31%;
+    --accent-hsl: 76 23% 91%;
+    --accent-foreground: 83 21% 7%;
+    --destructive: 358 65% 47%;
+    --destructive-foreground: 70 25% 95%;
+    --border: 74 17% 85%;
+    --input: 81 8% 51%;
+    --ring: 72 84% 24%;
+    --chart-1: 72 84% 24%;
+    --chart-2: 145 94% 25%;
+    --chart-3: 36 100% 30%;
+    --chart-4: 358 65% 47%;
+    --chart-5: 81 8% 51%;
   }
 
   * {
@@ -345,7 +423,8 @@
     cursor: pointer;
     transition:
       border-color 0.15s,
-      background-color 0.15s;
+      background-color 0.15s,
+      color 0.15s;
   }
   .u-btn:hover {
     border-color: var(--ink);
@@ -363,6 +442,7 @@
   .u-btn--primary:hover {
     background: var(--ink);
     border-color: var(--ink);
+    color: var(--ground);
   }
   .u-btn--ink {
     background: var(--ink);
@@ -451,6 +531,17 @@
     box-shadow: inset 0 0 0 1px var(--line-strong);
     color: var(--ink);
   }
+  /* A badge in a row with a small button is as tall as the button. */
+  .u-badge--row {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: var(--radius-md);
+    font-size: 12px;
+  }
+  .u-badge--row svg {
+    width: 14px;
+    height: 14px;
+  }
 
   /* ---------- Rank: Codeforces rank colour plus the rank's name ---------- */
   .u-rank {
@@ -470,6 +561,7 @@
   }
   .u-rank::before {
     content: "";
+    flex: none;
     width: 8px;
     height: 8px;
     border-radius: 2px;
@@ -527,7 +619,7 @@
     border-color: var(--ink-muted);
   }
   .u-select[data-state="open"] {
-    border-color: var(--accent);
+    border-color: var(--accent-ink);
   }
   .u-select[data-placeholder] {
     color: var(--ink-faint);
@@ -545,7 +637,7 @@
   }
   .u-select[data-state="open"] .u-select__chev {
     transform: rotate(180deg);
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   /* The open list, the same for a select and for a menu. The row under the
      pointer or the keyboard takes a volt edge; the chosen one a volt tick. */
@@ -584,7 +676,7 @@
   .u-menu__item[data-state="open"] {
     background: var(--surface-sunk);
     color: var(--ink);
-    box-shadow: inset 2px 0 0 var(--accent);
+    box-shadow: inset 2px 0 0 var(--accent-ink);
   }
   .u-menu__item[data-state="checked"] {
     color: var(--ink);
@@ -598,7 +690,7 @@
     display: flex;
     margin-left: auto;
     padding-left: 12px;
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .u-menu__label {
     padding: 8px 12px 6px;
@@ -619,17 +711,18 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 4px 12px 4px 4px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
+    height: 40px;
+    padding: 0 12px 0 4px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
     text-align: left;
     transition:
       background-color 0.15s,
       border-color 0.15s;
   }
   .u-acct-trigger:hover {
-    border-color: var(--line-strong);
-    background: var(--surface);
+    border-color: var(--ink);
   }
   .u-acct-name {
     font-size: 14px;
@@ -639,10 +732,14 @@
   /* Open, the tab and its menu are one shape drawn in volt: the highlight
      says "this is what you opened", and goes when the menu closes. */
   .u-acct-trigger[data-state="open"] {
-    border-color: var(--accent);
+    /* the tab reaches 8px lower, so the menu's top edge passes under the
+       button beside it instead of along its border */
+    height: 48px;
+    margin-bottom: -8px;
+    padding-bottom: 8px;
+    border-color: var(--accent-ink);
     border-bottom-color: var(--surface);
-    border-radius: 21px 21px 0 0;
-    background: var(--surface);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
   .u-acct-caret {
     width: 12px;
@@ -661,7 +758,7 @@
   }
   .u-acct-trigger[data-state="open"] .u-acct-caret {
     transform: rotate(180deg);
-    stroke: var(--accent);
+    stroke: var(--accent-ink);
   }
 
   .u-menu.u-acct {
@@ -670,10 +767,10 @@
     max-width: calc(100vw - 24px);
     min-width: var(--radix-dropdown-menu-trigger-width);
     padding: 0;
-    border-color: var(--accent);
+    border-color: var(--accent-ink);
     border-top: 0;
     border-radius: var(--radius-lg) 0 var(--radius-lg) var(--radius-lg);
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 24px 48px var(--shade);
     animation: u-acct-drop 0.16s ease-out;
   }
   .u-menu.u-acct::before {
@@ -683,7 +780,7 @@
     left: 0;
     width: calc(100% - var(--radix-dropdown-menu-trigger-width) + 1px);
     height: 1px;
-    background: var(--accent);
+    background: var(--accent-ink);
   }
   @keyframes u-acct-drop {
     from {
@@ -712,7 +809,7 @@
   .u-acct-item[data-highlighted] > svg:first-child,
   .u-acct-item[data-highlighted] > span:first-child,
   .u-acct-item[data-state="checked"] > svg:first-child {
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .u-acct .u-acct-aside {
     font: 500 11px/1 var(--font-mono);
@@ -754,7 +851,7 @@
     max-height: calc(100dvh - 72px);
     padding-bottom: max(14px, env(safe-area-inset-bottom));
     overflow-y: auto;
-    border-top: 3px solid var(--accent);
+    border-top: 3px solid var(--accent-ink);
     background: var(--surface);
   }
   .u-mobile[data-state="open"] {
@@ -811,8 +908,8 @@
     gap: 6px;
     padding: 6px 12px 0;
   }
-  /* Three across. Eight pages end in a row of two halves, and that is where
-     the longest title ("How it works") stands, so it has room at any width. */
+  /* Three across. Eight pages, and a visitor's five, end in a row of two
+     halves: the longest title ("How it works") stands there and has room. */
   .u-mobile__tiles {
     grid-area: pages;
     display: grid;
@@ -821,6 +918,7 @@
     padding: 0 12px 6px;
   }
   .u-mobile__tiles[data-count="8"] > a:nth-last-child(-n + 2),
+  .u-mobile__tiles[data-count="5"] > a:nth-last-child(-n + 2),
   .u-mobile__tiles[data-count="4"] > a {
     grid-column: span 3;
   }
@@ -884,7 +982,7 @@
   }
   .u-mobile__item[aria-current],
   .u-mobile__item[aria-current] > svg {
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   .u-mobile__item:disabled {
     opacity: 0.45;
@@ -909,8 +1007,17 @@
     padding: 0 12px;
   }
   .u-mobile__chips > .u-mobile__item {
-    flex: 1 0 auto;
+    /* two across, whatever their number */
+    flex: 1 0 calc(50% - 3px);
     background: var(--surface-sunk);
+  }
+  .u-mobile__chips > .u-seg {
+    flex: 1 0 100%;
+  }
+  .u-mobile__chips > .u-seg > button {
+    flex: 1;
+    justify-content: center;
+    height: 40px;
   }
   /* the tile's cut corner would clip an outer ring */
   .u-mobile a:focus-visible,
@@ -936,7 +1043,7 @@
         "account account" auto
         "out out" auto / minmax(0, 1fr) auto;
       border-top: 0;
-      border-left: 3px solid var(--accent);
+      border-left: 3px solid var(--accent-ink);
       background: var(--ground);
     }
     .u-mobile__who {
@@ -1013,11 +1120,11 @@
     }
     .u-mobile__tiles > a:hover,
     .u-mobile__tiles[data-count] > a[aria-current] {
-      color: var(--accent);
+      color: var(--accent-ink);
     }
     .u-mobile__tiles > a:hover > svg {
       background: var(--accent-soft);
-      color: var(--accent);
+      color: var(--accent-ink);
     }
     .u-mobile__tiles > a[aria-current] > svg {
       background: var(--accent);
@@ -1119,22 +1226,107 @@
   /* Daily streak: the flame in the bar and the menu that hangs from it, joined
      to its trigger the way the account menu is. */
   .u-streak {
-    gap: 6px;
-    height: 42px;
-    padding: 0 14px 0 12px;
-    color: var(--ink-muted);
-    font-size: 14px;
+    gap: 2px;
+    padding: 0 12px 0 2px;
   }
-  .u-streak svg {
-    width: 18px;
-    height: 18px;
+  .u-streak > b {
+    font: 800 22px/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
   }
-  .u-streak[data-done] {
-    color: var(--ink);
+  /* The fire, outside in. Each length of streak has its three colours; until
+     today is done the flame is ash and only its ember keeps the colour. */
+  .u-fire {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    overflow: visible;
   }
-  .u-streak[data-done] svg {
-    color: var(--accent);
-    fill: var(--accent);
+  .u-fire[data-tier="1"] {
+    --f1: #d8412f;
+    --f2: #ff8a3d;
+    --f3: #ffd9a0;
+  }
+  .u-fire[data-tier="2"] {
+    --f1: #ff8a1f;
+    --f2: #ffc53d;
+    --f3: #fff3c4;
+  }
+  .u-fire[data-tier="3"] {
+    --f1: #ffd23d;
+    --f2: #fff08a;
+    --f3: #fff;
+  }
+  .u-fire[data-tier="4"] {
+    --f1: #f2f8ff;
+    --f2: #a9d8ff;
+    --f3: #3f95ff;
+  }
+  .u-fire[data-tier="5"] {
+    --f1: #2f6dff;
+    --f2: #79ccff;
+    --f3: #fff;
+  }
+  /* on a light ground the pale steps need a darker edge to be seen */
+  :root[data-theme="light"] .u-fire[data-tier="3"] {
+    --f1: #f0b400;
+    --f2: #ffe066;
+  }
+  :root[data-theme="light"] .u-fire[data-tier="4"] {
+    --f1: #9cc6ef;
+    --f2: #dceeff;
+    --f3: #1f74dc;
+  }
+  .u-fire[data-tier="5"][data-lit] {
+    filter: drop-shadow(0 0 5px rgb(47 109 255 / 0.7));
+  }
+  .u-fire > path {
+    transform-origin: 12px 22.8px;
+    fill: var(--flame-ash);
+    transition: fill 0.3s;
+  }
+  .u-fire > path:nth-child(2) {
+    fill: var(--flame-coal);
+  }
+  .u-fire > path:nth-child(3) {
+    fill: var(--f1);
+    animation: u-ember 2.6s ease-in-out infinite;
+  }
+  .u-fire[data-lit] > path {
+    fill: var(--f1);
+    animation: u-burn 1.9s ease-in-out infinite;
+  }
+  .u-fire[data-lit] > path:nth-child(2) {
+    fill: var(--f2);
+    animation-duration: 1.3s;
+    animation-direction: reverse;
+  }
+  .u-fire[data-lit] > path:nth-child(3) {
+    fill: var(--f3);
+    animation-duration: 0.9s;
+  }
+  @keyframes u-burn {
+    0%,
+    100% {
+      transform: none;
+    }
+    20% {
+      transform: scale(0.95, 1.07) skewX(-5deg);
+    }
+    42% {
+      transform: scale(1.03, 0.93) skewX(3deg);
+    }
+    66% {
+      transform: scale(0.96, 1.09) skewX(6deg);
+    }
+    84% {
+      transform: scale(1.02, 0.96) skewX(-3deg);
+    }
+  }
+  @keyframes u-ember {
+    50% {
+      opacity: 0.45;
+    }
   }
   .u-menu.u-acct.u-daily {
     width: 400px;
@@ -1173,6 +1365,7 @@
   .u-dailyp > li {
     position: relative;
     display: grid;
+    grid-template-rows: auto 1fr auto;
     gap: 8px;
     padding: 12px;
     box-shadow: inset 3px 0 0 var(--rank, var(--line-strong));
@@ -1198,6 +1391,9 @@
     background: var(--solved);
     color: var(--ground);
     stroke-width: 3;
+  }
+  .u-dailyp .u-acct-lbl {
+    line-height: 1.4;
   }
   .u-dailyp > li[data-solved] .u-acct-lbl {
     color: var(--solved);
@@ -1227,22 +1423,25 @@
   .u-daily__clock svg {
     width: 15px;
     height: 15px;
-    color: var(--accent);
+    color: var(--accent-ink);
   }
   /* Phones. The trigger is no longer at the right end of the bar (the menu
      button is), and the menu is as wide as the screen, so it cannot hang from
      its trigger as a tab. It becomes a sheet under the bar with its own full
-     frame, and the trigger stays a pill, lit while it is open. */
+     frame, and the trigger keeps its own, lit while it is open. */
   @media (max-width: 640px) {
     .u-acct-trigger[data-state="open"] {
-      border-color: var(--accent);
-      border-radius: 999px;
+      height: 40px;
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-color: var(--accent-ink);
+      border-radius: var(--radius-md);
     }
     .u-menu.u-acct,
     .u-menu.u-acct.u-daily {
       width: calc(100vw - 24px);
       margin-top: 8px;
-      border-top: 1px solid var(--accent);
+      border-top: 1px solid var(--accent-ink);
       border-radius: var(--radius-lg);
     }
     .u-menu.u-acct::before {
@@ -1251,27 +1450,44 @@
     /* the streak over its month, each the full width */
     .u-daily__strip {
       grid-template-columns: minmax(0, 1fr);
-      gap: 14px;
+      gap: 18px;
     }
   }
-  /* the streak as a figure: the number in the headline type */
+  /* the streak as a figure: its flame, the number in the headline type, and
+     what they say under them */
   .u-streakfig {
-    display: flex;
-    align-items: flex-end;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: 14px 6px;
+  }
+  .u-streakfig > .u-fire {
+    width: 60px;
+    height: 60px;
+    margin: 0 0 -3px -9px;
   }
   .u-streakfig > b {
     font: 800 64px/0.8 var(--font-display);
     font-variant-numeric: tabular-nums;
-    color: var(--accent);
+    color: var(--accent-ink);
   }
-  .u-streakfig > span {
+  .u-streakfig > p {
     display: grid;
-    gap: 4px;
+    grid-column: 1 / -1;
+    gap: 6px;
     font: 700 18px/1 var(--font-display);
     letter-spacing: 0.04em;
     text-transform: uppercase;
     white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    .u-streakfig {
+      grid-template-columns: auto auto minmax(0, 1fr);
+      column-gap: 10px;
+    }
+    .u-streakfig > p {
+      grid-column: auto;
+    }
   }
   .u-streakfig small {
     font: 500 11px/1 var(--font-mono);
@@ -1322,10 +1538,10 @@
     box-shadow: inset 0 0 0 1px var(--ink-muted);
   }
   .u-day[data-state="solved"] {
-    background: var(--accent);
+    background: var(--accent-ink);
   }
   .u-day[data-state="today"] {
-    box-shadow: inset 0 0 0 1px var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent-ink);
   }
   .u-day[data-state="before"],
   .u-day[data-state="future"] {
@@ -1434,11 +1650,31 @@
     cursor: pointer;
     white-space: nowrap;
   }
+  @media (max-width: 359px) {
+    .u-seg button {
+      padding: 0 6px;
+    }
+  }
   .u-seg button[aria-pressed="true"],
+  .u-seg button[aria-checked="true"],
   .u-seg button[aria-selected="true"] {
     background: var(--surface);
     color: var(--ink);
     box-shadow: 0 0 0 1px var(--line-strong);
+  }
+  /* in a menu the pointer and the arrow keys both move the focus: a line under
+     the button says where it is, a ring would follow the mouse */
+  .u-menu .u-seg button {
+    outline: none;
+  }
+  .u-menu .u-seg button[data-highlighted] {
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--accent-ink);
+  }
+  .u-menu .u-seg button[aria-checked="true"][data-highlighted] {
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      inset 0 -2px 0 var(--accent-ink);
   }
   /* Rows per page: bare numbers, the chosen one ink over a volt tick */
   .u-sizes {
@@ -1466,7 +1702,7 @@
     position: absolute;
     inset: auto 6px 0;
     height: 2px;
-    background: var(--accent);
+    background: var(--accent-ink);
   }
   .u-sizes button:disabled {
     cursor: default;
@@ -1647,9 +1883,7 @@
   }
   .u-prow__name {
     font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   a.u-prow__name:hover {
     text-decoration: underline;
@@ -1721,7 +1955,7 @@
     }
   }
 
-  /* ---------- Table (wrap in .overflow-x-auto on small screens) ---------- */
+  /* ---------- Table ---------- */
   .u-table {
     width: 100%;
     border-collapse: collapse;
@@ -1754,137 +1988,64 @@
     background: var(--ground);
     cursor: pointer;
   }
-
-  /* ---------- Admin: denser, so a working screen fits without zooming out ---------- */
-
-  /* ---------- Admin page head ("Lineup") ----------
-     One poster line across the page: the title, then the page's numbers in the
-     same type. Under it, on one ruled row, the description and the actions. */
-  .u-admin .u-head {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "title stats stats" "desc desc actions";
-    gap: 20px 48px;
-    align-items: stretch;
-    margin-bottom: 20px;
-    padding-top: 12px;
-  }
-  .u-admin .u-head__text {
-    display: contents;
-  }
-  .u-admin .u-head h1 {
-    grid-area: title;
-    font: 800 clamp(56px, 7vw, 112px) / 0.85 var(--font-display);
-    letter-spacing: 0;
-  }
-  .u-admin .u-head__stats {
-    grid-area: stats;
-    display: flex;
-    margin: 0;
-  }
-  .u-admin .u-head__stats > div {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 8px;
-    padding-left: 24px;
-    border-left: 1px solid var(--line-strong);
-  }
-  .u-admin .u-head__stats dt {
-    font: 600 11px/14px var(--font-mono);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-muted);
-    white-space: nowrap;
-  }
-  .u-admin .u-head__stats dd {
-    margin: 0;
-    font: 800 clamp(56px, 7vw, 112px) / 0.85 var(--font-display);
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .u-admin .u-head__stats > div:first-child dd {
-    color: var(--accent);
-  }
-  .u-admin .u-head__desc,
-  .u-admin .u-head__actions {
-    padding-top: 16px;
-    border-top: 1px solid var(--line-strong);
-  }
-  .u-admin .u-head__desc {
-    grid-area: desc;
-    display: flex;
-    align-items: center;
-    max-width: none;
-    margin: 0;
-    font-size: 15px;
-    line-height: 22px;
-  }
-  .u-admin .u-head__actions {
-    grid-area: actions;
-    /* its rule joins the description's across the column gap */
-    margin-left: -48px;
-    padding-left: 48px;
-  }
+  /* Below a desktop nothing is read by scrolling sideways: each row is a card.
+     A cell with a data-label is a number under its name, side by side with the
+     others; the rest take the full width. */
   @media (max-width: 1023px) {
-    .u-admin .u-head {
+    .u-table,
+    .u-table td {
       display: block;
     }
-    .u-admin .u-head__text {
-      display: block;
+    .u-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
-    .u-admin .u-head h1 {
-      font-size: clamp(34px, 10.5vw, 64px);
+    .u-table tbody {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      gap: 1px;
     }
-    .u-admin .u-head__desc,
-    .u-admin .u-head__actions {
-      margin: 12px 0 0;
+    .u-table tr {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: start;
+      gap: 12px 16px;
+      padding: 18px 20px;
+      box-shadow: 0 0 0 1px var(--line);
+    }
+    .u-table td,
+    .u-table td.num {
+      flex: 0 0 100%;
       padding: 0;
       border: 0;
+      text-align: left;
     }
-    .u-admin .u-head__stats {
-      flex-wrap: wrap;
-      gap: 16px 0;
-      margin-top: 20px;
+    .u-table td:empty {
+      display: none;
     }
-    .u-admin .u-head__stats > div {
-      flex: 0 0 auto;
-      padding: 0 28px 0 0;
-      border: 0;
+    .u-table td[data-label] {
+      flex: 1 1 0;
+      min-width: max-content;
     }
-    .u-admin .u-head__stats dd {
-      font-size: 48px;
+    .u-table td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 2px;
+      color: var(--ink-muted);
+      font: 600 11px/16px var(--font-mono);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
     }
-    .u-admin .u-head__actions {
-      margin-top: 16px;
+  }
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .u-table th,
+    .u-table td {
+      padding-inline: 10px;
     }
-  }
-
-  .u-admin .t-h1 {
-    font-size: clamp(24px, 2vw, 30px);
-  }
-  .u-admin .t-h2 {
-    font-size: 18px;
-  }
-  .u-admin .u-table th {
-    padding: 8px 12px;
-  }
-  .u-admin .u-table td {
-    padding: 7px 12px;
-  }
-  .u-admin .u-strip > * {
-    padding: 14px 18px;
-  }
-  .u-admin .u-stat__value {
-    font-size: 26px;
-  }
-  .u-admin .u-tabs > * {
-    padding: 8px 0;
-    font-size: 13px;
-  }
-  .u-admin .u-panel__foot {
-    padding-block: 10px;
   }
 
   /* ---------- Timer ---------- */
@@ -1957,14 +2118,6 @@
   .u-heat i[data-l="4"] {
     background: var(--heat-4);
   }
-  /* fills its container: 53 week columns of square cells */
-  .u-heat--fill {
-    grid-template-rows: repeat(7, auto);
-    grid-auto-columns: minmax(0, 1fr);
-  }
-  .u-heat--fill > * {
-    aspect-ratio: 1;
-  }
   .u-heat-legend {
     display: flex;
     align-items: center;
@@ -2011,9 +2164,9 @@
   /* "Admin" beside the logo: says once, in the bar, where you are */
   .u-nav__zone {
     margin-left: -4px;
-    padding: 3px 8px;
-    border: 1px solid var(--accent);
-    color: var(--accent);
+    padding: 5px 8px 4px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
     font: 600 11px/14px var(--font-mono);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -2039,7 +2192,7 @@
     color: var(--ink);
   }
   .u-nav__links a[aria-current] {
-    border-bottom-color: var(--accent);
+    border-bottom-color: var(--accent-ink);
     color: var(--ink);
   }
   .u-nav__end {
@@ -2062,6 +2215,97 @@
     .u-nav .u-brand > span {
       display: none;
     }
+  }
+  /* A profile's links and the buttons after them. One row of buttons, except
+     on a phone: there the links are tiles that fill whole rows, whatever
+     their number, and the buttons share a row under them. */
+  .u-plinks,
+  .u-pacts {
+    display: contents;
+  }
+  @media (max-width: 639px) {
+    .u-plinks,
+    .u-pacts {
+      display: grid;
+      gap: 8px;
+      width: 100%;
+    }
+    .u-plinks[data-count="0"],
+    .u-pacts:empty {
+      display: none;
+    }
+    .u-pacts {
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+    }
+    .u-pacts > .u-btn {
+      height: 44px;
+      border-color: var(--line-strong);
+      font-size: 16px;
+    }
+    .u-plinks {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    .u-plinks > a {
+      grid-column: span 4;
+      flex-direction: column;
+      height: 76px;
+      padding: 0 2px;
+      border-color: transparent;
+      background: var(--surface-sunk);
+      font: 600 13px/16px var(--font-sans);
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    .u-plinks > a > :is(svg, span:first-child) {
+      width: 22px;
+      height: 22px;
+    }
+    .u-plinks[data-count="1"] > a {
+      grid-column: span 12;
+    }
+    .u-plinks:is([data-count="2"], [data-count="4"]) > a,
+    .u-plinks[data-count="5"] > a:nth-last-child(-n + 2) {
+      grid-column: span 6;
+    }
+    /* all seven: three, then four, the long names on the wider tiles */
+    .u-plinks[data-count="7"] > a:not([data-long]) {
+      grid-column: span 3;
+    }
+    .u-plinks[data-count="7"] > a[data-long] {
+      order: -1;
+    }
+  }
+  @media (max-width: 359px) {
+    .u-plinks > a {
+      font-size: 11px;
+    }
+    .u-pacts > .u-btn {
+      padding: 0 8px;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+  }
+  /* An icon on a volt tile with one corner cut. */
+  .u-notch {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--accent);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - 11px),
+      calc(100% - 11px) 100%,
+      0 100%
+    );
+    color: var(--on-accent);
+  }
+  .u-notch > svg {
+    width: 22px;
+    height: 22px;
   }
   /* A count beside a page or a heading: a small volt tile with one corner cut,
      the number in the headline type. The quiet one only informs; the full one
@@ -2097,7 +2341,7 @@
     flex: none;
   }
 
-  /* ---------- Toast: bottom corner, in line with the page container ---------- */
+  /* ---------- Toast: the whole message in the colour of how it went ---------- */
   .u-toasts {
     position: fixed;
     z-index: 200;
@@ -2105,70 +2349,164 @@
     right: 16px;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     display: grid;
+    justify-items: center;
     gap: 8px;
     pointer-events: none;
-  }
-  @media (min-width: 640px) {
-    .u-toasts {
-      left: auto;
-      width: 400px;
-      right: max(
-        var(--gutter),
-        calc((100vw - var(--container)) / 2 + var(--gutter))
-      );
-      bottom: 24px;
-    }
+    /* here, not on the toast: its cut corner would cut the shadow too */
+    filter: drop-shadow(0 12px 22px rgb(0 0 0 / 0.32));
   }
   .u-toast {
+    --toast: var(--accent);
+    --on-toast: var(--on-accent);
+    --toast-from: 0 24px;
+    --cut: 11px;
     pointer-events: auto;
     position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 12px;
-    padding: 12px 12px 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--shadow-pop);
-    overflow: hidden;
-    font-size: 14px;
-    line-height: 20px;
+    align-items: center;
+    gap: 11px;
+    max-width: 100%;
+    min-height: 48px;
+    padding: 8px 4px 8px 14px;
+    background: var(--toast);
+    color: var(--on-toast);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      0 100%
+    );
+    animation: u-toast-in 0.42s cubic-bezier(0.2, 0.9, 0.2, 1) both;
   }
-  .u-toast__icon {
+  @media (min-width: 640px) {
+    .u-toasts {
+      left: auto;
+      right: 24px;
+      bottom: 24px;
+      width: 440px;
+      gap: 10px;
+    }
+    .u-toast {
+      --toast-from: 48px 0;
+      --cut: 16px;
+      width: 100%;
+      gap: 16px;
+      min-height: 76px;
+      padding: 14px 10px 14px 20px;
+    }
+  }
+  .u-toast[data-variant="success"] {
+    --toast: var(--solved);
+    --on-toast: var(--ground);
+  }
+  .u-toast[data-variant="warning"] {
+    --toast: var(--pending);
+    --on-toast: var(--ground);
+  }
+  .u-toast[data-variant="destructive"] {
+    --toast: var(--failed);
+    --on-toast: var(--ground);
+  }
+  .u-toast[data-leaving] {
+    animation: u-toast-out 0.18s ease-in both;
+  }
+  .u-toast > * {
+    position: relative;
+  }
+  .u-toast > .u-toast__clock {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 0.16);
+    transform-origin: left;
+    animation: u-toast-clock linear both;
+  }
+  .u-toast > svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2.75;
+    animation: u-toast-icon 0.4s 0.14s cubic-bezier(0.2, 0.9, 0.2, 1.3) both;
+  }
+  .u-toast__text {
+    display: grid;
+    gap: 1px;
+    overflow-wrap: anywhere;
+  }
+  .u-toast__text > b {
+    font: 800 17px/19px var(--font-display);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+  .u-toast__text > span {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 17px;
+  }
+  .u-toast__close {
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-sm);
-    background: var(--surface-sunk);
-    color: var(--ink);
+    width: 40px;
+    height: 40px;
+    opacity: 0.75;
+    transition: opacity 0.15s;
   }
-  .u-toast__icon svg {
-    width: 16px;
-    height: 16px;
+  .u-toast__close:hover,
+  .u-toast__close:focus-visible {
+    opacity: 1;
   }
-  .u-toast__clock {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 2px;
-    background: var(--ink-muted);
+  .u-toast__close:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
   }
-  .u-toast[data-variant="success"] .u-toast__icon,
-  .u-toast[data-variant="success"] .u-toast__clock {
-    background: var(--solved);
-    color: var(--ground);
+  .u-toast__close > svg {
+    width: 18px;
+    height: 18px;
   }
-  .u-toast[data-variant="warning"] .u-toast__icon,
-  .u-toast[data-variant="warning"] .u-toast__clock {
-    background: var(--pending);
-    color: var(--ground);
+  @media (min-width: 640px) {
+    .u-toast > svg {
+      width: 30px;
+      height: 30px;
+    }
+    .u-toast__text {
+      gap: 2px;
+    }
+    .u-toast__text > b {
+      font-size: 24px;
+      line-height: 25px;
+      letter-spacing: 0;
+    }
+    .u-toast__text > span {
+      font-size: 14px;
+      line-height: 20px;
+    }
   }
-  .u-toast[data-variant="destructive"] .u-toast__icon,
-  .u-toast[data-variant="destructive"] .u-toast__clock {
-    background: var(--failed);
-    color: var(--ground);
+  @media (prefers-reduced-motion: reduce) {
+    .u-toast > .u-toast__clock {
+      display: none;
+    }
+  }
+  @keyframes u-toast-in {
+    from {
+      opacity: 0;
+      translate: var(--toast-from);
+    }
+  }
+  @keyframes u-toast-out {
+    to {
+      opacity: 0;
+      translate: var(--toast-from);
+    }
+  }
+  @keyframes u-toast-icon {
+    from {
+      scale: 0.3;
+    }
+  }
+  @keyframes u-toast-clock {
+    from {
+      scale: 0 1;
+    }
   }
 
   /* ---------- Empty state: three empty slots, never an illustration ---------- */
@@ -2243,7 +2581,11 @@
     );
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent),
-      0 28px 70px rgba(0, 0, 0, 0.6);
+      0 28px 70px var(--shade);
+  }
+  /* on light, white is already the brightest there is */
+  :root[data-theme="light"] .u-panel--stage {
+    background: var(--surface);
   }
   /* Login: a ground of practice-heatmap squares, cleared in the middle for
      the form. Takes the cell colours from .u-heat. */
@@ -2381,9 +2723,13 @@
   }
   .u-foot__next b {
     display: flex;
-    align-items: center;
     gap: 8px;
     min-width: 0;
+  }
+  /* on the first line of a long contest name */
+  .u-foot__next b > :first-child {
+    flex: none;
+    margin-top: 3px;
   }
   .u-foot__next:hover b {
     text-decoration: underline;
@@ -2549,18 +2895,6 @@
       padding-top: 40px;
     }
   }
-}
-
-@keyframes progress-shrink {
-  from {
-    width: 100%;
-  }
-  to {
-    width: 0%;
-  }
-}
-.animate-progress-shrink {
-  animation: progress-shrink linear forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

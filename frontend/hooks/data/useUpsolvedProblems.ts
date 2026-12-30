@@ -39,8 +39,33 @@ const json = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
+const WAITING_KEY = "/api/upsolve/waiting";
+
+/** How many problems are waiting, without loading the queue itself. */
+export function useUpsolveWaiting() {
+  const { user } = useUser();
+  const { data, isLoading } = useSWR<{ waiting: number }>(
+    user ? WAITING_KEY : null,
+    swrFetcher,
+    { revalidateOnFocus: false, dedupingInterval: 60_000 },
+  );
+  return { waiting: data?.waiting ?? 0, isLoading };
+}
+
+/** A visit asks the judges by itself no more often than this, per browser. */
+const AUTO_SYNC_GAP_MS = 10 * 60_000;
+const lastSynced = (key: string) => {
+  try {
+    return Number(localStorage.getItem(key)) || 0;
+  } catch {
+    return 0;
+  }
+};
+
 const useUpsolvedProblems = () => {
   const { user } = useUser();
+  // By handle too: one connected a minute ago has not been read yet.
+  const syncedAtKey = `upsolve-synced-at:${user?._id}:${user?.codeforcesHandle}:${user?.links?.atcoder}`;
   // ── Single SWR hook fetching combined { items, dismissed } ──────────
   const swrKey = user ? "/api/upsolve" : null;
   const { data, isLoading, error, mutate } = useSWR<UpsolveResponse>(
@@ -51,6 +76,13 @@ const useUpsolvedProblems = () => {
       errorRetryCount: 2,
       errorRetryInterval: 3000,
       dedupingInterval: 60_000,
+      // the list carries the number in the bar: no need to ask for it again
+      onSuccess: ({ items }) =>
+        void mutateGlobal(
+          WAITING_KEY,
+          { waiting: items.filter((p) => !p.solvedTime).length },
+          { revalidate: false },
+        ),
     },
   );
 
@@ -164,6 +196,12 @@ const useUpsolvedProblems = () => {
 
   // ── Import failed contest problems + refresh solved status from Codeforces ──
   const syncWithCodeforces = useCallback(async () => {
+    try {
+      // before the answer: two tabs must not both ask
+      localStorage.setItem(syncedAtKey, String(Date.now()));
+    } catch {
+      // no store: the server's own limit still holds
+    }
     const result = await apiFetcher<UpsolveSyncResult>("/api/upsolve/sync", {
       method: "POST",
     });
@@ -171,7 +209,12 @@ const useUpsolvedProblems = () => {
     // a newly solved problem moves the upsolve streak the dashboard shows
     if (result.solved > 0) void mutateGlobal("/api/users/me/streaks");
     return result;
-  }, [mutate]);
+  }, [mutate, syncedAtKey]);
+
+  const autoSync = useCallback(async () => {
+    if (Date.now() - lastSynced(syncedAtKey) < AUTO_SYNC_GAP_MS) return;
+    await syncWithCodeforces();
+  }, [syncWithCodeforces, syncedAtKey]);
 
   // ── Add the problem a pasted link points to ────────────────────────
   // Throws with the server's own message (not a problem link, already queued…).
@@ -234,6 +277,7 @@ const useUpsolvedProblems = () => {
     saveNote,
     skipResolve,
     syncWithCodeforces,
+    autoSync,
     syncWithHistory,
     refreshUpsolvedProblems: mutate,
   };

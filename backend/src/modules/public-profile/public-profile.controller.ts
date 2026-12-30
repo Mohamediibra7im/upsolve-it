@@ -30,9 +30,12 @@ export class PublicProfileController {
     return this.profiles.setEnabled(user._id.toString(), body.publicProfile);
   }
 
-  /** No auth: anyone with the link. Rate limited by RateLimiterGuard. */
-  @Get(':handle')
-  read(@Param('handle') handle: string) {
-    return this.profiles.getByHandle(handle);
+  /**
+   * No auth: anyone with the link. Rate limited by RateLimiterGuard.
+   * A bare handle is a Codeforces one; `atcoder/<handle>` is the other judge's.
+   */
+  @Get([':handle', ':judge/:handle'])
+  read(@Param('handle') handle: string, @Param('judge') judge?: string) {
+    return this.profiles.getByHandle(handle, judge);
   }
 }

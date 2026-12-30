@@ -31,29 +31,29 @@ it("deletes only after the account's name has been typed", () => {
   expect(onConfirm).not.toHaveBeenCalled();
 
   // letter case does not matter, as it does not for handles
-  fireEvent.change(field, { target: { value: " mona_cf " } });
+  fireEvent.change(field, { target: { value: " MONA_adel " } });
   expect(button).toBeEnabled();
   fireEvent.click(button);
   expect(onConfirm).toHaveBeenCalledTimes(1);
 });
 
-it("names an account with no Codeforces handle by its username", () => {
+it("names an account with no username by its Codeforces handle", () => {
   render(
     <DeleteUserDialog
-      user={{ ...user, codeforcesHandle: undefined as unknown as string }}
+      user={{ ...user, username: undefined }}
       isDeleting={false}
       onClose={jest.fn()}
       onConfirm={jest.fn()}
     />,
   );
-  expect(screen.getByPlaceholderText("mona_adel")).toBeInTheDocument();
+  expect(screen.getByPlaceholderText("Mona_CF")).toBeInTheDocument();
 });
 
 it("accepts the name when the stored one carries spaces or invisible characters", () => {
   const onConfirm = jest.fn();
   render(
     <DeleteUserDialog
-      user={{ ...user, codeforcesHandle: "Mona_CF\u200b " }}
+      user={{ ...user, username: "Mona_Adel\u200b " }}
       isDeleting={false}
       onClose={jest.fn()}
       onConfirm={onConfirm}
@@ -61,7 +61,7 @@ it("accepts the name when the stored one carries spaces or invisible characters"
   );
   const button = screen.getByRole("button", { name: /Delete account/ });
   fireEvent.change(screen.getByLabelText(/to confirm/), {
-    target: { value: "Mona_CF" },
+    target: { value: "Mona_Adel" },
   });
   expect(button).toBeEnabled();
 });

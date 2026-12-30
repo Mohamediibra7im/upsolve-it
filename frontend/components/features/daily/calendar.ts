@@ -73,3 +73,18 @@ export function timeLeft(ms: number) {
   const m = Math.floor((ms % 3_600_000) / 60_000);
   return h ? `${h}h ${m}m` : `${m}m`;
 }
+
+/** The streak's flame: its colours change at these many days in a row. */
+export const TIERS = [
+  { name: "Ember", from: 1 },
+  { name: "Fire", from: 7 },
+  { name: "Blaze", from: 30 },
+  { name: "White heat", from: 100 },
+  { name: "Blue flame", from: 365 },
+];
+
+/** Which flame a streak has, 1 to 5, and the one it is on the way to. */
+export function flameTier(streak: number) {
+  const reached = TIERS.filter((t) => streak >= t.from).length;
+  return { tier: Math.max(1, reached), next: TIERS[reached] ?? null };
+}

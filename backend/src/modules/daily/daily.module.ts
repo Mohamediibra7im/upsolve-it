@@ -22,5 +22,6 @@ import { DailyService } from './daily.service';
   ],
   controllers: [DailyController],
   providers: [DailyService],
+  exports: [DailyService],
 })
 export class DailyModule {}

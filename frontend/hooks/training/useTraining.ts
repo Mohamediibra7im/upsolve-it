@@ -123,7 +123,8 @@ const useTraining = () => {
   /**
    * Reads this person's verdicts from the judges and updates the session.
    * One read at a time; a judge that does not answer in fifteen seconds
-   * counts as a failed read. Resolves to whether the verdicts were read.
+   * counts as a failed read. A problem whose judge did not answer keeps what
+   * was known of it. Resolves to whether every verdict was read.
    */
   const refreshProblemStatus = useCallback(async (): Promise<boolean> => {
     if (!user || !training || !isTraining || refreshing.current) return false;
@@ -149,7 +150,13 @@ const useTraining = () => {
       ]);
 
       if (statusResponse.success) {
-        const newStatuses = statusResponse.data;
+        const read = statusResponse.data;
+        const newStatuses = [
+          ...read,
+          ...submissionStatuses.filter(
+            (s) => !read.some((r) => r.problemId === s.problemId),
+          ),
+        ];
         setSubmissionStatuses(newStatuses);
 
         if (isClient) {
@@ -207,8 +214,9 @@ const useTraining = () => {
           );
         }
 
-        setLastCheckedAt(Date.now());
         await pushSessionSync(training, updatedProblems, newStatuses);
+        if (read.length < training.problems.length) return false;
+        setLastCheckedAt(Date.now());
         return true;
       }
       console.error("Failed to fetch submission status:", statusResponse.error);
@@ -221,7 +229,14 @@ const useTraining = () => {
       refreshing.current = false;
       setIsRefreshing(false);
     }
-  }, [user, training, isTraining, isClient, pushSessionSync]);
+  }, [
+    user,
+    training,
+    isTraining,
+    isClient,
+    submissionStatuses,
+    pushSessionSync,
+  ]);
 
   // Verdicts are read without being asked: when the person comes back to this
   // tab (usually from the judge, having just submitted) and every ninety

@@ -1,11 +1,10 @@
-import { AdminUserManagement } from "@/components/features/admin";
-import { appPageMetadata } from "@/lib/seo";
+import PeoplePage from "@/components/features/admin/PeoplePage";
 
-export const metadata = appPageMetadata("/admin/users", {
+export const metadata = {
   title: "Users",
-  description: "Manage users, admin roles and Codeforces ratings.",
-});
+  description: "Everyone with an account: find, open, lock or export them.",
+};
 
 export default function Page() {
-  return <AdminUserManagement />;
+  return <PeoplePage />;
 }

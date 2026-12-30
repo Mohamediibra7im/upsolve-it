@@ -38,7 +38,7 @@ const oldest = (at: string | null) =>
     : "-";
 
 function Person({ who }: { who: FriendSummary }) {
-  return <UserAvatar {...who} size={32} />;
+  return <UserAvatar {...who} codeforcesHandle={who.name} size={32} />;
 }
 
 const FRIEND_PERKS = [
@@ -87,14 +87,23 @@ export default function FriendsPage() {
   }, [user, isUserLoading, router]);
 
   const sortedFriends = [...friends].sort((a, b) =>
-    (a.codeforcesHandle ?? "").localeCompare(b.codeforcesHandle ?? ""),
+    a.name.localeCompare(b.name),
   );
   // The standings: you among your friends, longest live streak first, then
   // the shorter queue.
   const standings = [
     ...sortedFriends.map((who) => ({ who, isMe: false })),
     ...(user
-      ? [{ who: { ...user, upsolve: me } as FriendSummary, isMe: true }]
+      ? [
+          {
+            who: {
+              ...user,
+              name: user.codeforcesHandle ?? user.username,
+              upsolve: me,
+            },
+            isMe: true,
+          },
+        ]
       : []),
   ]
     .map((row) => ({ ...row, upsolve: row.who.upsolve ?? NO_STANDING }))
@@ -102,9 +111,7 @@ export default function FriendsPage() {
       (a, b) =>
         b.upsolve.streak - a.upsolve.streak ||
         a.upsolve.waiting - b.upsolve.waiting ||
-        (a.who.codeforcesHandle ?? "").localeCompare(
-          b.who.codeforcesHandle ?? "",
-        ),
+        a.who.name.localeCompare(b.who.name),
     );
 
   const sendRequest = async (e: React.FormEvent) => {
@@ -113,8 +120,8 @@ export default function FriendsPage() {
     if (!normalized) return;
     if (!isValidCodeforcesHandleFormat(normalized)) {
       toast({
-        title: "That is not a Codeforces handle.",
-        description: "Handles use letters, digits, . and _ only.",
+        title: "That is not a username or a Codeforces handle.",
+        description: "Both use letters, digits, . and _ only.",
         variant: "destructive",
         durationMs: 5000,
       });
@@ -128,40 +135,37 @@ export default function FriendsPage() {
         pending?: boolean;
         friend?: FriendSummary;
         to?: FriendSummary;
-      }>("/api/friends/requests", { codeforcesHandle: normalized });
+      }>("/api/friends/requests", { name: normalized });
       setHandle("");
       await refreshAll();
       toast(
         res.matchedIncomingRequest && res.friend
           ? {
               title: "You’re friends now.",
-              description: `${res.friend.codeforcesHandle} had already sent you a request.`,
+              description: `${res.friend.name} had already sent you a request.`,
               durationMs: 3500,
             }
           : res.pending && res.to
             ? {
                 title: "Request sent.",
-                description: `Waiting for ${res.to.codeforcesHandle} to answer.`,
+                description: `Waiting for ${res.to.name} to answer.`,
                 durationMs: 3500,
               }
             : {
                 title: res.message || "Done.",
-                description: res.friend?.codeforcesHandle,
+                description: res.friend?.name,
                 durationMs: 3000,
               },
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
-      const unknown =
-        /nobody with that handle|registered on this app|no registered user/i.test(
-          msg,
-        );
+      const unknown = /registered on this app/i.test(msg);
       toast({
         title: unknown
-          ? "No account with that handle."
+          ? "No account with that username or handle."
           : "Your request was not sent.",
         description: unknown
-          ? "They need to sign up on Upsolve It before you can add them."
+          ? "They need to sign up on Upsolve It and verify a handle before you can add them."
           : msg || "Try again in a moment.",
         variant: "destructive",
         durationMs: 6000,
@@ -201,7 +205,7 @@ export default function FriendsPage() {
     await act(
       removing._id,
       () => apiClient.delete(`/api/friends/${removing._id}`),
-      `${removing.codeforcesHandle} was removed from your friends.`,
+      `${removing.name} was removed from your friends.`,
       "Your friend was not removed.",
     );
     setRemoving(null);
@@ -214,13 +218,13 @@ export default function FriendsPage() {
       <PageHead eyebrow="Friends" title="Practice is better with company.">
         <form onSubmit={sendRequest} className="flex w-full gap-3 sm:w-auto">
           <label htmlFor="friend-handle" className="sr-only">
-            Codeforces handle of the friend to add
+            Upsolve username or Codeforces handle of the friend to add
           </label>
           <Input
             id="friend-handle"
             value={handle}
             onChange={(e) => setHandle(e.target.value)}
-            placeholder="Codeforces handle, e.g. tourist"
+            placeholder="Username or handle"
             className="h-10 min-w-0 flex-1 sm:w-64"
             autoComplete="off"
             spellCheck={false}
@@ -259,9 +263,7 @@ export default function FriendsPage() {
                 <div key={row._id} className="u-prow">
                   <Person who={row.from} />
                   <div className="min-w-0">
-                    <div className="u-prow__name">
-                      {row.from.codeforcesHandle}
-                    </div>
+                    <div className="u-prow__name">{row.from.name}</div>
                     <div className="u-prow__meta flex flex-wrap gap-x-3">
                       <Rank rating={row.from.rating} showRating />
                       {row.createdAt && (
@@ -290,7 +292,7 @@ export default function FriendsPage() {
                             apiClient.post(
                               `/api/friends/requests/${row._id}/accept`,
                             ),
-                          `You and ${row.from.codeforcesHandle} are friends now.`,
+                          `You and ${row.from.name} are friends now.`,
                           "The request was not accepted.",
                         )
                       }
@@ -330,7 +332,7 @@ export default function FriendsPage() {
               {outgoing.map((row) => (
                 <div key={row._id} className="u-prow">
                   <Person who={row.to} />
-                  <div className="u-prow__name">{row.to.codeforcesHandle}</div>
+                  <div className="u-prow__name">{row.to.name}</div>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -381,9 +383,9 @@ export default function FriendsPage() {
               </Button>
             }
           >
-            Send a request with a Codeforces handle. Once they accept, you can
-            open their profile to see their sessions, solved problems and
-            progress.
+            Send a request with their Upsolve username or Codeforces handle.
+            Once they accept, you can open their profile to see their sessions,
+            solved problems and progress.
           </EmptyState>
           <div className="grid gap-6 sm:grid-cols-3">
             {FRIEND_PERKS.map(([title, text], i) => (
@@ -411,12 +413,12 @@ export default function FriendsPage() {
               {sortedFriends.length === 1 ? "friend" : "friends"}
             </span>
           </div>
-          <div className="overflow-x-auto">
+          <div className="lg:overflow-x-auto">
             <table className="u-table">
               <thead>
                 <tr>
                   <th className="num">#</th>
-                  <th>Handle</th>
+                  <th>Name</th>
                   <th className="num">Streak</th>
                   <th className="num">Waiting</th>
                   <th className="num">Oldest</th>
@@ -429,15 +431,18 @@ export default function FriendsPage() {
                 {standings.map(({ who, isMe, upsolve }, i) => (
                   <tr
                     key={who._id}
-                    className={isMe ? "[&>td]:bg-accent-soft" : undefined}
+                    className={isMe ? "bg-accent-soft" : undefined}
                   >
-                    <td className="num">{i + 1}</td>
+                    <td className="num max-lg:absolute max-lg:right-5 max-lg:top-[18px] max-lg:!basis-auto">
+                      <span className="lg:hidden">#</span>
+                      {i + 1}
+                    </td>
                     <td>
                       <span className="flex items-center gap-3">
                         <Person who={who} />
                         <span className="grid min-w-0">
-                          <b className="flex items-center gap-2 whitespace-nowrap">
-                            {who.codeforcesHandle}
+                          <b className="flex items-center gap-2 [overflow-wrap:anywhere] max-lg:pr-9 lg:whitespace-nowrap">
+                            {who.name}
                             {isMe && <Badge variant="accent">You</Badge>}
                           </b>
                           <span className="flex flex-wrap items-center gap-x-3">
@@ -451,16 +456,18 @@ export default function FriendsPage() {
                         </span>
                       </span>
                     </td>
-                    <td className="num whitespace-nowrap">
+                    <td data-label="Streak" className="num whitespace-nowrap">
                       {days(upsolve.streak)}
                     </td>
-                    <td className="num">{upsolve.waiting}</td>
-                    <td className="num whitespace-nowrap">
+                    <td data-label="Waiting" className="num">
+                      {upsolve.waiting}
+                    </td>
+                    <td data-label="Oldest" className="num whitespace-nowrap">
                       {oldest(upsolve.oldestAt)}
                     </td>
                     <td>
                       {!isMe && (
-                        <span className="flex justify-end gap-2">
+                        <span className="flex gap-2 lg:justify-end">
                           <Button
                             variant="outline"
                             size="sm"
@@ -472,7 +479,7 @@ export default function FriendsPage() {
                             variant="ghost"
                             size="icon"
                             className="u-btn--sm"
-                            aria-label={`Remove ${who.codeforcesHandle}`}
+                            aria-label={`Remove ${who.name}`}
                             onClick={() => setRemoving(who)}
                           >
                             <Trash2 />
@@ -505,7 +512,7 @@ export default function FriendsPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="t-h2">
-              Remove {removing?.codeforcesHandle} from your friends?
+              Remove {removing?.name} from your friends?
             </DialogTitle>
             <DialogDescription className="t-muted">
               You will stop seeing each other’s progress. You can send a new

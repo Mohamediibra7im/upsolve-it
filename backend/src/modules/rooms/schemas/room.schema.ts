@@ -23,6 +23,8 @@ export type RoomMember = {
   leftAt?: number;
   /** When this person last called a vote to end, for the wait before the next. */
   calledVoteAt?: number;
+  /** When this person's page last read the room. Missing on rooms from before it was kept. */
+  seenAt?: number;
 };
 
 /** A vote to end a running room early. User ids as strings. */
@@ -39,6 +41,7 @@ const MemberSchema = new MongooseSchema(
     solvedAt: { type: SchemaTypes.Mixed, default: {} },
     leftAt: { type: Number },
     calledVoteAt: { type: Number },
+    seenAt: { type: Number },
   },
   { _id: false },
 );

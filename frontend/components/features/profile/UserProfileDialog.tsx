@@ -1,6 +1,5 @@
 "use client";
 
-import { useRef } from "react";
 import useSWR from "swr";
 import UserAvatar from "@/components/shared/UserAvatar";
 import {
@@ -36,7 +35,6 @@ export function UserProfileDialog({
   onOpenChange,
   statsBase = "/api/friends",
 }: Readonly<UserProfileDialogProps>) {
-  const openerRef = useRef<HTMLElement | null>(null);
   const { data, error, isLoading, mutate } = useSWR<UserTrainingStatsView>(
     open && userId ? `${statsBase}/${userId}/stats` : null,
     apiFetcher,
@@ -65,19 +63,7 @@ export function UserProfileDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="flex max-w-3xl flex-col gap-0 overflow-hidden p-0"
-        onOpenAutoFocus={() => {
-          openerRef.current =
-            document.activeElement instanceof HTMLElement
-              ? document.activeElement
-              : null;
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          openerRef.current?.focus();
-        }}
-      >
+      <DialogContent className="flex max-w-3xl flex-col gap-0 overflow-hidden p-0">
         <header className="flex shrink-0 items-center gap-4 border-b border-line py-4 pl-5 pr-14">
           <UserAvatar {...user} size={48} />
           <div className="min-w-0">
@@ -233,7 +219,7 @@ export function UserProfileDialog({
               <section className="border-t border-line">
                 <h3 className="t-h3 px-5 pt-5">Recent sessions</h3>
                 {data.trainings.length ? (
-                  <div className="overflow-x-auto">
+                  <div className="lg:overflow-x-auto">
                     <table className="u-table mt-2">
                       <thead>
                         <tr>
@@ -256,13 +242,15 @@ export function UserProfileDialog({
                                 },
                               )}
                             </td>
-                            <td className="num">
+                            <td data-label="Solved" className="num">
                               {t.solvedCount}/{t.problemsCount}
                             </td>
-                            <td className="num">
+                            <td data-label="Time" className="num">
                               {Math.round((t.endTime - t.startTime) / 60000)}m
                             </td>
-                            <td className="num">{t.performance}</td>
+                            <td data-label="Performance" className="num">
+                              {t.performance}
+                            </td>
                           </tr>
                         ))}
                       </tbody>

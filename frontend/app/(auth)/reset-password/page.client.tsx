@@ -236,7 +236,7 @@ export default function ResetPasswordPage() {
             aria-current={i === current ? "step" : undefined}
             className={cn(
               "t-eyebrow grid gap-2 before:h-1 before:content-['']",
-              i <= current ? "before:bg-primary" : "before:bg-line",
+              i <= current ? "before:bg-accent-ink" : "before:bg-line",
               i === current && "text-ink",
             )}
           >

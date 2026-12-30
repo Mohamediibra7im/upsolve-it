@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, Check } from "lucide-react";
+import { ArrowDown, Check } from "lucide-react";
 import JsonLd from "@/components/shared/JsonLd";
 import { GuestCall } from "@/components/features/profile/PublicProfileViewer";
 import Faq, { LANDING_FAQ } from "@/components/features/landing/Faq";
@@ -10,6 +10,7 @@ import {
   SessionSheet,
 } from "@/components/features/landing/examples";
 import { MODES } from "@/components/features/landing/modes";
+import StartLink, { GuestOnly } from "@/components/features/landing/StartLink";
 import { siteStructuredData } from "@/lib/siteStructuredData";
 import { publicPageMetadata } from "@/lib/seo";
 
@@ -75,16 +76,18 @@ export default function Page() {
               miss is kept for you until you solve it.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/signup" className="u-btn u-btn--primary u-btn--lg">
-                Start practicing for free <ArrowUpRight aria-hidden="true" />
-              </Link>
+              <StartLink className="u-btn--lg">
+                Start practicing for free
+              </StartLink>
               <a href="#modes" className="u-btn u-btn--ghost u-btn--lg">
                 See the five modes <ArrowDown aria-hidden="true" />
               </a>
             </div>
-            <p className="t-sm t-muted">
-              Free to use. Connect your Codeforces or AtCoder handle.
-            </p>
+            <GuestOnly>
+              <p className="t-sm t-muted">
+                Free to use. Connect your Codeforces or AtCoder handle.
+              </p>
+            </GuestOnly>
           </div>
           <div className="relative lg:col-span-5 lg:col-start-8">
             <div
@@ -115,8 +118,8 @@ export default function Page() {
             Every session is a set of problems chosen around your rating, with a
             clock. Pick the kind of work you need today.
           </SectionHead>
-          <div className="u-panel overflow-x-auto">
-            <table className="u-table min-w-[760px]">
+          <div className="u-panel lg:overflow-x-auto">
+            <table className="u-table lg:min-w-[760px]">
               <thead>
                 <tr>
                   <th>Mode</th>
@@ -137,10 +140,10 @@ export default function Page() {
                         <b>{mode.name}</b>
                       </span>
                     </td>
-                    <td className="t-num whitespace-nowrap">
+                    <td data-label="Set" className="t-num whitespace-nowrap">
                       {mode.set} problems
                     </td>
-                    <td className="t-num whitespace-nowrap">
+                    <td data-label="Time" className="t-num whitespace-nowrap">
                       {mode.minutes} min
                     </td>
                     <td>
@@ -148,7 +151,7 @@ export default function Page() {
                       <br />
                       <span className="t-sm t-muted">{mode.detail}</span>
                     </td>
-                    <td className="text-right">
+                    <td className="lg:text-right">
                       <Link
                         href={`/modes#${mode.id}`}
                         className="u-btn u-btn--sm"

@@ -55,6 +55,14 @@ export class RateLimiterGuard implements CanActivate {
         duration: 60,
         keyPrefix: 'announcements:track',
       },
+      // open to visitors: a few messages an hour from one address
+      'FeedbackController.add': {
+        points: 5,
+        duration: 60 * 60,
+        keyPrefix: 'feedback:add',
+        message:
+          'You have sent a few messages already. Try again in an hour, or write on GitHub.',
+      },
       'AuthController.login': {
         points: 5,
         duration: 60 * 15,
@@ -65,8 +73,10 @@ export class RateLimiterGuard implements CanActivate {
         duration: 60 * 60,
         keyPrefix: 'auth:register',
       },
+      // A signed-in page renews its session every fifteen minutes, and a whole
+      // campus can share one address. The token itself cannot be guessed.
       'AuthController.refresh': {
-        points: 10,
+        points: 600,
         duration: 60 * 15,
         keyPrefix: 'auth:refresh',
       },
@@ -94,6 +104,13 @@ export class RateLimiterGuard implements CanActivate {
         points: 30,
         duration: 60 * 60,
         keyPrefix: 'upsolve:sync',
+      },
+      // The menu on every page of every member, and a campus shares one address:
+      // apart from the budget all unlisted routes share.
+      'UpsolveController.waiting': {
+        points: 600,
+        duration: 60,
+        keyPrefix: 'upsolve:waiting',
       },
       'FriendsController.sendRequest': {
         points: 10,
@@ -203,12 +220,19 @@ export class RateLimiterGuard implements CanActivate {
         duration: 60,
         keyPrefix: 'announcements:current',
       },
-      // Unauthenticated reads behind /problems and /topics. The web server
-      // renders both for every visitor from one address: their own buckets.
+      // Unauthenticated reads behind /problems, its editor and /topics. The
+      // web server renders them for every visitor from one address: their own buckets.
+      // An answer takes about a millisecond, so the list has room for a crawler
+      // and everyone else at once; nginx holds back each visitor (README).
       'ProblemsController.catalog': {
-        points: 300,
+        points: 1200,
         duration: 60,
         keyPrefix: 'problems:catalog',
+      },
+      'ProblemsController.one': {
+        points: 300,
+        duration: 60,
+        keyPrefix: 'problems:one',
       },
       'ProblemsController.topics': {
         points: 120,

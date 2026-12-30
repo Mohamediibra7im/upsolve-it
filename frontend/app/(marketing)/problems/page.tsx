@@ -1,6 +1,11 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Code2, Tags, X } from "lucide-react";
 import CatalogFilters from "@/components/features/catalog/CatalogFilters";
+import QueueButton from "@/components/features/catalog/QueueButton";
+import SolvedMark, {
+  SolvedNote,
+} from "@/components/features/catalog/SolvedMark";
+import SolveLink from "@/components/features/solve/SolveLink";
 import BrandIcon from "@/components/shared/BrandIcon";
 import { EmptyState, Stat } from "@/components/ui/kit";
 import {
@@ -10,6 +15,8 @@ import {
   fetchCatalog,
   fetchTopics,
   parseCatalogQuery,
+  problemId,
+  solveHref,
   type CatalogPage,
   type CatalogProblem,
   type CatalogQuery,
@@ -25,29 +32,24 @@ type Props = {
 };
 
 const n = (value: number) => value.toLocaleString("en-US");
+/** "3.8K": a count in the room a phone has for it. */
+const short = (value: number) =>
+  value.toLocaleString("en-US", { notation: "compact" });
 
-// id · name · topics · rating, from 1024px; stacked below that
+// id · name · topics · rating · buttons, from 1024px; stacked below that
 const COLUMNS =
-  "lg:grid-cols-[11rem_minmax(0,5fr)_minmax(0,6fr)_4.5rem] lg:gap-x-6";
-
-/** "1996E" on Codeforces; "ABC300 E" on AtCoder, whose contests have names. */
-const problemId = (p: CatalogProblem) =>
-  p.judge === "atcoder"
-    ? `${String(p.contestId).toUpperCase()} ${p.index}`
-    : `${p.contestId}${p.index}`;
+  "lg:grid-cols-[8rem_minmax(0,4fr)_minmax(0,5fr)_4.5rem_13rem] lg:gap-x-6";
 
 /**
- * The rating spread of what the other filters keep, one column per rank
- * colour. A column is also a filter: it sets the range to its band, and the
- * chosen one clears it again.
+ * The rating spread of what the other filters keep: one track, each rank's
+ * piece as long as its share of the problems. A piece is also a filter: it
+ * sets the range to its band, and the chosen one clears it again.
  */
 function Bands({ page, query }: { page: CatalogPage; query: CatalogQuery }) {
-  const most = Math.max(1, ...page.bands.map((band) => band.count));
+  // nothing found: equal pieces, so the track still fills its row
+  const found = page.bands.some((band) => band.count);
   return (
-    <nav
-      aria-label="Rating bands"
-      className="grid grid-cols-7 gap-1 sm:gap-2 lg:gap-3"
-    >
+    <nav aria-label="Rating bands" className="flex gap-[3px]">
       {page.bands.map((band, i) => {
         const chosen = query.min === band.min && query.max === band.max;
         const inRange =
@@ -59,6 +61,7 @@ function Bands({ page, query }: { page: CatalogPage; query: CatalogQuery }) {
         return (
           <Link
             key={band.min}
+            prefetch={false}
             href={catalogHref({
               ...query,
               page: 1,
@@ -69,34 +72,31 @@ function Bands({ page, query }: { page: CatalogPage; query: CatalogQuery }) {
             data-rank={rankKey(band.min)}
             aria-current={chosen ? "true" : undefined}
             aria-label={`${rankName(band.min)}, ${range}: ${n(band.count)} problems${chosen ? ". Chosen: clears the rating range" : ""}`}
-            className={cn(
-              "group grid min-w-0 gap-1.5 transition-opacity",
-              !inRange && "opacity-40 hover:opacity-100",
-            )}
+            style={{ flexGrow: found ? band.count : 1 }}
+            className="group grid min-w-9 basis-0 gap-2 transition-[flex-grow] duration-300 md:min-w-[5.5rem]"
           >
-            <span className="flex h-14 items-end rounded-sm bg-surface-sunk lg:h-[72px]">
-              <i
-                className="block w-full rounded-sm bg-[var(--rank)]"
-                style={{
-                  height: `${band.count ? Math.max(4, (band.count / most) * 100) : 0}%`,
-                }}
-              />
+            <span
+              className={cn(
+                "flex h-11 items-center justify-center font-heading text-[17px] font-extrabold leading-none transition-colors group-first:rounded-l group-last:rounded-r md:h-[52px] md:justify-between md:px-3 md:text-2xl",
+                !band.count
+                  ? "text-ink-faint shadow-[inset_0_0_0_1px_var(--line)]"
+                  : inRange
+                    ? "bg-[var(--rank)] text-ground group-hover:brightness-110"
+                    : "bg-surface shadow-[inset_0_-5px_0_var(--rank)] group-hover:bg-surface-sunk",
+              )}
+            >
+              <span className="md:hidden">{short(band.count)}</span>
+              <span className="max-md:hidden">{n(band.count)}</span>
+              {chosen && <X className="size-[18px] max-md:hidden" />}
             </span>
             <span
               className={cn(
-                "t-num border-t-2 pt-1.5 text-[11px] leading-4 sm:text-[13px]",
-                chosen
-                  ? "border-ink"
-                  : "border-transparent group-hover:border-line-strong",
+                "t-num text-[11px] font-semibold leading-4 max-md:text-center md:text-[13px]",
+                chosen ? "text-ink" : "text-ink-muted group-hover:text-ink",
               )}
             >
-              <span className="block truncate font-semibold">
-                <span className="md:hidden">{band.min}</span>
-                <span className="max-md:hidden">{range}</span>
-              </span>
-              <span className="block truncate text-ink-muted">
-                {n(band.count)}
-              </span>
+              <span className="md:hidden">{range.split("–")[0]}</span>
+              <span className="max-md:hidden">{range}</span>
             </span>
           </Link>
         );
@@ -106,35 +106,27 @@ function Bands({ page, query }: { page: CatalogPage; query: CatalogQuery }) {
 }
 
 function Row({ p, query }: { p: CatalogProblem; query: CatalogQuery }) {
+  const solve = solveHref(p, query);
   return (
     <li
       className={cn(
-        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-b border-line px-4 py-3 last:border-b-0 sm:px-5",
+        "group/row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-b border-line px-4 py-3 transition-colors last:border-b-0 hover:bg-surface-sunk sm:px-5 lg:min-h-14 lg:py-2",
         COLUMNS,
       )}
     >
       <span className="t-num t-sm flex min-w-0 items-center gap-2 text-ink-muted">
-        <BrandIcon name={p.judge} className="text-ink" />
+        {/* the judge's mark is on its button, at the end of the row */}
         <span className="sr-only">{JUDGE_NAME[p.judge]}</span>
         <span className="truncate">{problemId(p)}</span>
+        <SolvedMark problem={p} />
       </span>
-      <a
-        href={p.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group flex min-w-0 items-center gap-1.5 font-semibold max-lg:col-span-2"
+      <SolveLink
+        problem={p}
+        href={solve}
+        className="min-w-0 break-words font-semibold underline-offset-4 hover:underline max-lg:col-span-2 max-lg:text-lg max-lg:leading-6"
       >
-        <span className="truncate underline-offset-4 group-hover:underline">
-          {p.name}
-        </span>
-        <ArrowUpRight
-          aria-hidden="true"
-          className="size-4 shrink-0 text-ink-faint group-hover:text-ink"
-        />
-        <span className="sr-only">
-          (opens on {JUDGE_NAME[p.judge]} in a new tab)
-        </span>
-      </a>
+        {p.name}
+      </SolveLink>
       <span
         className={cn(
           "flex min-w-0 flex-wrap gap-1.5 max-lg:col-span-2",
@@ -144,10 +136,11 @@ function Row({ p, query }: { p: CatalogProblem; query: CatalogQuery }) {
         {p.tags.map((tag) => (
           <Link
             key={tag}
+            prefetch={false}
             href={`${catalogHref({ ...query, page: 1, tag })}#results`}
             aria-current={query.tag === tag ? "true" : undefined}
             className={cn(
-              "u-badge hover:text-ink",
+              "u-badge hover:text-ink group-hover/row:bg-line",
               query.tag === tag && "u-badge--line",
             )}
           >
@@ -167,6 +160,30 @@ function Row({ p, query }: { p: CatalogProblem; query: CatalogQuery }) {
             <span className="sr-only">Unrated</span>
           </span>
         )}
+      </span>
+      {/* on a phone: buttons a thumb can hit, sharing the line by the length of
+          their words; the narrowest phones drop the icons before the words */}
+      <span className="flex gap-2 max-lg:col-span-2 max-lg:pt-2 lg:justify-end">
+        <SolveLink
+          problem={p}
+          href={solve}
+          aria-label={`Solve here: ${p.name}`}
+          className="u-btn u-btn--sm group-hover/row:border-primary group-hover/row:bg-primary group-hover/row:text-primary-foreground max-lg:h-10 max-lg:flex-auto max-lg:px-2 max-[374px]:px-1 max-[374px]:[&_svg]:hidden"
+        >
+          <Code2 aria-hidden="true" />
+          Solve here
+        </SolveLink>
+        <QueueButton problem={p} />
+        <a
+          href={p.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open ${p.name} on ${JUDGE_NAME[p.judge]}, in a new tab`}
+          title={`Open on ${JUDGE_NAME[p.judge]}`}
+          className="u-btn u-btn--sm u-btn--icon flex-none max-lg:!size-10"
+        >
+          <BrandIcon name={p.judge} className="size-[18px] max-lg:size-5" />
+        </a>
       </span>
     </li>
   );
@@ -191,6 +208,7 @@ function Pager({ page, query }: { page: CatalogPage; query: CatalogQuery }) {
     ) : (
       <Link
         href={`${catalogHref({ ...query, page: to })}#results`}
+        prefetch={false}
         className="u-btn u-btn--sm"
         rel={icon === "left" ? "prev" : "next"}
       >
@@ -236,7 +254,7 @@ export default async function Page({ searchParams }: Props) {
               <Link href="/topics" className="t-link">
                 topic
               </Link>{" "}
-              or name. Every problem opens on its own judge.
+              or name, then solve any of them right here or on its own judge.
             </p>
           </div>
           {topicList && (
@@ -301,15 +319,22 @@ export default async function Page({ searchParams }: Props) {
                     <span className="text-ink-muted"> in {query.tag}</span>
                   )}
                 </h2>
-                {filtered && page.total > 0 && (
-                  <Link
-                    href="/problems"
-                    scroll={false}
-                    className="u-btn u-btn--sm"
-                  >
-                    Clear filters
+                <div className="flex gap-2">
+                  {filtered && page.total > 0 && (
+                    <Link
+                      href="/problems"
+                      prefetch={false}
+                      scroll={false}
+                      className="u-btn u-btn--sm"
+                    >
+                      Clear filters
+                    </Link>
+                  )}
+                  <Link href="/topics" className="u-btn u-btn--sm">
+                    <Tags aria-hidden="true" />
+                    All topics
                   </Link>
-                )}
+                </div>
               </div>
               {query.tag && (
                 <p className="t-sm t-muted -mt-2 pb-4">
@@ -324,6 +349,7 @@ export default async function Page({ searchParams }: Props) {
                   action={
                     <Link
                       href={catalogHref(NO_QUERY)}
+                      prefetch={false}
                       scroll={false}
                       className="u-btn u-btn--sm"
                     >
@@ -348,6 +374,7 @@ export default async function Page({ searchParams }: Props) {
                     <span>Name</span>
                     <span>Topics</span>
                     <span className="justify-self-end">Rating</span>
+                    <span />
                   </div>
                   <ul>
                     {page.problems.map((p) => (
@@ -361,6 +388,7 @@ export default async function Page({ searchParams }: Props) {
                 </div>
               )}
               <Pager page={page} query={query} />
+              <SolvedNote />
             </>
           )}
         </div>

@@ -119,6 +119,7 @@ export default function TryClient() {
 
       <Workspace
         title="Try it"
+        afterSubmit={null}
         problems={PROBLEMS}
         statuses={[]}
         hideDetails={false}

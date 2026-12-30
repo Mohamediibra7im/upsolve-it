@@ -1,5 +1,9 @@
 import { AtcoderService, codeforcesRating } from './atcoder.service';
-import { homeContest } from '../../common/utils/atcoder-api';
+import {
+  clipDifficulty,
+  homeContest,
+  unclipDifficulty,
+} from '../../common/utils/atcoder-api';
 
 const answer = (body: unknown) =>
   Promise.resolve({
@@ -15,15 +19,36 @@ const submission = (id: number, task: string, result: string, at: number) => ({
 });
 
 describe('codeforcesRating', () => {
-  it('stretches AtCoder difficulty onto the Codeforces scale, in hundreds', () => {
-    expect([650, 900, 1150, 1400, 2800].map(codeforcesRating)).toEqual([
-      1200, 1400, 1600, 1800, 2900,
-    ]);
+  const at = (...difficulties: number[]) => difficulties.map(codeforcesRating);
+
+  it('puts easy tasks a few hundred above their AtCoder number', () => {
+    expect(at(400, 650, 800, 1200)).toEqual([1000, 1200, 1300, 1600]);
   });
 
-  it('stays between 800 and 3500', () => {
-    expect(codeforcesRating(5)).toBe(800);
-    expect(codeforcesRating(4383)).toBe(3500);
+  it('puts the middle closer to it, where the old line was 200 too high', () => {
+    expect(at(1400, 1600, 2000, 2400)).toEqual([1700, 1800, 2100, 2400]);
+  });
+
+  it('meets it at the hard end', () => {
+    expect(at(2800, 3200)).toEqual([2800, 3100]);
+  });
+
+  it('reads the squeezed low end as 800, the lowest Codeforces rating', () => {
+    expect(at(0, 5, 100, 300)).toEqual([800, 800, 800, 800]);
+    expect(at(350)).toEqual([900]);
+  });
+
+  it('never passes 3500, and a harder task never reads as an easier one', () => {
+    expect(at(4383)).toEqual([3500]);
+    const all = at(...Array.from({ length: 460 }, (_, i) => i * 10));
+    expect(all).toEqual([...all].sort((a, b) => a - b));
+  });
+
+  it('undoes the squeeze AtCoder Problems applies under 400', () => {
+    for (const real of [-300, 0, 250, 400, 1900])
+      expect(
+        Math.abs(unclipDifficulty(clipDifficulty(real)) - real),
+      ).toBeLessThan(5);
   });
 });
 
@@ -136,18 +161,53 @@ describe('AtcoderService', () => {
     expect(await service.submissionsOf('someone', t0 + 5_000)).toHaveLength(2);
     expect(asked).toHaveLength(1);
 
-    // after it: asked from the last known second, without repeating that one
+    // after it: asked again from a day before the last one, repeating none
     submissions = [
       submission(2, 'abc300_a', 'AC', 200),
       submission(3, 'abc300_b', 'WJ', 300),
     ];
     const later = await service.submissionsOf('someone', t0 + 20_000);
-    expect(asked[1]).toBe('?user=someone&from_second=200');
+    expect(asked[1]).toBe('?user=someone&from_second=0');
     expect(later.map((s) => s.verdict)).toEqual([
       'WRONG_ANSWER',
       'OK',
       'TESTING',
     ]);
+  });
+
+  it('takes the result of a submission it first saw waiting for the judge', async () => {
+    submissions = [submission(1, 'abc300_a', 'WJ', 100)];
+    await service.submissionsOf('someone', 0);
+    submissions = [submission(1, 'abc300_a', 'AC', 100)];
+    const later = await service.submissionsOf('someone', 3_600_000);
+    expect(later.map((s) => s.verdict)).toEqual(['OK']);
+  });
+
+  it('finds an accept AtCoder Problems collected after a newer submission', async () => {
+    const newest = 1_000_000;
+    submissions = [submission(2, 'abc300_b', 'WA', newest)];
+    await service.submissionsOf('someone', 0);
+    submissions = [
+      submission(1, 'abc300_a', 'AC', newest - 3600),
+      submission(2, 'abc300_b', 'WA', newest),
+    ];
+    const later = await service.submissionsOf('someone', 3_600_000);
+    // a day back is enough: the whole history is not read again
+    expect(asked[1]).toBe(`?user=someone&from_second=${newest - 86_400}`);
+    expect(later.map((s) => `${s.problem.index} ${s.verdict}`)).toEqual([
+      'A OK',
+      'B WRONG_ANSWER',
+    ]);
+  });
+
+  it('answers only what came since a moment, for a running session', async () => {
+    submissions = [100, 200, 300].map((at) =>
+      submission(at, 'abc300_a', 'WA', at),
+    );
+    const since = await service.submissionsOf('someone', 0, 200);
+    expect(since.map((s) => s.creationTimeSeconds)).toEqual([200, 300]);
+    // the whole history is still there for whoever asks for it
+    expect(await service.submissionsOf('someone', 0)).toHaveLength(3);
   });
 
   it('keeps what it knows when AtCoder Problems stops answering', async () => {

@@ -17,6 +17,7 @@ import { RateLimiterGuard } from '../src/common/guards/rate-limiter.guard';
 import { configureHttpApplication } from '../src/common/http/configure-http';
 import { ConfigService } from '@nestjs/config';
 import * as codeforces from '../src/common/utils/codeforces-api';
+import * as atcoder from '../src/common/utils/atcoder-api';
 import { FriendsModule } from '../src/modules/friends/friends.module';
 import {
   inspectReferences,
@@ -322,6 +323,49 @@ describe('backend regression contracts (disposable replica set)', () => {
     ).toBeTruthy();
   });
 
+  it('renews the sessions of a whole campus behind one address', async () => {
+    const login = await app
+      .get(AuthService)
+      .login('tourist', 'OriginalP@ss1', `campus-${++ip}`);
+    const campus = `198.51.100.${++ip}`;
+    let cookie = `refreshToken=${login.refreshToken}`;
+    for (let member = 0; member < 40; member++) {
+      const renewed = await request(app.getHttpServer())
+        .post('/api/auth/refresh')
+        .set('Cookie', cookie)
+        .set('X-Forwarded-For', campus)
+        .expect(201);
+      cookie = renewed.headers['set-cookie']
+        .find((value: string) => value.startsWith('refreshToken='))!
+        .split(';')[0];
+    }
+  });
+
+  it('finds a refresh token by its index, not by reading every session', async () => {
+    const plan: any = await model('RefreshToken')
+      .findOne({ token: 'some-hash' })
+      .explain('queryPlanner');
+    expect(JSON.stringify(plan.queryPlanner.winningPlan)).toContain('token_1');
+  });
+
+  it('reads streaks without writing anything', async () => {
+    const stats = app.get(UserStatsService);
+    expect(await stats.getStreakPayload(uid())).toMatchObject({
+      trainingStreak: 0,
+      bestStreak: 0,
+      consistencyScore: 0,
+      activeDays: [],
+    });
+    expect(await model('UserStats').countDocuments()).toBe(0);
+
+    await stats.recordTrainingCompleted(uid());
+    const before = await model('UserStats').findOne().lean();
+    expect(await stats.getStreakPayload(uid())).toMatchObject({
+      trainingStreak: 1,
+    });
+    expect(await model('UserStats').findOne().lean()).toEqual(before);
+  });
+
   it('keeps version-zero legacy sessions usable until explicitly revoked', async () => {
     const legacy = await app.get(JwtService).signAsync({ userId: uid() });
     expect(
@@ -378,6 +422,129 @@ describe('backend regression contracts (disposable replica set)', () => {
     expect(ended.body.session.solvedCount).toBe(1);
     expect(ended.body.session.problems[0].isSolved).toBe(true);
     expect(await model('UpsolvedProblem').countDocuments()).toBe(0);
+  });
+
+  describe('late AtCoder results', () => {
+    const MIN = 60_000;
+    const task = {
+      judge: 'atcoder',
+      problemId: 'abc300_A',
+      contestId: 'abc300',
+      index: 'A',
+      name: 'N-choice question',
+      rating: 800,
+      tags: [],
+      url: 'https://atcoder.jp/contests/abc300/tasks/abc300_a',
+    };
+    let start: number;
+    /** What AtCoder Problems answers: results by minutes since the start. */
+    const collected = (...sent: [minute: number, result: string][]) =>
+      jest.spyOn(atcoder, 'fetchAtcoderSubmissions').mockResolvedValue(
+        sent.map(([minute, result], i) => ({
+          id: i + 1,
+          epoch_second: Math.round((start + minute * MIN) / 1000),
+          problem_id: 'abc300_a',
+          contest_id: 'abc300',
+          result,
+        })),
+      );
+    /** A session of an hour with one problem per judge, saved without AtCoder's. */
+    const finished = async (handle = `solver${++ip}`) => {
+      await model('User').updateOne(
+        { _id: user._id },
+        { $set: { 'links.atcoder': handle } },
+      );
+      const created = await post('training-sessions', {
+        startTime: start,
+        endTime: start + 60 * MIN,
+        problems: [{ ...problem }, { ...task }],
+      }).expect(201);
+      const id = created.body.sessionId as string;
+      await post(`training-sessions/${id}/end`, {
+        endTime: start + 60 * MIN,
+        problemUpdates: {
+          '4_A': { isSolved: true, solvedAt: start + 30 * MIN },
+        },
+      }).expect(201);
+      return id;
+    };
+    const recheck = async () =>
+      (await post('training-sessions/recheck').expect(201)).body as object;
+
+    beforeEach(() => {
+      start = Math.floor(Date.now() / 1000) * 1000 - 3 * 60 * MIN;
+      jest.spyOn(atcoder, 'fetchAtcoderCatalog').mockResolvedValue({
+        contests: new Map(),
+        problems: new Map([
+          ['abc300_a', { contestId: 'abc300', index: 'A', name: task.name }],
+        ]),
+      });
+    });
+
+    it('gives a finished session the accept that reached us after it ended', async () => {
+      const id = await finished();
+      const before = await model('Training').findById(id).lean<any>();
+      const stats = await model('UserStats').findOne().lean();
+      collected([5, 'WA'], [10, 'AC'], [12, 'AC']);
+
+      expect(await recheck()).toEqual({ updated: 1 });
+
+      const after = await model('Training').findById(id).lean<any>();
+      expect(before.solvedCount).toBe(1);
+      expect(after).toMatchObject({
+        status: 'completed',
+        endTime: start + 60 * MIN,
+        solvedCount: 2,
+      });
+      expect(after.performance).toBeGreaterThan(before.performance);
+      expect(after.problems[1]).toMatchObject({
+        isSolved: true,
+        solvedAt: start + 10 * MIN,
+        solvedTime: start + 10 * MIN,
+        attempts: 1,
+        timeSpentSeconds: 600,
+      });
+      // counted from the solve before it, which is now the AtCoder one
+      expect(before.problems[0].timeSpentSeconds).toBe(1800);
+      expect(after.problems[0].timeSpentSeconds).toBe(1200);
+      // no longer waiting in the queue, and the day is not counted again
+      expect(
+        (await model('UpsolvedProblem').find().lean<any[]>()).map(
+          (p) => p.solvedTime,
+        ),
+      ).toEqual([start + 10 * MIN]);
+      expect(await model('UserStats').findOne().lean()).toEqual(stats);
+      // in the session and in the queue, but one solve on the public profile
+      const { activity } = await app
+        .get(UserStatsService)
+        .getPublicActivity(uid());
+      expect(Object.values(activity).reduce((x, y) => x + y, 0)).toBe(2);
+
+      // nothing is left to find
+      expect(await recheck()).toEqual({ updated: 0 });
+    });
+
+    it('leaves out accepts from before the session and from after it', async () => {
+      const id = await finished();
+      collected([-5, 'AC'], [20, 'WA'], [61, 'AC']);
+      expect(await recheck()).toEqual({ updated: 0 });
+      const session = await model('Training').findById(id).lean<any>();
+      expect(session.solvedCount).toBe(1);
+    });
+
+    it('asks AtCoder nothing without a username or an unsolved AtCoder problem', async () => {
+      const asked = collected([10, 'AC']);
+      await finished('');
+      expect(await recheck()).toEqual({ updated: 0 });
+      await model('Training').deleteMany({});
+      await finished();
+      await model('Training').updateMany(
+        {},
+        { $set: { 'problems.1.isSolved': true } },
+      );
+      expect(await recheck()).toEqual({ updated: 0 });
+      expect(asked).not.toHaveBeenCalled();
+    });
   });
 
   it('saves legacy training payloads with server-derived performance', async () => {

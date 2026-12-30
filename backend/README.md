@@ -20,7 +20,7 @@ Each folder in `src/modules/` is one module.
 | Module | Routes | What it does |
 | --- | --- | --- |
 | `auth` | `/api/auth`, `PATCH /api/users/me/profile` | Sign-up, email confirmation, login, token refresh, logout, password reset, connecting and verifying Codeforces and AtCoder handles, profile sync and profile editing. |
-| `trainings` | `/api/trainings`, `/api/training-sessions`, `/api/users/me/streaks`, `/api/users/me/weaknesses` | Saved training history, running sessions (create, sync verdicts, end, abandon, review), streaks and weak topics. |
+| `trainings` | `/api/trainings`, `/api/training-sessions`, `/api/users/me/streaks`, `/api/users/me/weaknesses` | Saved training history, running sessions (create, sync verdicts, end, abandon, re-check for late AtCoder results, review), streaks and weak topics. |
 | `training-levels` | `/api/levels` | The ladder levels the training page reads. Seeded at start when the collection is empty. |
 | `upsolve` | `/api/upsolve` | The upsolve queue: list, add (also by problem link), remove, notes, sync with Codeforces and AtCoder, and the re-solve schedule (7 days after a problem is marked solved, then 30 days after that re-solve passes). |
 | `daily` | `/api/daily` | One problem of the day per judge, and the streak kept by solving one each day. |

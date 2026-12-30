@@ -30,10 +30,11 @@ function ago(time: string | number) {
 }
 
 /**
- * Where a problem came from, in words. Records from before `origin` was stored
- * have none, so for them a problem of one of your sessions counts as from it.
+ * How the problem got into the queue. Records from before that was stored are
+ * read from your sessions, so there a problem whose session you deleted reads
+ * as a contest one.
  */
-function sourceLabel(problem: UpsolveProblem, sessionKeys: Set<string>) {
+function sourceOf(problem: UpsolveProblem, sessionKeys: Set<string>) {
   if (problem.source === "manual") return "Added by you";
   const origin =
     problem.origin ??
@@ -60,7 +61,6 @@ export default function UpsolveRow({
   const when = solved
     ? ago(problem.solvedTime!)
     : problem.createdAt && ago(problem.createdAt);
-  const source = sourceLabel(problem, sessionKeys);
 
   return (
     <div className="u-prow" data-state={solved ? "solved" : "open"}>
@@ -77,7 +77,8 @@ export default function UpsolveRow({
           {problem.name}
         </a>
         <p className="u-prow__meta">
-          <span className="t-num">{problemKey(problem)}</span> · {source}
+          <span className="t-num">{problemKey(problem)}</span> ·{" "}
+          {sourceOf(problem, sessionKeys)}
           {when && ` · ${solved ? "solved" : "added"} ${when}`}
         </p>
       </div>

@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { keptCopy } from './kept-copy';
 
 // AtCoder has no public API. These are the AtCoder Problems endpoints
 // (kenkoooo.com), which ask clients to stay around one request a second.
@@ -57,6 +58,10 @@ export const clipDifficulty = (difficulty: number) =>
     difficulty >= 400 ? difficulty : 400 / Math.exp(1 - difficulty / 400),
   );
 
+/** The estimate behind a shown difficulty: `clipDifficulty` undone. */
+export const unclipDifficulty = (shown: number) =>
+  shown >= 400 ? shown : 400 * (1 + Math.log(Math.max(shown, 1) / 400));
+
 async function getJson(url: string): Promise<any> {
   const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`AtCoder Problems answered ${res.status}`);
@@ -68,13 +73,8 @@ const unreachable = () =>
     'Unable to reach AtCoder Problems. Please try again later.',
   );
 
-let catalog: { at: number; value: AtcoderCatalog } | null = null;
-
-/** Every AtCoder contest and task. One copy in memory, refreshed every 12 hours. */
-export async function fetchAtcoderCatalog(
-  nowMs: number = Date.now(),
-): Promise<AtcoderCatalog> {
-  if (catalog && nowMs - catalog.at < CATALOG_TTL_MS) return catalog.value;
+/** Every AtCoder contest and task. One copy in memory, read again every 12 hours. */
+export const fetchAtcoderCatalog = keptCopy(CATALOG_TTL_MS, async () => {
   try {
     const [contests, problems, pairs, models] = await Promise.all([
       getJson(`${BASE}/resources/contests.json`),
@@ -131,13 +131,11 @@ export async function fetchAtcoderCatalog(
         }),
       ),
     };
-    catalog = { at: nowMs, value };
     return value;
   } catch {
-    if (catalog) return catalog.value;
     throw unreachable();
   }
-}
+});
 
 /**
  * A handle's submissions since `fromSecond`, oldest first.
@@ -159,7 +157,15 @@ export async function fetchAtcoderSubmissions(
         `${BASE}/atcoder-api/v3/user/submissions?user=${encodeURIComponent(handle)}&from_second=${from}`,
       )) as AtcoderSubmission[];
       if (!Array.isArray(batch)) throw new Error('unexpected answer');
-      all.push(...batch);
+      // the answer carries more, and these stay in memory by the thousand
+      for (const s of batch)
+        all.push({
+          id: s.id,
+          epoch_second: s.epoch_second,
+          problem_id: s.problem_id,
+          contest_id: s.contest_id,
+          result: s.result,
+        });
       if (batch.length < PAGE_SIZE) break;
       from = batch[batch.length - 1].epoch_second + 1;
     }

@@ -84,7 +84,7 @@ function NextContest() {
       </span>
       <span className="t-sm t-muted flex min-w-0 items-center gap-1.5">
         <BrandIcon name={next.judge} />
-        <span className="truncate">{next.name}</span>
+        <span className="min-w-0 break-words">{next.name}</span>
       </span>
     </Link>
   );
@@ -122,7 +122,7 @@ export default function LoginStage() {
   return (
     <AuthStage
       aside={
-        <p className="t-sm t-muted flex items-center gap-2.5">
+        <p className="t-sm flex items-center gap-2.5">
           New here?
           <Button asChild variant="outline" size="sm">
             <Link href="/signup">Create an account</Link>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import FeedbackLink from "@/components/features/feedback/FeedbackLink";
 import Contributors from "@/components/features/landing/Contributors";
 import DocPage from "@/components/features/landing/DocPage";
 import { fetchContributors } from "@/lib/contributors";
@@ -91,9 +92,10 @@ const SECTIONS = [
     title: "Report a bug",
     body: (
       <p>
-        <Out href={`${REPO}/issues`}>Open an issue on GitHub</Out>. Say what you
+        <FeedbackLink className="t-link">Tell us right here</FeedbackLink>, or{" "}
+        <Out href={`${REPO}/issues`}>open an issue on GitHub</Out>. Say what you
         did, what you expected and what happened instead. Ideas for improvements
-        are welcome in the same place.
+        are welcome in the same places.
       </p>
     ),
   },

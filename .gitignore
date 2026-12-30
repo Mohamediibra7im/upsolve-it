@@ -2,3 +2,5 @@ poster/
 node_modules/
 # the production secrets on the server
 .env.api
+# the server's own additions to compose.yaml
+compose.override.yaml

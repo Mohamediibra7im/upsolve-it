@@ -40,7 +40,14 @@ export class UpsolveController {
     return { items, dismissed };
   }
 
-  /** Add problems missed in a training session. */
+  /** How many problems are waiting: all the navigation bar shows of the queue. */
+  @UseGuards(AuthGuard)
+  @Get('waiting')
+  async waiting(@CurrentUser() user: UserDocument) {
+    return { waiting: await this.upsolve.countWaiting(user._id.toString()) };
+  }
+
+  /** Adds the problems a training session left unsolved. */
   @UseGuards(AuthGuard)
   @Post()
   async add(

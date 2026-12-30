@@ -55,6 +55,10 @@ import {
   FriendRequestSchema,
 } from '../src/modules/friends/schemas/friend-request.schema';
 import {
+  Feedback,
+  FeedbackSchema,
+} from '../src/modules/feedback/feedback.schema';
+import {
   DailySolve,
   DailySolveSchema,
 } from '../src/modules/daily/daily.schema';
@@ -71,6 +75,7 @@ const OWNED: [string, string[]][] = [
   [RefreshToken.name, ['userId']],
   [PasswordResetChallenge.name, ['userId']],
   [DailySolve.name, ['user']],
+  [Feedback.name, ['user']],
 ];
 
 describe('admin deletes a user', () => {
@@ -120,6 +125,7 @@ describe('admin deletes a user', () => {
           { name: Friendship.name, schema: FriendshipSchema },
           { name: FriendRequest.name, schema: FriendRequestSchema },
           { name: DailySolve.name, schema: DailySolveSchema },
+          { name: Feedback.name, schema: FeedbackSchema },
           { name: Room.name, schema: RoomSchema },
         ]),
         TransactionsModule,

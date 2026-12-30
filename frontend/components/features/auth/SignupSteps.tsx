@@ -67,7 +67,7 @@ function Step({
             "u-step",
             state === "done" && "bg-primary text-primary-foreground",
             state === "now" &&
-              "border border-primary bg-transparent text-accent-ink",
+              "border border-accent-ink bg-transparent text-accent-ink",
             state === "wait" &&
               "border border-line-strong bg-transparent text-ink-muted",
           )}

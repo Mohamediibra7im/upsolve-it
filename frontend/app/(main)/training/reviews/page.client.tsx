@@ -8,7 +8,11 @@ import Loader from "@/components/shared/Loader";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageHead } from "@/components/ui/kit";
 import { useUser } from "@/hooks/auth";
-import { useHistory, useUpsolvedProblems } from "@/hooks/data";
+import {
+  useHistory,
+  useLateResults,
+  useUpsolvedProblems,
+} from "@/hooks/data";
 import { averageEffectiveProblemRatingForSession } from "@/services/training/effectiveProblemRating";
 import {
   isTrainingProblemCountedSolved,
@@ -48,6 +52,7 @@ export default function TrainingReviewsPage() {
   const { user, isLoading: userLoading } = useUser();
   const { history, isLoading: historyLoading, error, refresh } = useHistory();
   const { upsolvedProblems } = useUpsolvedProblems();
+  useLateResults();
   const [filter, setFilter] = useState<Filter>("All");
   const [shown, setShown] = useState(PAGE);
 

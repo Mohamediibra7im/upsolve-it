@@ -138,6 +138,11 @@ export function AnnouncementEditor({
   const [errors, setErrors] = useState<Errors>({});
   const [serverError, setServerError] = useState("");
   const [saving, setSaving] = useState(false);
+  // what was typed so far is not lost to a slip of the hand
+  const [leaving, setLeaving] = useState(false);
+  const written = JSON.stringify([text, audience]);
+  const [opened] = useState(written);
+  const leave = () => (written === opened ? onClose() : setLeaving(true));
 
   const idOf = (key: keyof Text) => `announcement-${key}`;
   const control = (key: keyof Text) => ({
@@ -187,7 +192,7 @@ export function AnnouncementEditor({
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !saving && leave()}>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>
@@ -344,6 +349,30 @@ export function AnnouncementEditor({
 
           <div className="grid gap-3 lg:col-span-2">
             {serverError && <FormError>{serverError}</FormError>}
+            {leaving && (
+              <div
+                role="alertdialog"
+                aria-label="Leave without saving?"
+                className="flex flex-wrap items-center gap-3 rounded-md bg-pending-soft p-3 text-pending"
+              >
+                <span className="flex-1 basis-52">
+                  You have not saved this. Leave without it?
+                </span>
+                <span className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    autoFocus
+                    onClick={() => setLeaving(false)}
+                  >
+                    Keep writing
+                  </Button>
+                  <Button size="sm" variant="destructive" onClick={onClose}>
+                    Leave
+                  </Button>
+                </span>
+              </div>
+            )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
                 variant="outline"

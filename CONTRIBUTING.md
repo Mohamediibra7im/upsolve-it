@@ -97,7 +97,7 @@ Merging to `main` deploys to the live site, so a review can take a few days.
 
 - Use the design system in `frontend/app/globals.css`: the `u-*` and `t-*` classes and the token colour classes (`bg-surface`, `border-line`, `text-ink-muted`). No hex colours in components.
 - Navigation is the top bar. There is no sidebar and no mascot.
-- The site is dark today. Light mode is being added in [#19](https://github.com/Mohamediibra7im/upsolve-it/issues/19); do not add theme code outside that issue.
+- The site has a dark and a light theme. A new colour is a token with a value in both, in `frontend/app/globals.css`. The volt `--accent` is for fills only; text and thin lines use `--accent-ink`. Look at your page in both themes.
 - Numbers (ratings, ids, clocks) use the mono face: `t-num`.
 - Every page must work on a phone.
 - More detail: [`frontend/AGENTS.md`](frontend/AGENTS.md).

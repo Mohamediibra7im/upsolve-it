@@ -2,26 +2,63 @@ import { Injectable } from '@nestjs/common';
 import {
   fetchAtcoderCatalog,
   fetchAtcoderSubmissions,
+  unclipDifficulty,
   type AtcoderSubmission,
 } from '../../common/utils/atcoder-api';
 
 /** The newest submissions are asked for at most this often per handle. */
 const MIN_GAP_MS = 15_000;
+/**
+ * How far before the last known submission a later read starts, in seconds.
+ * AtCoder Problems collects some submissions out of order and stores some
+ * before they are judged; both were seen to take most of an hour to settle
+ * (December 2026). A day leaves room and is still one request.
+ */
+const SETTLES_WITHIN = 24 * 60 * 60;
 /** A first read goes back through the whole history: up to 10,000 submissions. */
 const HISTORY_PAGES = 20;
-/** Handles kept in memory; the one read longest ago makes room for a new one. */
-const MAX_HANDLES = 500;
+/**
+ * Handles kept in memory; the one read longest ago makes room for a new one.
+ * A full history of 10,000 submissions is about 1 MB.
+ */
+const MAX_HANDLES = 200;
+
+/** Codeforces ratings at AtCoder 400, 800, 1200 and so on up to 3200. */
+const CODEFORCES_AT = [950, 1300, 1620, 1840, 2115, 2425, 2810, 3140];
 
 /**
  * An AtCoder difficulty as a rating on the Codeforces scale, where the levels
- * and slots of a training set live. The same number is harder on AtCoder, so
- * the estimate is stretched: 650 reads as 1200, 1400 as 1800, 2800 as 2900.
+ * and slots of a training set live.
  *
- * ponytail: a straight line fitted by hand to a few known points, not an
- * official conversion. Change the two numbers here to tune every set.
+ * Both judges give a problem the rating of a person with an even chance to
+ * solve it, so people rated on both tell how the two scales line up. The
+ * numbers above come from 276 people with the same handle on AtCoder's public
+ * ranking and in the Codeforces API's list of rated users (December 2026),
+ * with ten or more rated AtCoder contests and no sign of a different country.
+ * The person at a given place in one order is matched with the person at that
+ * place in the other, which reads the same in both directions. Between two
+ * numbers the line is straight.
+ *
+ *   AtCoder        100   400   800  1200  1600  2000  2400  2800
+ *   line before    800  1000  1300  1600  2000  2300  2600  2900
+ *   now            800  1000  1300  1600  1800  2100  2400  2800
+ *
+ * The low end: AtCoder squeezes everything under 400 towards zero, so that is
+ * undone first. Few of the 276 are under 400, so the first stretch just goes
+ * on downwards, and what falls under 800 reads as 800, the lowest rating
+ * Codeforces gives. In practice that is every task shown at 300 or less.
+ *
+ * ponytail: measured on people, not on problems, and by hand. Measure again
+ * and change the numbers above to tune every set.
  */
 export function codeforcesRating(atcoderDifficulty: number) {
-  const estimate = 0.8 * atcoderDifficulty + 680;
+  const step = unclipDifficulty(atcoderDifficulty) / 400 - 1;
+  const from = Math.min(
+    CODEFORCES_AT.length - 2,
+    Math.max(0, Math.floor(step)),
+  );
+  const [low, high] = CODEFORCES_AT.slice(from, from + 2);
+  const estimate = low + (high - low) * (step - from);
   return Math.min(3500, Math.max(800, Math.round(estimate / 100) * 100));
 }
 
@@ -59,13 +96,16 @@ export class AtcoderService {
 
   /**
    * Every submission of a handle, oldest first. The first call reads the whole
-   * history; later ones only ask for what came after, and not more often than
-   * every 15 seconds. If AtCoder Problems cannot be reached, what is already
-   * known is returned rather than nothing.
+   * history; later ones only ask again from a day before the last one known,
+   * and not more often than every 15 seconds. A submission read again takes
+   * its newest result. If AtCoder Problems cannot be reached, what is already
+   * known is returned rather than nothing. With `since` (in seconds) only what
+   * was sent from then on is returned.
    */
   async submissionsOf(
     handle: string,
     nowMs: number = Date.now(),
+    since = 0,
   ): Promise<JudgeSubmission[]> {
     const key = handle.trim().toLowerCase();
     const known = this.history.get(key);
@@ -73,14 +113,15 @@ export class AtcoderService {
     if (!known || nowMs - known.fetchedAt >= MIN_GAP_MS) {
       const last = submissions[submissions.length - 1];
       try {
-        // From the last known second itself: two submissions can share one.
         const fresh = await fetchAtcoderSubmissions(
           key,
-          last?.epoch_second ?? 0,
+          last ? Math.max(0, last.epoch_second - SETTLES_WITHIN) : 0,
           known ? undefined : HISTORY_PAGES,
         );
-        const seen = new Set(submissions.map((s) => s.id));
-        submissions = [...submissions, ...fresh.filter((s) => !seen.has(s.id))];
+        const byId = new Map([...submissions, ...fresh].map((s) => [s.id, s]));
+        submissions = [...byId.values()].sort(
+          (a, b) => a.epoch_second - b.epoch_second || a.id - b.id,
+        );
       } catch (err) {
         if (!known) throw err;
       }
@@ -91,7 +132,8 @@ export class AtcoderService {
     }
 
     const { problems } = await fetchAtcoderCatalog();
-    return submissions.map((s) => ({
+    const wanted = submissions.filter((s) => s.epoch_second >= since);
+    return wanted.map((s) => ({
       creationTimeSeconds: s.epoch_second,
       verdict:
         s.result === 'AC'

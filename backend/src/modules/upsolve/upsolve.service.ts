@@ -12,8 +12,8 @@ import { AuthService } from '../auth/auth.service';
 import { User, type UserDocument } from '../auth/schemas/user.schema';
 import {
   UpsolvedProblem,
-  type UpsolvedProblemDocument,
   type UpsolveOrigin,
+  type UpsolvedProblemDocument,
 } from './schemas/upsolved-problem.schema';
 import {
   DismissedUpsolve,
@@ -92,6 +92,13 @@ export class UpsolveService implements OnModuleInit {
       .find({ user: userId })
       .sort({ createdAt: 1, _id: 1 })
       .limit(500);
+  }
+
+  async countWaiting(userId: string) {
+    return await this.upsolveModel.countDocuments({
+      user: userId,
+      solvedTime: null,
+    });
   }
 
   /**
@@ -234,10 +241,7 @@ export class UpsolveService implements OnModuleInit {
     }
   }
 
-  /**
-   * Adds the problems that are not in the list yet. `origin` is stored on the
-   * new ones only: a problem keeps the origin it first came with.
-   */
+  /** Adds the problems that are not on the list yet; the others stay as they are. */
   async insertMany(
     userId: string,
     problems: (ProblemRef & object)[],

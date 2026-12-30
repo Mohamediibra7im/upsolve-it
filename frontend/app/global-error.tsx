@@ -1,18 +1,26 @@
 "use client";
 
+import "./globals.css";
+
 export default function GlobalError({
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // This page draws its own <html>, so it takes the theme from the one it
+  // replaces. The colours after the commas are for when the styles are what failed.
+  const theme =
+    typeof document === "undefined"
+      ? undefined
+      : document.documentElement.dataset.theme;
   return (
-    <html lang="en">
+    <html lang="en" data-theme={theme} suppressHydrationWarning>
       <body
         style={{
           margin: 0,
-          background: "#0b0c0a",
-          color: "#f2f4ec",
+          background: "var(--ground, #0b0c0a)",
+          color: "var(--ink, #f2f4ec)",
           fontFamily: "system-ui, sans-serif",
         }}
       >
@@ -58,7 +66,7 @@ export default function GlobalError({
             </h1>
             <p
               style={{
-                color: "#aab19d",
+                color: "var(--ink-muted, #aab19d)",
                 fontSize: 15,
                 lineHeight: 1.8,
                 marginBottom: 28,
@@ -72,8 +80,8 @@ export default function GlobalError({
               style={{
                 border: 0,
                 borderRadius: 8,
-                background: "#c8f52a",
-                color: "#0b0c0a",
+                background: "var(--accent, #c8f52a)",
+                color: "var(--on-accent, #0b0c0a)",
                 padding: "14px 24px",
                 font: "inherit",
                 fontWeight: 600,

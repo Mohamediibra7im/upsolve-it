@@ -37,25 +37,33 @@ export default async function Image({
       },
     });
 
-  const { handle, rating, stats } = profile;
+  const { judge, handle, rating, stats } = profile;
   const next = rating > 0 ? nextRank(rating) : null;
   const key = rankKey(rating);
+  // Someone known by AtCoder alone has no Codeforces rating to lead with.
+  const rated = judge === "codeforces";
   return ogImage({
     eyebrow: `Public profile · ${handle}`,
     title: lines(profile.displayName?.trim() || handle),
     panel: {
-      label: `${handle} on Codeforces`,
-      value: rating > 0 ? String(rating) : "-",
+      label: rated ? `${handle} on Codeforces` : "Solved in training",
+      value: !rated ? String(stats.solved) : rating > 0 ? String(rating) : "-",
       rows: [
-        {
-          slot: rankName(rating)[0],
-          name: next
-            ? `${rankName(rating)} · ${next.min - rating} to ${next.name}`
-            : rankName(rating),
-          state: key && RANK_HEX[key],
-        },
+        ...(rated
+          ? [
+              {
+                slot: rankName(rating)[0],
+                name: next
+                  ? `${rankName(rating)} · ${next.min - rating} to ${next.name}`
+                  : rankName(rating),
+                state: key && RANK_HEX[key],
+              },
+            ]
+          : []),
         { slot: String(stats.sessions), name: "Training sessions" },
-        { slot: String(stats.solved), name: "Solved in training" },
+        ...(rated
+          ? [{ slot: String(stats.solved), name: "Solved in training" }]
+          : []),
         {
           slot: String(stats.upsolved),
           name: "Problems upsolved",

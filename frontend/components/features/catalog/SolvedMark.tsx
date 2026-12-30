@@ -1,0 +1,57 @@
+"use client";
+
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { useUser } from "@/hooks/auth";
+import useAtcoderSubmissions from "@/hooks/data/useAtcoderSubmissions";
+import useSolvedProblems from "@/hooks/data/useSolvedProblems";
+import type { CatalogProblem } from "@/lib/catalog";
+
+/**
+ * "Solved" on a problem the signed-in member solved. Every row asks the same
+ * two hooks, which read each judge once for all of them. With no answer from
+ * a judge, its problems have no mark.
+ */
+export default function SolvedMark({
+  problem,
+}: {
+  problem: Pick<CatalogProblem, "judge" | "contestId" | "index">;
+}) {
+  const { user } = useUser();
+  const { solvedProblems } = useSolvedProblems(user);
+  const submissions = useAtcoderSubmissions(user);
+  const isThis = (p: { contestId?: number | string; index: string }) =>
+    String(p.contestId) === String(problem.contestId) &&
+    p.index === problem.index;
+  const solved =
+    problem.judge === "atcoder"
+      ? submissions?.some((s) => s.verdict === "OK" && isThis(s.problem))
+      : solvedProblems.some(isThis);
+  if (!solved) return null;
+  return (
+    <span className="u-badge u-badge--solved lg:px-[5px]" title="Solved">
+      <Check aria-hidden="true" />
+      <span className="lg:sr-only">Solved</span>
+    </span>
+  );
+}
+
+/** Why an AtCoder problem may miss its mark. Members only, like the marks. */
+export function SolvedNote() {
+  const { user } = useUser();
+  if (!user) return null;
+  return (
+    <p className="t-sm t-muted pt-5">
+      {user.links?.atcoder?.trim() ? (
+        "A problem you just solved on AtCoder can take an hour to show as solved."
+      ) : (
+        <>
+          <Link href="/settings" className="t-link">
+            Add your AtCoder username
+          </Link>{" "}
+          in Settings to see which AtCoder problems you solved.
+        </>
+      )}
+    </p>
+  );
+}

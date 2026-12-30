@@ -18,16 +18,16 @@ npm run dev
 
 ## Scripts
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Starts the development server. |
-| `npm run build` | Builds for production. |
-| `npm run start` | Runs `next start`. |
-| `npm run lint` | ESLint, with no warnings allowed. |
-| `npm test` | Runs the dependency security tests, then the Jest suites. |
-| `npm run test:watch` | Jest in watch mode. |
-| `npm run test:coverage` | Jest with coverage. |
-| `npm run test:dependencies` | Only the dependency security tests. |
+| Command                     | What it does                                              |
+| --------------------------- | --------------------------------------------------------- |
+| `npm run dev`               | Starts the development server.                            |
+| `npm run build`             | Builds for production.                                    |
+| `npm run start`             | Runs `next start`.                                        |
+| `npm run lint`              | ESLint, with no warnings allowed.                         |
+| `npm test`                  | Runs the dependency security tests, then the Jest suites. |
+| `npm run test:watch`        | Jest in watch mode.                                       |
+| `npm run test:coverage`     | Jest with coverage.                                       |
+| `npm run test:dependencies` | Only the dependency security tests.                       |
 
 Before a pull request, run what CI runs:
 
@@ -37,7 +37,7 @@ npm run lint && npm test -- --runInBand && npx tsc --noEmit --incremental false 
 
 ## Design
 
-The site has one dark theme, called "Track".
+The site has one design, called "Track", in dark (the default) and light. `data-theme` on `<html>` picks the set of token values in `app/globals.css`; `lib/theme.ts` sets it before the first paint.
 
 - One top bar on public pages, the app and the admin pages.
 - Wide frame: content sits in one wide container. Its width is the `--container` token.
@@ -52,7 +52,7 @@ More rules for contributors are in [`AGENTS.md`](AGENTS.md) and [`../CONTRIBUTIN
 
 ### Routes (`app/`)
 
-- `app/(marketing)/`: public pages. The landing page, `/modes`, `/ladder`, `/how-it-works`, `/faq`, `/about`, `/contact`, `/problems`, `/topics`, `/contests`, `/try`, `/u/[handle]`, `/email`, `/privacy` and `/terms`.
+- `app/(marketing)/`: public pages. The landing page, `/modes`, `/ladder`, `/how-it-works`, `/faq`, `/about`, `/contact`, `/problems`, `/topics`, `/contests`, `/try`, `/u/[handle]`, `/u/atcoder/[handle]`, `/email`, `/privacy` and `/terms`.
 - `app/(auth)/`: `/login`, `/signup` and `/reset-password`.
 - `app/(main)/`: pages for signed-in users. `/dashboard`, `/training`, `/upsolve`, `/daily`, `/room/[code]`, `/statistics`, `/friends`, `/profile` and `/settings`.
 - `app/admin/`: admin pages. `/admin/dashboard`, `/admin/users`, `/admin/announcements` and `/admin/logs`.

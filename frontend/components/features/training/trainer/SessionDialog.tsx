@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,8 +31,6 @@ const SessionDialog = ({
   onCancel,
   onConfirm,
 }: SessionDialogProps) => {
-  const returnFocusRef = useRef<HTMLElement | null>(null);
-
   return (
     <Dialog
       open={isOpen}
@@ -40,21 +38,7 @@ const SessionDialog = ({
         if (!open) onCancel();
       }}
     >
-      <DialogContent
-        onOpenAutoFocus={() => {
-          returnFocusRef.current =
-            document.activeElement instanceof HTMLElement
-              ? document.activeElement
-              : null;
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          if (returnFocusRef.current?.isConnected) {
-            returnFocusRef.current.focus();
-          }
-        }}
-        className="sm:max-w-md"
-      >
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="t-h2">{title}</DialogTitle>
           <DialogDescription className="t-muted">{children}</DialogDescription>

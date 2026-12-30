@@ -99,7 +99,7 @@ const UpsolveReminder = () => {
     >
       <div className="min-w-0">
         <p className="t-eyebrow">A problem worth another try</p>
-        <h3 className="t-h3 mt-1 truncate">
+        <h3 className="t-h3 mt-1 break-words">
           {firstUnsolved.name ||
             `${firstUnsolved.contestId}-${firstUnsolved.index}`}
         </h3>

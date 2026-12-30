@@ -4,18 +4,19 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   Download,
-  ExternalLink,
   NotebookPen,
   RotateCcw,
   Timer,
   Trash2,
   Trophy,
 } from "lucide-react";
+import BrandIcon from "@/components/shared/BrandIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Bar, EmptyState } from "@/components/ui/kit";
 import { cn } from "@/lib/utils";
 import { rankKey } from "@/utils/rank";
+import { JUDGE_NAMES } from "@/types/Contest";
 import type { Training } from "@/types/Training";
 import {
   isResolveDue,
@@ -46,7 +47,7 @@ type RowActions = {
 };
 
 const FILTERS = [
-  { key: "open", label: "All rounds" },
+  { key: "open", label: "All" },
   { key: "session", label: "Sessions" },
   { key: "contest", label: "Contests" },
   { key: "cleared", label: "Cleared" },
@@ -190,9 +191,10 @@ function ProblemRow({
             href={problem.url}
             target="_blank"
             rel="noreferrer"
-            aria-label={`Open ${problem.name}`}
+            aria-label={`Open ${problem.name} on ${JUDGE_NAMES[judgeOf(problem)]}`}
+            title={`Open on ${JUDGE_NAMES[judgeOf(problem)]}`}
           >
-            <ExternalLink aria-hidden="true" />
+            <BrandIcon name={judgeOf(problem)} className="size-[18px]" />
           </a>
           <Button
             variant="ghost"
@@ -254,7 +256,7 @@ function RoundPanel({
           <Icon className="size-[18px]" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <h2 id={`${round.key}-title`} className="t-h3 truncate text-ink">
+          <h2 id={`${round.key}-title`} className="t-h3 break-words text-ink">
             {round.title}
           </h2>
           <p className="t-sm t-muted">
@@ -432,7 +434,7 @@ export default function UpsolveRounds({
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-3">
           <div
-            className="u-seg max-w-full overflow-x-auto"
+            className="u-seg max-w-full flex-wrap"
             role="group"
             aria-label="Show rounds"
           >

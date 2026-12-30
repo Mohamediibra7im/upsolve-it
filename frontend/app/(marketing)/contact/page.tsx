@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {
   ArrowUpRight,
-  Bug,
   Facebook,
   Github,
   Globe,
@@ -10,6 +9,7 @@ import {
   MessagesSquare,
   UserRound,
 } from "lucide-react";
+import FeedbackForm from "@/components/features/feedback/FeedbackForm";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const metadata = publicPageMetadata("/contact");
@@ -19,9 +19,9 @@ const REPO = "https://github.com/Mohamediibra7im/upsolve-it";
 // Every channel here is one the project already uses in public.
 const WAYS = [
   {
-    icon: Bug,
-    title: "Report a bug or ask for a feature",
-    text: "Open an issue on GitHub. Say what you did, what you expected and what happened instead. This is the fastest way to get something fixed.",
+    icon: Github,
+    title: "Follow a fix in public",
+    text: "The code is open. Open an issue on GitHub to talk about a bug or an idea with everyone who works on it.",
     links: [
       { icon: Github, label: "Open an issue", href: `${REPO}/issues/new` },
     ],
@@ -83,15 +83,30 @@ export default function Page() {
           <p className="t-eyebrow">Contact</p>
           <h1 className="t-d2 mt-4">Get in touch.</h1>
           <p className="t-lg t-muted mt-5 max-w-[720px]">
-            Upsolve It is a community project with no support desk. These are
-            the places where someone will read what you write. For quick
-            answers, the{" "}
+            Upsolve It is a community project. Write to the people who run it
+            right here, or pick one of the places below. For quick answers, the{" "}
             <Link href="/faq" className="t-link">
               FAQ
             </Link>{" "}
             comes first.
           </p>
         </header>
+        <section
+          aria-labelledby="write-to-us"
+          className="u-panel mb-6 grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]"
+        >
+          <div className="grid content-start gap-3">
+            <h2 id="write-to-us" className="t-h1">
+              Write to us
+            </h2>
+            <p className="t-muted max-w-[52ch]">
+              Found a bug, have an idea, or a question about your account? For a
+              bug, say what you did, what you expected and what happened
+              instead.
+            </p>
+          </div>
+          <FeedbackForm />
+        </section>
         <div className="grid gap-6 md:grid-cols-2">
           {WAYS.map(({ icon: Icon, title, text, links }) => (
             <section

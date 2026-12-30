@@ -47,8 +47,8 @@ export class UpsolvedProblem {
   source!: UpsolveSource;
 
   /**
-   * Where the user met it. Missing on a problem pasted as a link and on
-   * records from before this was stored.
+   * Where it was met: in a training session or in a contest. Missing on a
+   * pasted link, and on records from before this was kept.
    */
   @Prop({ type: String, enum: UPSOLVE_ORIGINS })
   origin?: UpsolveOrigin;

@@ -1,5 +1,3 @@
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import LadderRuler, {
   LADDER_BANDS,
   LADDER_MAX,
@@ -11,6 +9,7 @@ import {
 } from "@/components/features/landing/examples";
 import { Rank } from "@/components/ui/kit";
 import { cn } from "@/lib/utils";
+import StartLink from "@/components/features/landing/StartLink";
 import { publicPageMetadata } from "@/lib/seo";
 
 export const metadata = publicPageMetadata("/ladder");
@@ -38,14 +37,11 @@ export default function Page() {
               Upsolve It suggests the level that matches your Codeforces rating;
               you can step up or down before every session.
             </p>
-            <Link
-              href="/signup"
-              className="u-btn u-btn--primary justify-self-start"
-            >
-              Find your level <ArrowUpRight aria-hidden="true" />
-            </Link>
+            <StartLink className="justify-self-start">
+              Find your level
+            </StartLink>
           </div>
-          <div className="u-panel overflow-x-auto lg:col-span-7">
+          <div className="u-panel lg:col-span-7 lg:overflow-x-auto">
             <table className="u-table">
               <thead>
                 <tr>
@@ -55,31 +51,44 @@ export default function Page() {
                 </tr>
               </thead>
               <tbody>
-                {LADDER_BANDS.map((band, i) => (
-                  <tr key={band.key}>
-                    <td>
-                      <Rank
-                        rating={band.from}
-                        name={band.name}
-                        className="whitespace-nowrap [&>span]:normal-case"
-                      />
-                    </td>
-                    <td className="num whitespace-nowrap">
-                      {i === 0
-                        ? `below ${band.to}`
-                        : i === LADDER_BANDS.length - 1
-                          ? `${band.from}+`
-                          : `${band.from}–${band.to - 1}`}
-                    </td>
-                    <td className="num">
-                      {Math.round(
-                        ((band.to - band.from) / (LADDER_MAX - LADDER_MIN)) *
-                          100,
-                      )}
-                      %
-                    </td>
-                  </tr>
-                ))}
+                {LADDER_BANDS.map((band, i) => {
+                  const share = Math.round(
+                    ((band.to - band.from) / (LADDER_MAX - LADDER_MIN)) * 100,
+                  );
+                  return (
+                    <tr key={band.key}>
+                      <td className="max-lg:!flex-1">
+                        <Rank
+                          rating={band.from}
+                          name={band.name}
+                          className="whitespace-nowrap [&>span]:normal-case"
+                        />
+                      </td>
+                      <td className="num whitespace-nowrap max-lg:!flex-none">
+                        {i === 0
+                          ? `below ${band.to}`
+                          : i === LADDER_BANDS.length - 1
+                            ? `${band.from}+`
+                            : `${band.from}–${band.to - 1}`}
+                      </td>
+                      <td className="num max-lg:!flex max-lg:items-center max-lg:gap-3">
+                        <span
+                          className="u-bar flex-1 lg:hidden"
+                          aria-hidden="true"
+                        >
+                          <i style={{ width: `${share}%` }} />
+                        </span>
+                        <span>
+                          {share}%
+                          <span className="t-sm t-muted lg:hidden">
+                            {" "}
+                            of the range
+                          </span>
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

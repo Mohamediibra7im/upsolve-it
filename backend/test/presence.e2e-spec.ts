@@ -6,6 +6,7 @@ import { Test } from '@nestjs/testing';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { Connection } from 'mongoose';
 import type { AddressInfo } from 'node:net';
+import { PassThrough } from 'node:stream';
 import { WebSocket } from 'ws';
 import { AdminService } from '../src/modules/admin/admin.service';
 import { FriendsModule } from '../src/modules/friends/friends.module';
@@ -94,6 +95,16 @@ describe('presence socket', () => {
     await mongo?.stop();
   });
 
+  it('survives a connection that is reset during the handshake', () => {
+    const socket = new PassThrough();
+    app
+      .getHttpServer()
+      .emit('upgrade', { url: '/api/presence', headers: {} }, socket, null);
+    // an 'error' nobody listens for would end the process
+    socket.emit('error', new Error('read ECONNRESET'));
+    expect(socket.destroyed).toBe(true);
+  });
+
   it('refuses a stranger, a foreign page and a locked account', async () => {
     const me = await user('refused');
     expect((await connect({ origin: ORIGIN })).status).toBe(401);
@@ -135,7 +146,7 @@ describe('presence socket', () => {
     const listed = async () =>
       (await app.get(FriendsService).listFriends(friend.id)).friends[0];
     expect(await listed()).toMatchObject({ _id: me.id, online: true });
-    const all = await app.get(AdminService).listUsers(1, 0);
+    const all = await app.get(AdminService).listUsers();
     expect(all.users.find((u) => String(u._id) === me.id)?.online).toBe(true);
 
     // closing one tab is not leaving; closing the last one is

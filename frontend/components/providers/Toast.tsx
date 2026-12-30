@@ -35,6 +35,8 @@ const DURATION: Record<ToastVariant, number> = {
   destructive: 8000,
 };
 const MAX_VISIBLE = 3;
+/** As long as u-toast-out in globals.css. */
+const LEAVING_MS = 180;
 
 const ICON: Record<ToastVariant, typeof Check> = {
   default: Info,
@@ -68,7 +70,8 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {/* Bottom corner: clear of the page's main action, which sits top right. */}
+      {/* The window's own corner: clear of the page's main action, which sits
+          top right, and in place on a full-screen page too. */}
       <div role="region" aria-label="Notifications" className="u-toasts">
         {items.map((item) => (
           <ToastCard key={item.id} item={item} onClose={remove} />
@@ -95,53 +98,58 @@ const ToastCard = ({
   const Icon = ICON[variant];
   const duration = item.durationMs ?? DURATION[variant];
 
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => onClose(id), LEAVING_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving, id, onClose]);
+
   // The clock stops while the pointer or the keyboard focus is on the toast.
   const [paused, setPaused] = useState(false);
   const remaining = useRef(duration);
   useEffect(() => {
     if (paused) return;
     const started = Date.now();
-    const timer = window.setTimeout(() => onClose(id), remaining.current);
+    const timer = window.setTimeout(() => setLeaving(true), remaining.current);
     return () => {
       window.clearTimeout(timer);
       remaining.current -= Date.now() - started;
     };
-  }, [paused, id, onClose]);
+  }, [paused]);
 
   return (
     <div
       role={variant === "destructive" ? "alert" : "status"}
       data-variant={variant}
-      className="u-toast animate-in fade-in-0 slide-in-from-bottom-2 duration-200"
+      data-leaving={leaving || undefined}
+      className="u-toast"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <span className="u-toast__icon" aria-hidden="true">
-        <Icon />
-      </span>
-      <div className="min-w-0 self-center">
-        {title && <b className="block">{title}</b>}
-        {description && (
-          <span className="t-sm t-muted block">{description}</span>
-        )}
-      </div>
-      <button
-        type="button"
-        aria-label="Close notification"
-        className="u-btn u-btn--ghost u-btn--icon u-btn--sm"
-        onClick={() => onClose(id)}
-      >
-        <X />
-      </button>
+      {/* the clock: the colour darkens from the left as time runs */}
       <i
-        className="u-toast__clock animate-progress-shrink"
+        className="u-toast__clock"
         style={{
           animationDuration: `${duration}ms`,
           animationPlayState: paused ? "paused" : "running",
         }}
       />
+      <Icon aria-hidden="true" />
+      <div className="u-toast__text">
+        {title && <b>{title}</b>}
+        {description && <span>{description}</span>}
+      </div>
+      <button
+        type="button"
+        aria-label="Close notification"
+        className="u-toast__close"
+        onClick={() => setLeaving(true)}
+      >
+        <X />
+      </button>
     </div>
   );
 };

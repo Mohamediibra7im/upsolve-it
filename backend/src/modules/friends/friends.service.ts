@@ -9,7 +9,11 @@ import { Model, Types } from 'mongoose';
 import { PresenceService } from '../presence/presence.service';
 import { AdminService } from '../admin/admin.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
-import { User, type UserDocument } from '../auth/schemas/user.schema';
+import {
+  NAME_COLLATION,
+  User,
+  type UserDocument,
+} from '../auth/schemas/user.schema';
 import {
   Friendship,
   type FriendshipDocument,
@@ -27,7 +31,6 @@ import {
   type UserStatsDocument,
 } from '../trainings/schemas/user-stats.schema';
 import { addUtcDays, toUtcDayKey } from '../trainings/utils/date-key';
-import { escapeRegex } from './utils/escape-regex';
 import {
   isValidCodeforcesHandleFormat,
   normalizeCodeforcesHandleInput,
@@ -47,9 +50,29 @@ function normalizePair(
     : [new Types.ObjectId(b), new Types.ObjectId(a)];
 }
 
+/** What `nameOf` and `publicUserPick` read. */
+const PERSON_FIELDS =
+  'username codeforcesHandle isVerified avatar glyphAvatar rating rank';
+
+/** What someone is called here: the Codeforces handle they have proven, or
+ *  the username of an account that has none. */
+const nameOf = (
+  u?: {
+    username?: string;
+    codeforcesHandle?: string;
+    isVerified?: boolean;
+  } | null,
+) =>
+  (u?.isVerified && u.codeforcesHandle) ||
+  u?.username ||
+  u?.codeforcesHandle ||
+  'unknown';
+
 function publicUserPick(u: {
   _id: Types.ObjectId;
+  username?: string;
   codeforcesHandle: string;
+  isVerified?: boolean;
   avatar: string;
   glyphAvatar?: string;
   rating: number;
@@ -57,6 +80,7 @@ function publicUserPick(u: {
 }) {
   return {
     _id: String(u._id),
+    name: nameOf(u),
     codeforcesHandle: u.codeforcesHandle,
     avatar: u.avatar,
     glyphAvatar: u.glyphAvatar || '',
@@ -132,16 +156,30 @@ export class FriendsService {
     );
   }
 
-  private async findUserByHandleInsensitive(handle: string) {
-    const trimmed = handle.trim();
-    if (!trimmed) return null;
-    return await this.userModel
-      .findOne({
-        codeforcesHandle: new RegExp(`^${escapeRegex(trimmed)}$`, 'i'),
+  /**
+   * The account a typed name belongs to, in any case: a proven Codeforces
+   * handle first, then an Upsolve username. Both only reach accounts that have
+   * proven a judge handle, so a name nobody has proven looks like an unused one.
+   */
+  private async findByName(name: string) {
+    return (
+      (await this.userModel
         // several accounts may have typed a handle; one has proven it
-        isVerified: true,
-      })
-      .exec();
+        .findOne({ codeforcesHandle: name, isVerified: true })
+        .collation(NAME_COLLATION)) ??
+      (await this.userModel
+        .findOne({
+          // `$type` repeats the condition of the index, which needs it
+          username: { $eq: name, $type: 'string' },
+          $or: [{ isVerified: true }, { atcoderVerified: true }],
+        })
+        .collation(NAME_COLLATION))
+    );
+  }
+
+  /** The caller's own name, for the audit log. */
+  private async nameById(userId: string) {
+    return nameOf(await this.userModel.findById(userId).select(PERSON_FIELDS));
   }
 
   async areFriends(userId: string, otherUserId: string): Promise<boolean> {
@@ -165,26 +203,29 @@ export class FriendsService {
   }
 
   /** Send a friend request (or auto-accept if the other user already requested you). */
-  async sendRequest(currentUserId: string, codeforcesHandle: string) {
-    const normalized = normalizeCodeforcesHandleInput(codeforcesHandle);
-    if (!normalized) {
-      throw new BadRequestException('Codeforces handle is required');
+  async sendRequest(currentUserId: string, typed: string) {
+    const name = normalizeCodeforcesHandleInput(typed);
+    if (!name) {
+      throw new BadRequestException(
+        'Enter an Upsolve username or a Codeforces handle.',
+      );
     }
-    if (!isValidCodeforcesHandleFormat(normalized)) {
-      throw new BadRequestException('That is not a valid Codeforces handle.');
+    // usernames fit the same rule as Codeforces handles
+    if (!isValidCodeforcesHandleFormat(name)) {
+      throw new BadRequestException(
+        'That is not a valid username or Codeforces handle.',
+      );
     }
 
-    const target = await this.findUserByHandleInsensitive(normalized);
+    const target = await this.findByName(name);
     if (!target) {
       throw new NotFoundException(
-        'Nobody with that handle is registered on this app yet.',
+        'Nobody with that username or handle is registered on this app yet.',
       );
     }
 
     const targetId = String(target._id);
-    const currentHandle =
-      (await this.userModel.findById(currentUserId).select('codeforcesHandle'))
-        ?.codeforcesHandle ?? 'unknown';
+    const currentHandle = await this.nameById(currentUserId);
 
     if (targetId === String(currentUserId)) {
       throw new BadRequestException('Cannot add yourself as a friend');
@@ -232,7 +273,7 @@ export class FriendsService {
         {
           matchedReverseRequest: true,
           friendUserId: targetId,
-          friendHandle: target.codeforcesHandle,
+          friendHandle: nameOf(target),
         },
         targetId,
       );
@@ -255,7 +296,7 @@ export class FriendsService {
       'FriendRequest',
       currentUserId,
       currentHandle,
-      { toUserId: targetId, toHandle: target.codeforcesHandle },
+      { toUserId: targetId, toHandle: nameOf(target) },
       targetId,
     );
 
@@ -294,7 +335,7 @@ export class FriendsService {
                 $in: allIds.map((id) => new Types.ObjectId(id)),
               },
             })
-            .select('codeforcesHandle avatar glyphAvatar rating rank')
+            .select(PERSON_FIELDS)
             .lean();
 
     const byId = new Map(users.map((u) => [String(u._id), u]));
@@ -341,9 +382,7 @@ export class FriendsService {
     }
 
     const fromId = String(req.fromUser);
-    const currentHandle =
-      (await this.userModel.findById(currentUserId).select('codeforcesHandle'))
-        ?.codeforcesHandle ?? 'unknown';
+    const currentHandle = await this.nameById(currentUserId);
     const fromUser = await this.userModel.findById(fromId);
     if (!fromUser) throw new NotFoundException('User not found');
 
@@ -358,7 +397,7 @@ export class FriendsService {
       'FriendRequest',
       currentUserId,
       currentHandle,
-      { requestId, fromUserId: fromId, fromHandle: fromUser.codeforcesHandle },
+      { requestId, fromUserId: fromId, fromHandle: nameOf(fromUser) },
       new Types.ObjectId(fromId),
     );
 
@@ -379,9 +418,7 @@ export class FriendsService {
 
     const fromId = String(req.fromUser);
     const fromUser = await this.userModel.findById(fromId);
-    const currentHandle =
-      (await this.userModel.findById(currentUserId).select('codeforcesHandle'))
-        ?.codeforcesHandle ?? 'unknown';
+    const currentHandle = await this.nameById(currentUserId);
 
     await this.friendRequestModel.deleteOne({ _id: req._id });
 
@@ -393,7 +430,7 @@ export class FriendsService {
       {
         requestId,
         fromUserId: fromId,
-        fromHandle: fromUser?.codeforcesHandle,
+        fromHandle: nameOf(fromUser),
       },
       new Types.ObjectId(fromId),
     );
@@ -412,9 +449,7 @@ export class FriendsService {
 
     const toId = String(req.toUser);
     const toUser = await this.userModel.findById(toId);
-    const currentHandle =
-      (await this.userModel.findById(currentUserId).select('codeforcesHandle'))
-        ?.codeforcesHandle ?? 'unknown';
+    const currentHandle = await this.nameById(currentUserId);
 
     await this.friendRequestModel.deleteOne({ _id: req._id });
 
@@ -426,7 +461,7 @@ export class FriendsService {
       {
         requestId,
         toUserId: toId,
-        toHandle: toUser?.codeforcesHandle,
+        toHandle: nameOf(toUser),
       },
       new Types.ObjectId(toId),
     );
@@ -461,7 +496,7 @@ export class FriendsService {
 
     const users = await this.userModel
       .find({ _id: { $in: otherIds.map((id) => new Types.ObjectId(id)) } })
-      .select('codeforcesHandle avatar glyphAvatar rating rank lastSeenAt')
+      .select(`${PERSON_FIELDS} lastSeenAt`)
       .lean();
 
     const friends = users.map((u) => ({
@@ -481,11 +516,9 @@ export class FriendsService {
 
     const friendUser = await this.userModel
       .findById(friendUserId)
-      .select('codeforcesHandle')
+      .select(PERSON_FIELDS)
       .lean();
-    const currentHandle =
-      (await this.userModel.findById(currentUserId).select('codeforcesHandle'))
-        ?.codeforcesHandle ?? 'unknown';
+    const currentHandle = await this.nameById(currentUserId);
 
     const [lower, higher] = normalizePair(currentUserId, friendUserId);
 
@@ -505,7 +538,7 @@ export class FriendsService {
       currentHandle,
       {
         friendUserId,
-        friendHandle: friendUser?.codeforcesHandle,
+        friendHandle: nameOf(friendUser),
       },
       new Types.ObjectId(friendUserId),
     );

@@ -52,12 +52,6 @@ const loginLimiter = new RateLimiterMemory({
   blockDuration: 180,
 });
 
-const refreshLimiter = new RateLimiterMemory({
-  points: 10,
-  duration: 300,
-  blockDuration: 600,
-});
-
 // Per-user failed-login throttle: 5 wrong within window → temporary block
 // (auto-clears after blockDuration). Not a permanent lock.
 const loginUserLimiter = new RateLimiterMemory({
@@ -83,7 +77,7 @@ const registerLimiter = new RateLimiterMemory({ points: 5, duration: 3600 });
 // One confirmation email a minute per account.
 const emailCodeLimiter = new RateLimiterMemory({ points: 1, duration: 60 });
 
-const EMAIL_CODE_LIFETIME_MS = 10 * 60 * 1000;
+export const EMAIL_CODE_LIFETIME_MS = 10 * 60 * 1000;
 /** A 6-digit code has a million values; this many guesses, then a new code. */
 const EMAIL_CODE_TRIES = 5;
 
@@ -264,16 +258,26 @@ export class AuthService implements OnModuleInit {
   }
 
   /** The account a typed login name belongs to, whatever its letter case. */
-  private findByLogin(name: string) {
+  private async findByLogin(name: string) {
+    // One lookup each: joined by $or, no index serves all of them.
+    return (
+      (await this.findByUsername(name)) ??
+      (await this.userModel.findOne({
+        email: name.toLowerCase(),
+        emailVerified: true,
+      })) ??
+      // An account the start-up pass has not reached has only its handle.
+      // This one reads every account, but only for a name nobody has.
+      (await this.userModel
+        .findOne({ username: { $exists: false }, codeforcesHandle: name })
+        .collation(NAME_COLLATION))
+    );
+  }
+
+  /** `$type` repeats the condition of the index, which is not used without it. */
+  private findByUsername(name: string) {
     return this.userModel
-      .findOne({
-        $or: [
-          { username: name },
-          { email: name.toLowerCase(), emailVerified: true },
-          // An account the start-up pass has not reached has only its handle.
-          { username: { $exists: false }, codeforcesHandle: name },
-        ],
-      })
+      .findOne({ username: { $eq: name, $type: 'string' } })
       .collation(NAME_COLLATION);
   }
 
@@ -305,10 +309,8 @@ export class AuthService implements OnModuleInit {
     }
     const address = email.trim().toLowerCase();
 
-    const sameName = await this.userModel
-      .findOne({ username })
-      .collation(NAME_COLLATION);
-    if (sameName) throw new BadRequestException('That username is taken.');
+    if (await this.findByUsername(username))
+      throw new BadRequestException('That username is taken.');
     await this.assertEmailFree(address);
 
     let user: UserDocument;
@@ -707,6 +709,16 @@ export class AuthService implements OnModuleInit {
             );
           }
         }
+        // Only for an account that exists, and never what was typed. The
+        // limit above keeps a long attack from filling the log.
+        await this.auditLogs.logAction(
+          'LOGIN_FAILED',
+          'User',
+          user._id,
+          user.username || user.codeforcesHandle,
+          { ip },
+          user._id,
+        );
       }
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -1012,6 +1024,14 @@ export class AuthService implements OnModuleInit {
         );
       await this.revokeRefreshSessions(user._id);
     });
+    await this.auditLogs.logAction(
+      decoded ? 'PASSWORD_RESET' : 'PASSWORD_CHANGED',
+      'User',
+      user._id,
+      user.username || user.codeforcesHandle,
+      {},
+      user._id,
+    );
     return { message: 'Password has been reset successfully.' };
   }
 
@@ -1140,13 +1160,6 @@ export class AuthService implements OnModuleInit {
 
   async refresh(refreshTokenValue: string, ip: string, userAgent: string) {
     if (!refreshTokenValue) throw new UnauthorizedException('Missing refresh');
-
-    const rateLimitResult = await this.rateLimit(ip, refreshLimiter);
-    if (!rateLimitResult.success) {
-      throw new UnauthorizedException(
-        `Too many refresh attempts. Retry after ${rateLimitResult.remainingSeconds}s`,
-      );
-    }
 
     const hashed = hashRefreshToken(refreshTokenValue);
     const result = await this.transactions.run(async () => {

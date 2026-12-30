@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   type OnModuleInit,
@@ -15,6 +16,9 @@ import {
 } from './schemas/announcement.schema';
 
 type Admin = Pick<UserDocument, '_id' | 'username' | 'codeforcesHandle'>;
+
+/** Leaves out the ones an admin deleted that ship with the release. */
+const KEPT = { removed: { $ne: true } };
 
 /** Every stored field, with "not set" written as null so an update clears it. */
 const fields = (dto: AnnouncementDto) => ({
@@ -111,17 +115,26 @@ export class AnnouncementsService implements OnModuleInit {
   async list(limit: number, offset: number) {
     const [announcements, total] = await Promise.all([
       this.model
-        .find()
+        .find(KEPT)
         .sort({ createdAt: -1 })
         .skip(offset)
         .limit(limit)
         .lean(),
-      this.model.countDocuments(),
+      this.model.countDocuments(KEPT),
     ]);
     return { announcements, total, limit, offset };
   }
 
+  /** One nobody could ever see is a mistake, not an announcement. */
+  private assertCanShow(a: { published: boolean; endsAt?: Date | null }) {
+    if (a.published && a.endsAt && a.endsAt.getTime() <= Date.now())
+      throw new BadRequestException(
+        'This announcement has already ended. Move its end before publishing it.',
+      );
+  }
+
   async create(dto: AnnouncementDto, admin: Admin) {
+    this.assertCanShow(dto);
     const created = await this.model.create({
       ...fields(dto),
       createdBy: admin._id,
@@ -134,9 +147,12 @@ export class AnnouncementsService implements OnModuleInit {
 
   async update(id: Types.ObjectId, dto: AnnouncementDto, admin: Admin) {
     const announcement = await this.model.findById(id);
-    if (!announcement) throw new NotFoundException('Announcement not found');
+    if (!announcement || announcement.removed)
+      throw new NotFoundException('Announcement not found');
 
     const wasPublished = announcement.published;
+    // an ended one can still have its text put right; it cannot be published anew
+    if (!wasPublished) this.assertCanShow(dto);
     announcement.set(fields(dto));
     // An unchanged announcement keeps its updatedAt, so it is not shown again.
     await announcement.save();
@@ -155,8 +171,35 @@ export class AnnouncementsService implements OnModuleInit {
     return announcement;
   }
 
+  /** Publishes or unpublishes without touching anything else someone may have edited. */
+  async setPublished(id: Types.ObjectId, published: boolean, admin: Admin) {
+    const announcement = await this.model.findById(id);
+    if (!announcement || announcement.removed)
+      throw new NotFoundException('Announcement not found');
+    if (announcement.published === published) return announcement;
+    announcement.published = published;
+    this.assertCanShow(announcement);
+    await announcement.save();
+    await this.log(
+      published ? 'PUBLISH_ANNOUNCEMENT' : 'UNPUBLISH_ANNOUNCEMENT',
+      admin,
+      announcement,
+    );
+    return announcement;
+  }
+
   async remove(id: Types.ObjectId, admin: Admin) {
-    const removed = await this.model.findByIdAndDelete(id).lean();
+    // One that ships with the release would be added again on the next start:
+    // it stays as a hidden record, so that deleted means deleted.
+    const ships = SEEDED_ANNOUNCEMENTS.some((a) => a._id.equals(id));
+    const removed = ships
+      ? await this.model
+          .findOneAndUpdate(
+            { _id: id, ...KEPT },
+            { $set: { removed: true, published: false } },
+          )
+          .lean()
+      : await this.model.findByIdAndDelete(id).lean();
     if (!removed) throw new NotFoundException('Announcement not found');
     await this.log('DELETE_ANNOUNCEMENT', admin, removed);
     return { message: 'Announcement deleted' };

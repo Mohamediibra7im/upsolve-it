@@ -4,6 +4,9 @@ const nextConfig = {
   compress: true,
   reactStrictMode: true,
   poweredByHeader: false,
+  // The container's files are read-only to this process, so the page cache
+  // stays in memory. Without this, every write fails and logs an error.
+  experimental: { isrFlushToDisk: false },
   // ponytail: silences "inferred workspace root" warning from orphaned parent lockfile
   turbopack: {
     root: __dirname,

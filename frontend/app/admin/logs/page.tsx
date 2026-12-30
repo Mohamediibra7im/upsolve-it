@@ -1,11 +1,10 @@
-import { AdminLogsView } from "@/components/features/admin";
-import { appPageMetadata } from "@/lib/seo";
+import LogsPage from "@/components/features/admin/LogsPage";
 
-export const metadata = appPageMetadata("/admin/logs", {
+export const metadata = {
   title: "Logs",
-  description: "Review admin actions and changes across the platform.",
-});
+  description: "Everything that happened on the site, newest first.",
+};
 
 export default function Page() {
-  return <AdminLogsView />;
+  return <LogsPage />;
 }

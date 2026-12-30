@@ -41,10 +41,11 @@
      - `page.client.tsx` (client): contains interactive UI
 
 3. **Styling**:
-   - The "Track" design system (dark, one volt accent, condensed uppercase headlines, sharp corners): tokens and component classes (`u-*`, `t-*`) live in `app/globals.css`
+   - The "Track" design system (dark by default with a light theme, one volt accent, condensed uppercase headlines, sharp corners): tokens and component classes (`u-*`, `t-*`) live in `app/globals.css`
    - Layout with Tailwind utilities; components and type with the `u-*` / `t-*` classes
    - `components/ui/kit.tsx`: `PageHead`, `Stat`, `Rank`, `Bar`, `EmptyState`; `utils/rank.ts` is the one source for Codeforces ranks
-   - Token colour classes only (`bg-surface`, `border-line`, `text-ink-muted`, `text-solved`); no hex values, no sidebar, no mascot, dark theme only for now (light mode is issue #19); headlines and buttons are uppercased by CSS, so write copy in sentence case
+   - Token colour classes only (`bg-surface`, `border-line`, `text-ink-muted`, `text-solved`); no hex values, no sidebar, no mascot; headlines and buttons are uppercased by CSS, so write copy in sentence case
+   - Two themes: `:root` holds the dark values and `:root[data-theme="light"]` the light ones; a new colour needs both (a test checks this and their contrast). `--accent` (volt) is for fills only: text and thin lines use `--accent-ink`
    - Component variants via `cn()` utility from `@/lib/utils`
 
 4. **Data Fetching**:

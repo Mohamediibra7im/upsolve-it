@@ -11,7 +11,7 @@ export class AuditLog {
   @Prop({ required: true, index: true })
   action!: string; // e.g., 'User', 'Notification', 'Training'
 
-  @Prop({ required: true, index: true })
+  @Prop({ required: true })
   entity!: string; // e.g., 'User', 'Notification', 'Training'
 
   @Prop({
@@ -35,7 +35,7 @@ export class AuditLog {
   @Prop({ type: Object })
   details!: Record<string, any>;
 
-  @Prop({ index: true })
+  @Prop()
   createdAt!: Date;
 }
 
@@ -43,4 +43,7 @@ export const AuditLogSchema = SchemaFactory.createForClass(AuditLog);
 
 // Add compound index for common queries
 AuditLogSchema.index({ entity: 1, action: 1 });
-AuditLogSchema.index({ createdAt: -1 });
+// The index on `createdAt`, which also deletes old entries, is made in
+// AuditLogsService: an admin chooses its time, so it is not written here.
+// everything that was done to one account, for its page in the admin area
+AuditLogSchema.index({ entityId: 1 });

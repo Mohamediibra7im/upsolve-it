@@ -5,15 +5,9 @@ import { useHeatmapData } from "@/hooks/data";
 import { cn } from "@/lib/utils";
 import type { Training } from "@/types/Training";
 import type { UpsolveProblem } from "@/types/UpsolveProblem";
-import "./activity-heatmap.css";
+import YearGrid from "./YearGrid";
 
 const DAY_MS = 86_400_000;
-const WEEKDAYS = ["", "Mon", "", "Wed", "", "Fri", ""];
-
-// Below its minimum width the grid scrolls; start at the most recent weeks.
-const scrollToEnd = (el: HTMLDivElement | null) => {
-  if (el) requestAnimationFrame(() => (el.scrollLeft = el.scrollWidth));
-};
 
 const long = (d: Date) => d.toLocaleDateString(undefined, { dateStyle: "medium" });
 
@@ -50,7 +44,6 @@ export default function ActivityHeatmap({
       return { date, week: Math.floor((i + lead) / 7), count: counts.get(key) ?? 0 };
     },
   );
-  const weeks = days.at(-1)!.week + 1;
 
   const active = days.filter((d) => d.count > 0);
   const best = active.reduce<(typeof days)[number] | null>(
@@ -97,42 +90,20 @@ export default function ActivityHeatmap({
         </span>
       </div>
       <ClientOnly>
-        <div className="act__scroll" ref={scrollToEnd}>
-          <div
-            className="act__grid"
-            style={{ gridTemplateColumns: `28px repeat(${weeks}, minmax(0, 1fr))` }}
-            role="img"
-            aria-label={`Practice activity by day: ${summary}`}
-          >
-            {days
-              .filter((d) => d.date.getDate() === 1 && d.week > 0)
-              .map((d) => (
-                <span
-                  key={`m${d.week}`}
-                  className="act__month"
-                  style={{ gridColumn: `${d.week + 2} / span 4`, gridRow: 1 }}
-                >
-                  {d.date.toLocaleDateString(undefined, { month: "short" })}
-                </span>
-              ))}
-            {WEEKDAYS.map(
-              (w, row) =>
-                w && (
-                  <span key={w} className="act__wday" style={{ gridColumn: 1, gridRow: row + 2 }}>
-                    {w}
-                  </span>
-                ),
-            )}
-            {days.map(({ date, week, count }, i) => (
-              <i
-                key={date.getTime()}
-                data-l={Math.min(count, 4)}
-                data-today={i === days.length - 1 || undefined}
-                style={{ gridColumn: week + 2, gridRow: date.getDay() + 2 }}
-                title={`${long(date)}: ${count} ${count === 1 ? "milestone" : "milestones"}`}
-              />
-            ))}
-          </div>
+        <div className="act__year">
+          <YearGrid
+            label={`Practice activity by day: ${summary}`}
+            cells={days.map(({ date, week, count }) => ({
+              week,
+              day: date.getDay(),
+              count,
+              title: `${long(date)}: ${count} ${count === 1 ? "milestone" : "milestones"}`,
+              month:
+                date.getDate() === 1 && week > 0
+                  ? date.toLocaleDateString(undefined, { month: "short" })
+                  : undefined,
+            }))}
+          />
         </div>
         <dl className="act__figures">
           {figures.map(([label, value, sub]) => (

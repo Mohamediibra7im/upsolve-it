@@ -18,7 +18,8 @@ import {
 import { UpsolveService } from '../upsolve/upsolve.service';
 import { renderReminderEmail } from './reminder-email';
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
 const CHECK_EVERY_MS = 60 * 60 * 1000;
 /** Codeforces asks for at most one API call every two seconds. */
 const CODEFORCES_PAUSE_MS = 2000;
@@ -29,11 +30,25 @@ type ReminderToken = {
   email?: string;
 };
 
+export type ReminderRun = {
+  startedAt: Date;
+  /** Null while it is still going. */
+  finishedAt: Date | null;
+  sent: number;
+  failed: number;
+};
+
 @Injectable()
 export class RemindersService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RemindersService.name);
   private timer?: NodeJS.Timeout;
   private running = false;
+  /**
+   * How the last run went, for the admin area.
+   * ponytail: in memory, so it is empty after a restart until the next run.
+   */
+  private lastRun: ReminderRun | null = null;
+  private nextRunAt: Date | null = null;
 
   constructor(
     private readonly config: ConfigService,
@@ -52,10 +67,12 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
     // Move to a scheduled job if the API ever runs serverless-only.
     if (this.config.get('NODE_ENV') === 'test' || !this.mailConfigured())
       return;
-    this.timer = setInterval(
-      () => void this.sendDueReminders(),
-      CHECK_EVERY_MS,
-    );
+    const plan = () => (this.nextRunAt = new Date(Date.now() + CHECK_EVERY_MS));
+    plan();
+    this.timer = setInterval(() => {
+      plan();
+      this.runInBackground();
+    }, CHECK_EVERY_MS);
     this.timer.unref();
   }
 
@@ -227,6 +244,77 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
     return { action: 'confirm' as const };
   }
 
+  /** Who a run at `nowMs` goes through: switched on, and a week since the last one. */
+  private dueFilter(nowMs: number) {
+    return {
+      locked: { $ne: true },
+      $and: [
+        {
+          $or: [
+            // switched on, with a confirmed account email to send to
+            { weeklyReminder: true, emailVerified: true },
+            // subscribed with an address of its own, before the switch
+            { reminderEmailVerified: true, reminderEmail: { $ne: null } },
+          ],
+        },
+        {
+          $or: [
+            { lastReminderAt: null },
+            { lastReminderAt: { $lte: new Date(nowMs - WEEK_MS) } },
+          ],
+        },
+      ],
+    };
+  }
+
+  /** What the admin area shows: how the runs go and whose turn comes within a day. */
+  async overview(nowMs: number = Date.now()) {
+    const due = this.dueFilter(nowMs + DAY_MS);
+    const [people, dueCount, switchedOn, lastDay] = await Promise.all([
+      this.userModel
+        .find(due)
+        .select(
+          'username codeforcesHandle avatar glyphAvatar rating lastReminderAt',
+        )
+        .sort({ lastReminderAt: 1 })
+        .limit(60)
+        .lean(),
+      this.userModel.countDocuments(due),
+      this.userModel.countDocuments({ $or: due.$and[0].$or }),
+      this.userModel.countDocuments({
+        lastReminderAt: { $gt: new Date(nowMs - DAY_MS) },
+      }),
+    ]);
+    return {
+      configured: this.mailConfigured(),
+      running: this.running,
+      lastRun: this.lastRun,
+      nextRunAt: this.nextRunAt,
+      switchedOn,
+      dueCount,
+      lastDay,
+      people,
+    };
+  }
+
+  /** Starts a run and answers at once: a run pauses two seconds per person. */
+  startNow() {
+    if (!this.mailConfigured())
+      throw new BadRequestException(
+        'The site has no mailbox to send from. Set one up first.',
+      );
+    if (this.running) return { started: false };
+    this.runInBackground();
+    return { started: true };
+  }
+
+  /** Without the catch, one lost database connection here ends the process. */
+  private runInBackground() {
+    this.sendDueReminders().catch((err) =>
+      this.logger.error('The reminder run stopped', err),
+    );
+  }
+
   /**
    * Mails every confirmed user whose last reminder is a week old and who still
    * has unsolved problems or re-solves due. Each user is claimed atomically first, so two
@@ -235,28 +323,15 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
   async sendDueReminders(nowMs: number = Date.now()) {
     if (this.running) return 0;
     this.running = true;
-    let sent = 0;
+    const run: ReminderRun = {
+      startedAt: new Date(),
+      finishedAt: null,
+      sent: 0,
+      failed: 0,
+    };
+    this.lastRun = run;
     try {
-      const cutoff = new Date(nowMs - WEEK_MS);
-      const due = {
-        locked: { $ne: true },
-        $and: [
-          {
-            $or: [
-              // switched on, with a confirmed account email to send to
-              { weeklyReminder: true, emailVerified: true },
-              // subscribed with an address of its own, before the switch
-              { reminderEmailVerified: true, reminderEmail: { $ne: null } },
-            ],
-          },
-          {
-            $or: [
-              { lastReminderAt: null },
-              { lastReminderAt: { $lte: cutoff } },
-            ],
-          },
-        ],
-      };
+      const due = this.dueFilter(nowMs);
       for (;;) {
         const user = await this.userModel
           .findOneAndUpdate(due, { $set: { lastReminderAt: new Date(nowMs) } })
@@ -304,9 +379,10 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
                 resolveDue,
               ),
             );
-            sent++;
+            run.sent++;
           }
         } catch (err) {
+          run.failed++;
           this.logger.warn(
             `Reminder failed for user ${String(user._id)}: ${(err as Error).message}`,
           );
@@ -315,7 +391,8 @@ export class RemindersService implements OnModuleInit, OnModuleDestroy {
       }
     } finally {
       this.running = false;
+      run.finishedAt = new Date();
     }
-    return sent;
+    return run.sent;
   }
 }

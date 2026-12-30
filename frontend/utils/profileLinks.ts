@@ -1,4 +1,4 @@
-import type { ProfileLinks } from "@/types/User";
+import type { ProfileLinks, User } from "@/types/User";
 
 export type LinkKey = keyof ProfileLinks;
 
@@ -40,7 +40,7 @@ export const PLATFORMS: ReadonlyArray<{
   },
   {
     key: "x",
-    label: "X",
+    label: "X (Twitter)",
     placeholder: "username",
     base: "https://x.com/",
     url: profileUrl("(?:x|twitter)\\.com"),
@@ -71,6 +71,26 @@ export const PLATFORMS: ReadonlyArray<{
     allowed: "letters, digits, hyphens and underscores",
   },
 ];
+
+/** Where a handle's public page is. A bare handle has always been Codeforces. */
+export const publicPagePath = (
+  judge: "codeforces" | "atcoder",
+  handle: string,
+) => (judge === "atcoder" ? `/u/atcoder/${handle}` : `/u/${handle}`);
+
+/** Where this member's public page is; null while no handle is proven theirs. */
+export function ownPublicPage(
+  user: Pick<
+    User,
+    "codeforcesHandle" | "isVerified" | "atcoderVerified" | "links"
+  >,
+) {
+  if (user.isVerified && user.codeforcesHandle)
+    return publicPagePath("codeforces", user.codeforcesHandle);
+  if (user.atcoderVerified && user.links?.atcoder)
+    return publicPagePath("atcoder", user.links.atcoder);
+  return null;
+}
 
 const platform = (key: LinkKey) => PLATFORMS.find((p) => p.key === key)!;
 

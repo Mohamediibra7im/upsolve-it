@@ -11,6 +11,7 @@ import { TrainingSessionsService } from './training-sessions.service';
 import { Training, TrainingSchema } from './schemas/training.schema';
 import { UserStatsModule } from '../user-stats/user-stats.module';
 import { UpsolveModule } from '../upsolve/upsolve.module';
+import { AtcoderModule } from '../atcoder/atcoder.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { UpsolveModule } from '../upsolve/upsolve.module';
     TransactionsModule,
     UserStatsModule,
     forwardRef(() => UpsolveModule),
+    AtcoderModule,
     MongooseModule.forFeature([
       { name: User.name, schema: UserSchema },
       { name: Training.name, schema: TrainingSchema },

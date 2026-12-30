@@ -1,6 +1,5 @@
 "use client";
 
-import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,24 +26,9 @@ const ConfirmDialog = ({
   problem,
   isLoading = false,
 }: ConfirmDialogProps) => {
-  const returnFocusRef = useRef<HTMLElement | null>(null);
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent
-        onOpenAutoFocus={() => {
-          returnFocusRef.current =
-            document.activeElement instanceof HTMLElement
-              ? document.activeElement
-              : null;
-        }}
-        onCloseAutoFocus={(event) => {
-          if (returnFocusRef.current?.isConnected) {
-            event.preventDefault();
-            returnFocusRef.current.focus();
-          }
-        }}
-        className="sm:max-w-md"
-      >
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="t-h2">Remove this problem?</DialogTitle>
           <DialogDescription asChild>
@@ -55,9 +39,7 @@ const ConfirmDialog = ({
               </p>
               {problem && (
                 <div className="u-panel u-panel--sunk grid gap-1 px-4 py-3 text-ink">
-                  <b className="truncate" title={problem.name}>
-                    {problem.name}
-                  </b>
+                  <b className="min-w-0 break-words">{problem.name}</b>
                   <span className="t-sm t-muted t-num">
                     Rating {problem.rating} · Contest {problem.contestId}
                   </span>

@@ -5,7 +5,9 @@ import { MongooseModule, getConnectionToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { Connection } from 'mongoose';
+import type { AddressInfo } from 'node:net';
 import request from 'supertest';
+import { WebSocket } from 'ws';
 import { configureHttpApplication } from '../src/common/http/configure-http';
 import { RoomsModule } from '../src/modules/rooms/rooms.module';
 
@@ -77,7 +79,7 @@ describe('rooms: a timed set done together', () => {
     }).compile();
     app = module.createNestApplication();
     configureHttpApplication(app, app.get(ConfigService));
-    await app.init();
+    await app.listen(0);
     db = app.get(getConnectionToken());
     await db.model('Room').init();
 
@@ -103,8 +105,38 @@ describe('rooms: a timed set done together', () => {
     await signIn();
     jest.spyOn(Date, 'now').mockImplementation(() => realNow() + ahead);
   });
+  /** One person's open page: everything its socket is sent about rooms. */
+  const sockets: WebSocket[] = [];
+  const listen = async (who: number) => {
+    const { port } = app.getHttpServer().address() as AddressInfo;
+    const ws = new WebSocket(`ws://localhost:${port}/api/presence`, {
+      headers: {
+        origin: 'http://localhost:3000',
+        cookie: `accessToken=${tokens[who]}`,
+      },
+    });
+    sockets.push(ws);
+    const got: { type?: string; code?: string }[] = [];
+    ws.on('message', (m: Buffer) => {
+      const event = JSON.parse(m.toString());
+      if (event.type === 'room') got.push(event);
+    });
+    await new Promise((resolve, reject) => {
+      ws.on('open', resolve);
+      ws.on('error', reject);
+    });
+    return got;
+  };
+  /** Waits for the nth message, well inside the second a change may take. */
+  const arrives = async (got: unknown[], count: number) => {
+    for (let i = 0; i < 50 && got.length < count; i++)
+      await new Promise((r) => setTimeout(r, 10));
+    expect(got).toHaveLength(count);
+  };
+
   afterAll(async () => {
     jest.restoreAllMocks();
+    for (const ws of sockets) ws.terminate();
     await app?.close();
     await mongo?.stop();
   });
@@ -406,6 +438,7 @@ describe('rooms: a timed set done together', () => {
     // the two still there agree: it ends for everyone, at once
     ahead += 5 * 60_000;
     await signIn();
+    await read(1); // omar's page has been open all along
     const first = (await vote(0).expect(200)).body;
     expect(first.status).toBe('running');
     expect(first.endVote.needed).toBe(2);
@@ -418,6 +451,103 @@ describe('rooms: a timed set done together', () => {
     expect(passed.endTime).toBeLessThan(passed.serverNow);
     expect(await read(2)).toMatchObject({ status: 'ended', endedBy: 'vote' });
     await vote(0).expect(409);
+  });
+
+  it('does not wait in a vote for someone who is away, and does once they are back', async () => {
+    const room = (await as(0).post('', SET).expect(201)).body.code;
+    await as(1).post(`/${room}/join`).expect(200);
+    await as(2).post(`/${room}/join`).expect(200);
+    await as(0).post(`/${room}/start`).expect(200);
+    const read = async (who: number) => (await as(who).get(`/${room}`)).body;
+    const vote = async (who: number, agree = true) =>
+      (await as(who).post(`/${room}/end-vote`, { agree }).expect(200)).body;
+    const stamp = async (who: number) =>
+      (await db.model('Room').findOne({ code: room }).lean<any>()).members[who]
+        .seenAt;
+
+    // a stamp a few seconds old is left alone, an older one is renewed
+    const first = await stamp(1);
+    ahead += 5_000;
+    await read(1);
+    expect(await stamp(1)).toBe(first);
+    ahead += 6_000;
+    await read(1);
+    expect(await stamp(1)).toBeGreaterThan(first);
+    // a stranger looking at the room is nobody's sign of life
+    await read(9);
+
+    // cf2 closes the tab; a minute of silence is not being away yet
+    ahead += 60_000;
+    await read(0);
+    await read(1);
+    expect((await vote(0)).endVote.needed).toBe(3);
+    await vote(1, false);
+
+    // the other two are still here three minutes later
+    ahead += 3 * 60_000;
+    await read(0);
+    const without = await vote(1);
+    expect(without).toMatchObject({ status: 'running' });
+    expect(without.endVote.needed).toBe(2);
+    expect((await read(0)).endVote.needed).toBe(2);
+
+    // back before it ends: the page counts three again, and two are not enough
+    expect((await read(2)).endVote.needed).toBe(3);
+    expect(await vote(0)).toMatchObject({ status: 'running' });
+    expect(await vote(2)).toMatchObject({ status: 'ended', endedBy: 'vote' });
+  });
+
+  it('passes a vote on the next read once the last person it waited for is away', async () => {
+    const room = (await as(5).post('', SET).expect(201)).body.code;
+    await as(6).post(`/${room}/join`).expect(200);
+    await as(5).post(`/${room}/start`).expect(200);
+    // cf6 was last seen two minutes before the vote is called
+    ahead += 120_000;
+    const called = await as(5).post(`/${room}/end-vote`, { agree: true });
+    expect(called.body.endVote.needed).toBe(2);
+    ahead += 40_000;
+    expect((await as(5).get(`/${room}`)).body).toMatchObject({
+      status: 'ended',
+      endedBy: 'vote',
+    });
+  });
+
+  it('tells the members, and nobody else, the moment a room changes', async () => {
+    await signIn();
+    const room = (await as(0).post('', SET).expect(201)).body.code;
+    const [host, omar, outsider] = await Promise.all([0, 1, 9].map(listen));
+    const event = { type: 'room', code: room };
+
+    await as(1).post(`/${room}/join`).expect(200);
+    await arrives(host, 1);
+    await arrives(omar, 1);
+    // only that it changed: the set and the people are read, not sent
+    expect(host[0]).toEqual(event);
+
+    await as(0).post(`/${room}/start`).expect(200);
+    await arrives(omar, 2);
+    ahead += 11_000;
+
+    const report = (solved: string[], tried: string[]) =>
+      as(1).post(`/${room}/progress`, { solved, tried }).expect(200);
+    await report([], ['1986_A']);
+    await arrives(host, 3);
+    await report(['1986_A'], []);
+    await arrives(host, 4);
+    // the same report again, or a read, is no change
+    await report(['1986_A'], []);
+    await as(1).get(`/${room}`).expect(200);
+    await as(9).get(`/${room}`).expect(200);
+
+    await as(0).post(`/${room}/end-vote`, { agree: true }).expect(200);
+    await arrives(omar, 5);
+    await as(1).post(`/${room}/leave`).expect(200);
+    await arrives(host, 6);
+
+    await new Promise((r) => setTimeout(r, 50));
+    expect(host).toHaveLength(6);
+    expect(omar).toEqual(Array(6).fill(event));
+    expect(outsider).toEqual([]);
   });
 
   it('ends by itself when everyone still in it has solved everything, or left', async () => {

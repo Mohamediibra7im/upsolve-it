@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   ArrowUpRight,
+  Bug,
   LayoutDashboard,
   LogOut,
   RefreshCw,
@@ -19,10 +20,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { openFeedback } from "@/components/features/feedback/openFeedback";
 import { cn } from "@/lib/utils";
 import { rankKey, rankName } from "@/utils/rank";
 import type { Daily } from "@/hooks/data/useDaily";
 import type { User } from "@/types/User";
+import { ThemeMenuRow } from "./ThemeSwitch";
 
 type Props = {
   user: User;
@@ -118,6 +121,13 @@ export default function AccountMenu(p: Props) {
     </DropdownMenuItem>
   );
 
+  const bugItem = (
+    <DropdownMenuItem onSelect={openFeedback} className="u-acct-item">
+      <Bug />
+      Report a bug
+    </DropdownMenuItem>
+  );
+
   const signOut = (
     <DropdownMenuItem onSelect={p.onLogout} className="u-acct-item u-acct-out">
       <LogOut />
@@ -138,7 +148,7 @@ export default function AccountMenu(p: Props) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button aria-label="Open account menu" className="u-acct-trigger">
-          <UserAvatar {...p.user} size={32} />
+          <UserAvatar {...p.user} size={30} className="rounded-sm" />
           {/* the name carries the rank: its colour, and its title for the words */}
           <b
             className="u-acct-name block max-w-32 truncate"
@@ -171,8 +181,8 @@ export default function AccountMenu(p: Props) {
                 key={i}
                 className={cn(
                   "h-2 rounded-[1px]",
-                  done ? "bg-accent" : "bg-surface-sunk",
-                  i === 6 && !done && "outline outline-1 outline-accent/60",
+                  done ? "bg-accent-ink" : "bg-surface-sunk",
+                  i === 6 && !done && "outline outline-1 outline-accent-ink",
                 )}
               />
             ))}
@@ -186,7 +196,7 @@ export default function AccountMenu(p: Props) {
             </span>
             <Link
               href="/upsolve"
-              className="-my-1 rounded-sm border border-line-strong px-2 py-1 uppercase tracking-wider text-ink-muted transition-colors hover:border-accent hover:text-ink"
+              className="-my-1 rounded-sm border border-line-strong px-2 py-1 uppercase tracking-wider text-ink-muted transition-colors hover:border-accent-ink hover:text-ink"
             >
               <b className="text-ink">{v(String(p.waiting))}</b> in queue
             </Link>
@@ -198,6 +208,8 @@ export default function AccountMenu(p: Props) {
           {codeforces}
           {adminItem}
           {syncItem}
+          {bugItem}
+          <ThemeMenuRow />
           <DropdownMenuSeparator />
           {signOut}
         </div>

@@ -39,7 +39,7 @@ export interface User {
   lastSeenAt?: string | null;
   /** The AtCoder handle in `links.atcoder` was shown to be theirs. */
   atcoderVerified: boolean;
-  /** Opt-in: true when /u/{codeforcesHandle} is visible to anyone. */
+  /** Opt-in: true when their page under /u/ is visible to anyone. */
   publicProfile?: boolean;
   displayName?: string;
   bio?: string;

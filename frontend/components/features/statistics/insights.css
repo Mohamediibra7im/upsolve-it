@@ -27,6 +27,7 @@
   flex-direction: column;
   justify-content: flex-end;
   width: 100%;
+  height: var(--size);
   border: 1px solid var(--line-strong);
   border-bottom: 0;
   background: repeating-linear-gradient(
@@ -37,10 +38,11 @@
 }
 .ins-steps__col i {
   display: block;
+  height: var(--size);
   background: var(--solved);
 }
 .ins-steps li[data-comfort] .ins-steps__col i {
-  background: var(--accent);
+  background: var(--accent-ink);
 }
 .ins-steps li[data-comfort] .ins-steps__col {
   box-shadow: 0 0 28px color-mix(in srgb, var(--accent) 30%, transparent);
@@ -53,10 +55,52 @@
 }
 .ins-steps li[data-comfort] .ins-steps__key,
 .ins-steps li[data-comfort] .ins-steps__rate {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .ins-steps figcaption {
   margin-top: 16px;
+}
+/* a phone has no width for a column each: the steps lie down, one per line */
+@media (max-width: 639px) {
+  .ins-steps ol {
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+  }
+  .ins-steps li {
+    flex: none;
+    grid-template: 18px / 36px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .ins-steps__key {
+    order: -1;
+    text-align: left;
+  }
+  .ins-steps__rate {
+    order: 1;
+    text-align: right;
+  }
+  .ins-steps__well {
+    height: 100%;
+    border-bottom: 0;
+    border-left: 1px solid var(--line-strong);
+  }
+  .ins-steps__col {
+    flex-direction: row;
+    justify-content: flex-start;
+    width: var(--size);
+    height: 100%;
+    border: 1px solid var(--line-strong);
+    border-left: 0;
+    transform-origin: left;
+    animation-name: sec-bar;
+  }
+  .ins-steps__col i {
+    width: var(--size);
+    height: 100%;
+  }
 }
 
 /* --- topics as equal tiles --- */
@@ -157,7 +201,7 @@
 .ins-lanes__track i {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--accent-ink);
 }
 
 /* --- session slots --- */

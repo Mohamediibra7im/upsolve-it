@@ -126,7 +126,7 @@ export default function History({
 
   return (
     <>
-      <div className="overflow-x-auto">
+      <div className="lg:overflow-x-auto">
         <table className="u-table">
           <thead>
             <tr>
@@ -195,13 +195,15 @@ export default function History({
                       ))}
                     </div>
                   </td>
-                  <td className="num">
+                  <td data-label="Solved" className="num">
                     {solved}/{problems.length}
                   </td>
-                  <td className="num">
+                  <td data-label="Time" className="num">
                     {minutes === null ? "-" : `${minutes}m`}
                   </td>
-                  <td className="num">{training.performance}</td>
+                  <td data-label="Performance" className="num">
+                    {training.performance}
+                  </td>
                   <td>
                     {solved === problems.length ? (
                       <Badge variant="solved">
@@ -217,7 +219,7 @@ export default function History({
                   </td>
                   <td>
                     {training._id && (
-                      <div className="flex items-center justify-end gap-3">
+                      <div className="flex items-center gap-3 lg:justify-end">
                         <Link
                           href={`/training/session/${training._id}/review`}
                           className="u-btn u-btn--sm"

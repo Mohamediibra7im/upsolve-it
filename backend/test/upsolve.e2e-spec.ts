@@ -4,6 +4,7 @@ import { MongooseModule, getConnectionToken } from '@nestjs/mongoose';
 import { Connection, Types } from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { UpsolveModule } from '../src/modules/upsolve/upsolve.module';
+import { UpsolveController } from '../src/modules/upsolve/upsolve.controller';
 import { UpsolveService } from '../src/modules/upsolve/upsolve.service';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -15,6 +16,7 @@ describe('upsolve queue against a real database', () => {
   let mongo: MongoMemoryReplSet;
   let db: Connection;
   let upsolve: UpsolveService;
+  let controller: UpsolveController;
   const problem = (contestId: number | string, index: string) => ({
     contestId,
     index,
@@ -47,12 +49,26 @@ describe('upsolve queue against a real database', () => {
     }).compile();
     db = module.get(getConnectionToken());
     upsolve = module.get(UpsolveService);
+    controller = module.get(UpsolveController);
     await db.model('UpsolvedProblem').init();
     await db.model('DismissedUpsolve').init();
   });
   afterAll(async () => {
     await db?.close();
     await mongo?.stop();
+  });
+
+  it('counts what is waiting without sending the list', async () => {
+    const user = newUser();
+    await upsolve.insertMany(user, [
+      { ...problem(1, 'A'), solvedTime: null },
+      { ...problem(2, 'B'), solvedTime: null },
+      { ...problem(3, 'C'), solvedTime: 5 },
+    ]);
+    await upsolve.insertMany(newUser(), [problem(4, 'D')]);
+    expect(await controller.waiting({ _id: user } as never)).toEqual({
+      waiting: 2,
+    });
   });
 
   it('adopts records from before problems carried a judge', async () => {
@@ -163,7 +179,7 @@ describe('upsolve queue against a real database', () => {
       name: 'Mathematical Problem',
       rating: 1400,
       tags: ['dp'],
-      url: 'https://codeforces.com/problemset/problem/1986/D',
+      url: 'https://codeforces.com/contest/1986/problem/D',
       source: 'manual',
     });
     await expect(
@@ -437,6 +453,45 @@ describe('upsolve queue against a real database', () => {
       expect(
         fetchMock.mock.calls.some(([url]) => String(url).includes('kenkoooo')),
       ).toBe(false);
+    });
+  });
+
+  it('remembers whether a problem was met in a session or in a contest', async () => {
+    const user = newUser();
+    const at = Date.now() / 1000 - 86_400;
+    const contestDay = [
+      { index: 'A', name: 'Lost in the contest', contestId: 1996 },
+      { index: 'D', name: 'Met in a session first', contestId: 1986 },
+    ].map((p) => ({
+      creationTimeSeconds: at,
+      verdict: 'WRONG_ANSWER',
+      problem: p,
+      author: { participantType: 'CONTESTANT' },
+    }));
+    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+      json: async () => ({ status: 'OK', result: contestDay }),
+    } as Response);
+
+    // what a finished session sends
+    await controller.add({ _id: user } as never, [problem(1986, 'D')]);
+    await upsolve.syncFromCodeforces(user, 'someone');
+    await upsolve.addByUrl(
+      user,
+      'https://codeforces.com/problemset/problem/4/A',
+    );
+    fetchMock.mockRestore();
+
+    const list = await upsolve.list(user);
+    expect(
+      Object.fromEntries(
+        list.map((p) => [`${p.contestId}${p.index}`, [p.source, p.origin]]),
+      ),
+    ).toEqual({
+      '1986D': ['failed', 'session'],
+      // the next problem of that contest, never tried
+      '1986A': ['unattempted', 'contest'],
+      '1996A': ['failed', 'contest'],
+      '4A': ['manual', undefined],
     });
   });
 

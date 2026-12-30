@@ -10,6 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { User, type UserDocument } from '../auth/schemas/user.schema';
 import type { TrainingProblemDto } from '../trainings/dto/create-training.dto';
+import { PresenceService } from '../presence/presence.service';
 import { makeProblemId } from '../trainings/utils/problem-ids';
 import type { CreateRoomDto, RoomProgressDto } from './dto/room.dto';
 import {
@@ -24,6 +25,15 @@ const PROGRESS_GRACE_MS = 2 * 60_000;
 const VOTE_WINDOW_MS = 60_000;
 /** How long the person who called a vote waits before calling another. */
 const VOTE_COOLDOWN_MS = 5 * 60_000;
+/** A member's page reads the room again and again; a stamp this fresh is not written over. */
+const SEEN_EVERY_MS = 10_000;
+/**
+ * A member who has not read the room for this long is away: the tab is closed
+ * or asleep. Longer than the minute browsers may hold a background tab's
+ * timers, so someone solving in another tab still counts, and longer than a
+ * vote, so whoever answered one is counted until it is over.
+ */
+const AWAY_AFTER_MS = 150_000;
 
 const CODE_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const CODE_PATTERN = /^[a-z0-9]{8}$/;
@@ -49,6 +59,11 @@ const isRunning = (room: StoredRoom, now: number) =>
 /** A vote is only alive for its window; after that it is as if it was never called. */
 const activeVote = (room: StoredRoom, now: number) =>
   room.endVote && now < room.endVote.at + VOTE_WINDOW_MS ? room.endVote : null;
+/** Who a vote waits for: everyone who has not left and is not away. */
+const voters = (room: StoredRoom, now: number) =>
+  room.members.filter(
+    (m) => !m.leftAt && now - (m.seenAt ?? now) < AWAY_AFTER_MS,
+  );
 const notRunning = () => new ConflictException('This room is not running.');
 const lastSolve = (m: RoomMember) =>
   Math.max(0, ...Object.values(m.solvedAt ?? {}));
@@ -58,6 +73,7 @@ export class RoomsService {
   constructor(
     @InjectModel(Room.name) private readonly rooms: Model<Room>,
     @InjectModel(User.name) private readonly users: Model<User>,
+    private readonly presence: PresenceService,
   ) {}
 
   async create(body: CreateRoomDto, user: UserDocument) {
@@ -85,13 +101,47 @@ export class RoomsService {
       ...(JSON.parse(JSON.stringify(body)) as CreateRoomDto),
       code,
       host: user._id,
-      members: [{ user: user._id, joinedAt: Date.now() }],
+      members: [{ user: user._id, joinedAt: Date.now(), seenAt: Date.now() }],
     });
     return { code };
   }
 
   async get(code: string, user: UserDocument) {
-    return this.view(await this.load(code), user);
+    const room = await this.seen(await this.load(code), user);
+    // Someone going away can be what a running vote was waiting for.
+    if (!activeVote(room, Date.now())) return this.view(room, user);
+    const after = await this.settle(code);
+    if (after.endedBy && !room.endedBy) this.changed(after);
+    return this.view(after, user);
+  }
+
+  /** Notes that this member's page is open. Reads by anyone else change nothing. */
+  private async seen(room: StoredRoom, user: UserDocument) {
+    const now = Date.now();
+    const me = room.members.find(isUser(user));
+    if (
+      !me ||
+      now - (me.seenAt ?? 0) < SEEN_EVERY_MS ||
+      !['lobby', 'running'].includes(statusAt(room, now))
+    )
+      return room;
+    await this.rooms.updateOne(
+      { _id: room._id, 'members.user': user._id },
+      { $set: { 'members.$.seenAt': now } },
+    );
+    me.seenAt = now;
+    return room;
+  }
+
+  /**
+   * Tells the members' open pages to read the room again. Only that it
+   * changed is sent: what each of them may see is decided when they read it.
+   */
+  private changed(room: StoredRoom) {
+    this.presence.send(
+      room.members.map((m) => String(m.user)),
+      { type: 'room', code: room.code },
+    );
   }
 
   async join(code: string, user: UserDocument): Promise<unknown> {
@@ -108,12 +158,22 @@ export class RoomsService {
           'members.user': { $ne: user._id },
           [`members.${MAX_MEMBERS - 1}`]: { $exists: false },
         },
-        { $push: { members: { user: user._id, joinedAt: Date.now() } } },
+        {
+          $push: {
+            members: {
+              user: user._id,
+              joinedAt: Date.now(),
+              seenAt: Date.now(),
+            },
+          },
+        },
         { returnDocument: 'after' },
       )
       .lean();
     // Nothing matched: the room changed since it was read, so look again.
-    return joined ? this.view(joined, user) : this.join(code, user);
+    if (!joined) return this.join(code, user);
+    this.changed(joined);
+    return this.view(joined, user);
   }
 
   async start(code: string, user: UserDocument) {
@@ -135,6 +195,7 @@ export class RoomsService {
       )
       .lean();
     if (!started) throw notOpen(room);
+    this.changed(started);
     return this.view(started, user);
   }
 
@@ -156,12 +217,14 @@ export class RoomsService {
       ...new Set(ids.filter((id) => known.has(id))),
     ];
     const fresh = mine(body.solved).filter((id) => !me.solved.includes(id));
+    const tried = mine(body.tried);
     await this.rooms.updateOne(
       { _id: room._id, 'members.user': user._id },
       {
         $addToSet: { 'members.$.solved': { $each: fresh } },
         $set: {
-          'members.$.tried': mine(body.tried),
+          'members.$.tried': tried,
+          'members.$.seenAt': now,
           ...Object.fromEntries(
             fresh.map((id) => [`members.$.solvedAt.${id}`, now]),
           ),
@@ -169,7 +232,8 @@ export class RoomsService {
       },
     );
     // that solve may have been the last one anyone had left
-    if (fresh.length) await this.settle(code);
+    if (fresh.length) this.changed(await this.settle(code));
+    else if (tried.join() !== me.tried.join()) this.changed(room);
     return { ok: true };
   }
 
@@ -177,17 +241,15 @@ export class RoomsService {
    * A vote to end the room for everyone, the way a team surrenders: nobody
    * ends it alone. `agree` calls the vote when none is running and agrees to
    * it otherwise; one "keep going" stops it. It passes when everyone still in
-   * the room has agreed inside the window.
-   * ponytail: someone whose tab is closed still counts as in the room, so
-   * they hold a vote back until they leave or the clock ends. A `seenAt`
-   * stamp on each read of the room would let the vote skip them.
+   * the room has agreed inside the window. Someone who is away is not waited
+   * for, and counts again if they come back while it runs.
    */
   async endVote(
     code: string,
     agree: boolean,
     user: UserDocument,
   ): Promise<unknown> {
-    const room = await this.load(code);
+    const room = await this.seen(await this.load(code), user);
     const me = room.members.find(isUser(user));
     if (!me) throw new ForbiddenException('You are not in this room.');
     const now = Date.now();
@@ -231,22 +293,25 @@ export class RoomsService {
       // Someone else called in the same moment: agree to theirs.
       if (!called.modifiedCount) return this.endVote(code, agree, user);
     }
-    return this.view(await this.settle(code), user);
+    const after = await this.settle(code);
+    this.changed(after);
+    return this.view(after, user);
   }
 
   async leave(code: string, user: UserDocument) {
     const room = await this.load(code);
     const now = Date.now();
-    if (room.status === 'lobby')
+    if (room.status === 'lobby') {
       await this.rooms.updateOne(
         { _id: room._id, status: 'lobby' },
         room.host.equals(user._id)
           ? { $set: { status: 'closed' } }
           : { $pull: { members: { user: user._id } } },
       );
-    // Once started, everyone stays in the standings: leaving only stops
-    // that person's line, and they no longer count in a vote.
-    else if (isRunning(room, now)) {
+      this.changed(await this.load(code));
+    } else if (isRunning(room, now)) {
+      // Once started, everyone stays in the standings: leaving only stops
+      // that person's line, and they no longer count in a vote.
       await this.rooms.updateOne(
         {
           _id: room._id,
@@ -254,14 +319,14 @@ export class RoomsService {
         },
         { $set: { 'members.$.leftAt': now } },
       );
-      await this.settle(code);
+      this.changed(await this.settle(code));
     }
     return { ok: true };
   }
 
   /**
    * Ends a running room early once nothing is left to wait for: a vote that
-   * everyone still in it agreed to, everything solved by all of them, or
+   * everyone it waits for agreed to, everything solved by all of them, or
    * nobody left. Gives the room as it then is.
    */
   private async settle(code: string): Promise<StoredRoom> {
@@ -270,10 +335,13 @@ export class RoomsService {
     if (!isRunning(room, now)) return room;
     const present = room.members.filter((m) => !m.leftAt);
     const vote = activeVote(room, now);
+    const waitedFor = voters(room, now);
     const ids = room.problems.map(problemId);
     const endedBy: EndedBy | null = !present.length
       ? 'left'
-      : vote && present.every((m) => vote.yes.includes(String(m.user)))
+      : vote &&
+          waitedFor.length > 0 &&
+          waitedFor.every((m) => vote.yes.includes(String(m.user)))
         ? 'vote'
         : present.every((m) => ids.every((id) => m.solved.includes(id)))
           ? 'solved'
@@ -326,6 +394,7 @@ export class RoomsService {
     const isMember = Boolean(me);
     const vote =
       isMember && status === 'running' ? activeVote(room, now) : null;
+    const waitedFor = voters(room, now).map((m) => String(m.user));
     const voteAgainAt = (me?.calledVoteAt ?? 0) + VOTE_COOLDOWN_MS;
     return {
       code: room.code,
@@ -346,9 +415,10 @@ export class RoomsService {
         by: vote.by,
         byName: person(new Types.ObjectId(vote.by)).name,
         endsAt: vote.at + VOTE_WINDOW_MS,
-        yes: vote.yes,
-        /** How many have to agree: everyone still in the room. */
-        needed: room.members.filter((m) => !m.leftAt).length,
+        // whoever agreed and then left is in neither count
+        yes: vote.yes.filter((id) => waitedFor.includes(id)),
+        /** How many have to agree: everyone who has not left and is not away. */
+        needed: waitedFor.length,
       },
       /** When the caller may call a vote again, while they still have to wait. */
       voteAgainAt: voteAgainAt > now ? voteAgainAt : null,

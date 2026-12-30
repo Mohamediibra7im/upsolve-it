@@ -29,7 +29,7 @@ export const PUBLIC_PAGES = {
   "/problems": {
     title: "Problems",
     description:
-      "Browse Codeforces and AtCoder problems in one list: filter by judge, rating range and topic, search by name or id, and open any problem on its own judge.",
+      "Browse Codeforces and AtCoder problems in one list: filter by judge, rating range and topic, search by name or id, and solve any problem right here or on its own judge.",
   },
   "/topics": {
     title: "Topics",
@@ -64,7 +64,7 @@ export const PUBLIC_PAGES = {
   "/contact": {
     title: "Contact",
     description:
-      "How to reach the people behind Upsolve It: report a bug on GitHub, talk to the HNU - FCSIT ICPC Community, contact the maintainer, or report a security problem privately.",
+      "How to reach the people behind Upsolve It: write to them right there, report a bug on GitHub, talk to the HNU - FCSIT ICPC Community, contact the maintainer, or report a security problem privately.",
   },
   "/privacy": {
     title: "Privacy Policy",
@@ -93,6 +93,11 @@ export const PUBLIC_PAGES = {
 
 export type PublicPagePath = keyof typeof PUBLIC_PAGES;
 
+/** The site's main share image, app/opengraph-image.tsx. */
+const mainImage = (alt: string) => [
+  { url: "/opengraph-image", width: 1200, height: 630, alt },
+];
+
 /** Canonical URL and copy for a public page. Its share image is the
  *  opengraph-image.tsx beside the page, which Next adds to the tags itself. */
 export function publicPageMetadata(path: PublicPagePath): Metadata {
@@ -102,10 +107,7 @@ export function publicPageMetadata(path: PublicPagePath): Metadata {
   // The home page's image is app/opengraph-image.tsx, one level above the
   // page, and a page's own openGraph replaces what its parents set. So the
   // home page names it. Every other page has its image beside it.
-  const images =
-    path === "/"
-      ? [{ url: "/opengraph-image", width: 1200, height: 630, alt: title }]
-      : undefined;
+  const images = path === "/" ? mainImage(title) : undefined;
   return {
     title: { absolute: title },
     description: page.description,
@@ -139,14 +141,15 @@ export function publicPageMetadata(path: PublicPagePath): Metadata {
   };
 }
 
-/** Share tags for a non-indexed app, auth or admin page, paired with the
- *  opengraph-image.tsx beside it. */
+/** Share tags for a non-indexed app, auth or admin page. It shows the site's
+ *  main image: drawing one costs the server, and these pages are rarely shared. */
 export function appPageMetadata(
   path: string,
   { title, description }: { title: string; description: string },
 ): Metadata {
   const socialTitle = `${title} | ${SITE_NAME}`;
   const url = new URL(path, SITE_URL).toString();
+  const images = mainImage(socialTitle);
   return {
     title,
     description,
@@ -157,11 +160,13 @@ export function appPageMetadata(
       siteName: SITE_NAME,
       locale: "en_US",
       type: "website",
+      images,
     },
     twitter: {
       card: "summary_large_image",
       title: socialTitle,
       description,
+      images,
     },
     robots: NO_INDEX_ROBOTS,
   };

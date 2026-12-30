@@ -86,10 +86,10 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
             are friends with.
           </>,
           <>
-            <B>Your rooms.</B> When you train in a room: who joined, and what
-            each person tried and solved there. A room is deleted two days after
-            it was opened. The session you ran in it stays in your training
-            history.
+            <B>Your rooms.</B> When you train in a room: who joined, when each
+            person last had it open, and what they tried and solved there. A
+            room is deleted two days after it was opened. The session you ran in
+            it stays in your training history.
           </>,
           <>
             <B>When you were last online.</B> Whether you are online right now
@@ -99,7 +99,13 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
             <B>Your sign-ins.</B> For each browser you sign in from: a hashed
             session token, the IP address and a short description of the
             browser. Each one is removed when it expires, seven days after its
-            last use.
+            last use. The audit log also keeps each sign-in, and each wrong
+            password on your account, with the IP address it came from. What was
+            typed is never kept.
+          </>,
+          <>
+            <B>What you write to us.</B> The message, the page you sent it from,
+            and your account or the email address you leave.
           </>,
         ]}
       />
@@ -148,14 +154,16 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           </>,
           <>
             <B>Everyone, only if you say so.</B> A public profile is off until
-            you switch it on in Settings, and it needs a verified Codeforces
-            handle. It shows your handle, rating, the name, bio and links you
-            wrote, your training totals and your activity. Switch it off and the
-            page is gone.
+            you switch it on in Settings, and it needs a verified Codeforces or
+            AtCoder handle, which is also its address. It shows that handle,
+            your Codeforces rating if that handle is the verified one, the name,
+            bio and links you wrote, your training totals and your activity.
+            Switch it off and the page is gone.
           </>,
           <>
             <B>Administrators.</B> The people who run the site can see accounts,
-            with the account email and when it was last online, and their
+            with the account email, when it was last online, where it is signed
+            in and what the audit log says about it, and their sessions and
             statistics to keep the service working. Their own actions are
             recorded in an audit log. They cannot see your password.
           </>,
@@ -201,9 +209,10 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         <p>
           Your browser also keeps a few things on your own device so the site
           feels quick: a copy of your profile, the session you are in the middle
-          of, the code you write in the workspace, and small choices such as an
-          announcement you closed. Signing out removes the copy of your profile;
-          clearing your browser data removes the rest.
+          of, the code you write in the workspace, and small choices such as the
+          light or dark theme and an announcement you closed. Signing out
+          removes the copy of your profile; clearing your browser data removes
+          the rest.
         </p>
       </>
     ),
@@ -290,7 +299,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         <p>
           Two things stay after that. The audit log keeps its lines about the
           account (sign-ins with their IP address, friend requests and the
-          deletion itself), so abuse can still be looked into. And a room you
+          deletion itself), so abuse can still be looked into; each line is
+          deleted a year after it was written at the latest. And a room you
           trained in keeps your line, named &ldquo;Deleted account&rdquo;, until
           the room is removed two days after it opened.
         </p>

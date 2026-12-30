@@ -2,29 +2,25 @@ import useSWR, { mutate as mutateSwr } from "swr";
 import { apiClient, apiFetcher } from "@/lib/apiClient";
 import type { Announcement, AnnouncementInput } from "@/types/Announcement";
 
-interface AdminAnnouncementsResponse {
-  announcements: Announcement[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
 const BASE = "/api/admin/announcements";
+/** The most the API gives at a time. */
+const LIMIT = 100;
 
-export function useAdminAnnouncements(limit: number, offset: number) {
-  const { data, error, isLoading, mutate } = useSWR<AdminAnnouncementsResponse>(
-    `${BASE}?limit=${limit}&offset=${offset}`,
-    apiFetcher,
-  );
-
-  return {
-    announcements: data?.announcements ?? [],
-    total: data?.total ?? 0,
-    isLoading,
-    isError: error,
-    mutate,
-  };
+/** Every announcement there is, however many requests that takes. */
+async function readAll(url: string) {
+  const all: Announcement[] = [];
+  for (;;) {
+    const { announcements, total } = await apiFetcher<{
+      announcements: Announcement[];
+      total: number;
+    }>(`${url}?limit=${LIMIT}&offset=${all.length}`);
+    all.push(...announcements);
+    if (!announcements.length || all.length >= total) return all;
+  }
 }
+
+export const useAdminAnnouncements = () =>
+  useSWR(BASE, readAll, { revalidateOnFocus: false });
 
 /** The bar asks again, so the admin sees the change without a reload. */
 const refreshBar = () =>
@@ -38,6 +34,12 @@ export async function saveAnnouncement(input: AnnouncementInput, id?: string) {
   await (id
     ? apiClient.put(`${BASE}/${id}`, input)
     : apiClient.post(BASE, input));
+  await refreshBar();
+}
+
+/** Puts it up or takes it down, and leaves its text as it is. */
+export async function publishAnnouncement(id: string, published: boolean) {
+  await apiClient.patch(`${BASE}/${id}/published`, { published });
   await refreshBar();
 }
 

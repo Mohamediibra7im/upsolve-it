@@ -66,11 +66,11 @@ Pick a mode on the training page and its lane opens with everything it needs. Se
 - **Solve workspace**: Read the statement, write code, and run it on the samples without leaving the site. Languages: C++ 20, C++ 17, Python, Java, Go and TypeScript. Code runs in an outside sandbox service, never on the API. Submitting still happens on the judge. `/try` shows it with no account.
 - **Daily problem and streak**: One Codeforces and one AtCoder problem a day, the same for everyone. Solve either one that UTC day to keep your streak.
 - **Rooms**: Up to 8 people train on the same set with one shared clock and live standings.
-- **Problem catalogue and contest calendar**: Public pages that list Codeforces and AtCoder problems (`/problems`, `/topics`) and every upcoming round (`/contests`).
+- **Problem catalogue and contest calendar**: Public pages that list Codeforces and AtCoder problems (`/problems`, `/topics`), open any of them in the site’s own editor, and list every upcoming round (`/contests`).
 
 ### Profiles
 - **Your profile**: Display name, bio, links (GitHub, LinkedIn, website and more), and a generated avatar picked from [glyph-avatar](https://github.com/nilbuild/glyph-avatar) or your Codeforces photo. Account, email, privacy, and session controls live on a separate **Settings** page.
-- **Public profile (`/u/<handle>`)**: Opt-in and only for verified handles. Shows your identity, rating, training stats, and a 53-week activity heatmap, with its own share image.
+- **Public profile (`/u/<handle>`, or `/u/atcoder/<handle>`)**: Opt-in and only for verified handles. Shows your identity, rating, training stats, and a 53-week activity heatmap, with its own share image.
 
 ### Analytics, Streaks & Friends
 - **Dashboard & Statistics**: Activity heatmap, training and upsolve streaks, 7-day consistency score, performance charts, per-mode breakdowns, session history, and weakness detection.
@@ -81,7 +81,8 @@ Pick a mode on the training page and its lane opens with everything it needs. Se
 - **Accounts**: An account has its own username and email, confirmed by a 6-digit emailed code. Password reset uses an emailed code too.
 - **Handle Ownership Verification**: An expiring code placed in the *First name* field of your Codeforces profile, or the *Affiliation* field of your AtCoder profile, proves a handle is yours. The Codeforces proof also resets the password of an account with no confirmed email.
 - **Hardened HTTP Layer**: Helmet CSP, exact-origin CORS allowlist (no wildcard preview origins), global DTO whitelist validation, Zod startup env validation, and per-endpoint rate limiting (`X-RateLimit-*` & `Retry-After` headers).
-- **Admin Console (`/admin`)**: User directory, role management, account lock/unlock, single & batch Codeforces profile sync, user stats inspection, and structured audit logs.
+- **Admin Console (`/admin`)**: Five areas. *Today*: what needs a look and how the site is used. *People*: search, one page per account, roles, locks, sign-ins, stuck sign-ups and security. *Training*: sessions (end one, the chosen ones or all left open), rooms, the daily problem and which problems people fail. *Messages*: announcements, weekly reminders and feedback. *System*: health and the audit log, with how long it is kept (7 days to a year). On a phone every row is a card.
+- **Feedback**: Anyone can write from any page (footer, account menu, `/contact`); messages land in the admin area, and one address may send five an hour.
 - **Announcements**: Admins write an announcement with an optional start and end time and a call to action; every live one takes its turn in a bar under the menu, for visitors, members, or both, and its title opens the whole message. Each change is audit-logged.
 
 ---
@@ -90,16 +91,16 @@ Pick a mode on the training page and its lane opens with everything it needs. Se
 
 | Area | Routes |
 | --- | --- |
-| **Public** | `/` landing, `/modes`, `/ladder`, `/how-it-works`, `/faq`, `/about`, `/contact`, `/problems`, `/topics`, `/contests`, `/try`, `/u/<handle>`, `/privacy`, `/terms` |
+| **Public** | `/` landing, `/modes`, `/ladder`, `/how-it-works`, `/faq`, `/about`, `/contact`, `/problems`, `/problems/<judge>/<contest>/<index>` (one problem in the editor), `/topics`, `/contests`, `/try`, `/u/<handle>`, `/u/atcoder/<handle>`, `/privacy`, `/terms` |
 | **Account** | `/login`, `/signup`, `/reset-password`, `/email` (reminder links) |
 | **App** | `/dashboard`, `/training`, `/training/reviews`, `/upsolve`, `/daily`, `/room/<code>`, `/statistics`, `/friends`, `/profile`, `/settings` |
-| **Admin** | `/admin/dashboard`, `/admin/users`, `/admin/announcements`, `/admin/logs` |
+| **Admin** | `/admin/dashboard`, `/admin/users`, `/admin/users/<id>`, `/admin/stuck`, `/admin/security`, `/admin/sessions`, `/admin/rooms`, `/admin/daily`, `/admin/problems`, `/admin/announcements`, `/admin/reminders`, `/admin/feedback`, `/admin/health`, `/admin/logs` |
 
-Every public page has its own metadata and a generated share image (`opengraph-image.tsx`, one shared template in `frontend/lib/og.tsx`).
+Every public page has its own metadata and a generated share image (`opengraph-image.tsx`, one shared template in `frontend/lib/og.tsx`). Pages behind an account, and every other page search engines are told to skip, use the site's main image.
 
 ### Design System
 
-The interface is one dark theme, "Track": a black ground, a single volt accent, uppercase condensed headings (Barlow Condensed), Barlow for text, and JetBrains Mono for numbers. Tokens and the `u-*` component classes live in [`frontend/app/globals.css`](frontend/app/globals.css); small React pieces are in [`frontend/components/ui/kit.tsx`](frontend/components/ui/kit.tsx). Navigation is a top bar on every screen, with a full-screen menu on phones.
+The interface is one design, "Track": a black ground (or a chalk one in the light theme), a single volt accent, uppercase condensed headings (Barlow Condensed), Barlow for text, and JetBrains Mono for numbers. Tokens and the `u-*` component classes live in [`frontend/app/globals.css`](frontend/app/globals.css); small React pieces are in [`frontend/components/ui/kit.tsx`](frontend/components/ui/kit.tsx). Navigation is a top bar on every screen, with a full-screen menu on phones.
 
 ---
 
@@ -139,10 +140,11 @@ In production, the browser only talks to one origin. Next.js rewrites `/api/*` t
 upsolve-it/
 ├── frontend/
 │   ├── app/
-│   │   ├── (marketing)/     # Landing, /modes, /ladder, /how-it-works, /faq, /about, /contact, /problems, /topics, /contests, /try, /u/[handle], /email, /privacy, /terms
+│   │   ├── (marketing)/     # Landing, /modes, /ladder, /how-it-works, /faq, /about, /contact, /problems, /topics, /contests, /try, /u/[handle], /u/atcoder/[handle], /email, /privacy, /terms
+│   │   ├── (solve)/         # /problems/[judge]/[contestId]/[index]: one problem in the editor
 │   │   ├── (auth)/          # /login, /signup, /reset-password
 │   │   ├── (main)/          # /dashboard, /training, /upsolve, /daily, /room/[code], /statistics, /friends, /profile, /settings
-│   │   ├── admin/           # /admin/dashboard, /admin/users, /admin/announcements, /admin/logs
+│   │   ├── admin/           # /admin/*: today, people, training, messages, system
 │   │   └── api/             # /api/profile-image avatar validation proxy
 │   ├── components/          # Feature modules, shared widgets, layout shell, UI primitives
 │   ├── hooks/               # SWR data, auth, training, social, and admin hooks
@@ -170,7 +172,8 @@ upsolve-it/
 │           ├── friends/         # Friend requests & friend stats
 │           ├── public-profile/  # Opt-in public profiles for verified handles
 │           ├── announcements/   # Admin-written announcements shown in a bar
-│           ├── admin/           # User management, batch sync & platform metrics
+│           ├── admin/           # User management, batch sync & what each admin page shows (`pages/`)
+│           ├── feedback/        # Messages people send from the site
 │           ├── audit-logs/      # Administrative & security event trail
 │           └── health/          # /api/health, /ready, /live probes
 ├── Dockerfile
@@ -275,7 +278,6 @@ cd frontend && npm ci && npm run dev
 | `CORS_ORIGINS` | No | - | Comma-separated list of additional exact `http(s)://` origins |
 | `JWT_EXPIRATION` / `JWT_REFRESH_EXPIRATION` | No | `15m` / `7d` | Token lifetimes |
 | `SMTP_EMAIL` / `SMTP_PASSWORD` | No | - | Gmail SMTP credentials enabling weekly upsolve reminder emails |
-| `SWAGGER_USER` / `SWAGGER_PASSWORD` | No | - | Optional HTTP Basic Auth credentials protecting `/docs` and `/docs-json` |
 | `CODEFORCES_API_BASE` | No | `https://codeforces.com/api` | Codeforces API base URL |
 | `CODEFORCES_API_KEY` / `CODEFORCES_API_SECRET` | No | - | Optional Codeforces API credentials |
 | `ONLINECOMPILER_API_KEY` | Production only | - | Key for the sandbox that runs code in the solve workspace ([onlinecompiler.io](https://onlinecompiler.io)). Without it, development uses the service's small public allowance, and in production every run answers `503` |
@@ -297,28 +299,29 @@ cd frontend && npm ci && npm run dev
 
 ## API Overview
 
-All API endpoints are served under `/api`, and interactive OpenAPI documentation is available at `/docs`.
+All API endpoints are served under `/api`, and interactive OpenAPI documentation is available at `/docs` in development.
 
 | Prefix | Responsibilities |
 | --- | --- |
 | `/api/auth` | Registration, email confirmation, login, refresh token rotation, logout, connecting & verifying Codeforces and AtCoder handles, profile sync, password reset |
 | `/api/trainings` | Historical training CRUD |
-| `/api/training-sessions` | Active session creation, problem timers, live Codeforces sync, session completion & reviews |
+| `/api/training-sessions` | Active session creation, problem timers, live Codeforces sync, session completion, a re-check for late AtCoder results (`POST /api/training-sessions/recheck`) & reviews |
 | `/api/levels` | 110 seeded canonical training levels |
 | `/api/upsolve` | Upsolve list CRUD, dismissal tracking, Codeforces & AtCoder contest/status sync (`POST /api/upsolve/sync`) and the re-solve schedule |
 | `/api/daily` | One problem of the day per judge and the streak kept by solving one each day |
 | `/api/rooms` | Rooms: create, join, start, report progress, vote to end, leave |
-| `/api/presence` | WebSocket: who is online, pushed to that account's friends and to admins |
+| `/api/presence` | WebSocket: who is online, pushed to that account’s friends and to admins, and word to the members of a room that it changed |
 | `/api/problems` | Public problem catalogue and topic list, and a problem's statement and samples |
 | `/api/run` | Runs a user's code on sample inputs in an outside sandbox (`/api/run/try` is the public version) |
 | `/api/atcoder` | AtCoder problems for training sets and the caller's own AtCoder submissions |
 | `/api/contests` | Upcoming Codeforces and AtCoder rounds (public) |
 | `/api/reminders` | Weekly email subscription status, opt-in/out & signed link redemption (`POST /api/reminders/redeem`) |
 | `/api/users/me/*` | Streaks & consistency (`/streaks`), weak-topic analysis (`/weaknesses`), profile editing (`PATCH /profile`) and deleting your own account (`POST /delete`) |
-| `/api/public-profile` | Public profile by handle (opt-in, verified handles only) and your own visibility setting |
+| `/api/public-profile` | Public profile by Codeforces handle, or `atcoder/<handle>` (opt-in, verified handles only) and your own visibility setting |
 | `/api/announcements` | The announcements currently on show (`GET /current`) |
 | `/api/friends` | Friend requests lifecycle, friend list & friend statistics |
-| `/api/admin` | Platform stats, user search/roles/lock/unlock, batch CF sync, announcements & audit logs |
+| `/api/admin` | One endpoint per admin page (`/today`, `/users`, `/stuck`, `/security`, `/sessions`, `/rooms`, `/daily`, `/problems`, `/reminders`, `/feedback`, `/health`), user roles/lock/unlock, batch CF sync, announcements & audit logs |
+| `/api/feedback` | Takes a message from anyone (`POST`, five an hour per address) |
 | `/api/health` | Liveness (`/live`), readiness (`/ready`) & combined health checks (exempt from rate limits) |
 
 ---
@@ -364,9 +367,73 @@ The site runs on our own server with Docker Compose. [`Dockerfile`](Dockerfile) 
 | `web` | `node frontend/server.js` | `127.0.0.1:3010`, behind the server's nginx (HTTPS) |
 | `api` | `node backend/dist/main` | Private: only `web` can reach it |
 
-Run exactly one `api`: login limits and the weekly reminder timer live in its memory. Its settings are in `.env.api` on the server, which is never committed. nginx must send `X-Forwarded-For $remote_addr`, or every visitor shares one login limit.
+Each container may use 1 GB of memory and keeps 30 MB of logs, because the server runs other sites too.
 
-[`deploy/deploy.sh`](deploy/deploy.sh) pulls `main`, builds, restarts, and goes back to the previous image if the new one is not healthy. The server runs its own copy, so after changing the script install it again:
+Run exactly one `api`: login limits and the weekly reminder timer live in its memory. Its settings are in `.env.api` on the server, which is never committed. nginx must send `X-Forwarded-For $remote_addr`, or every visitor shares one login limit. It must also let the live socket through, or online status stays off and rooms only update every 4 seconds:
+
+```nginx
+location = /api/presence {
+    proxy_pass http://127.0.0.1:3010;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 1h;
+}
+```
+
+To check it, open a WebSocket to `/api/presence` without a session: the answer is 401, and 404 means nginx dropped the `Upgrade` header.
+
+nginx also holds back anyone who reads the problem list like a machine. Every mix of filters there is another page, and `robots.txt` only stops crawlers that ask. The first line goes above `server {`:
+
+```nginx
+limit_req_zone $binary_remote_addr zone=upsolve_problems:10m rate=5r/s;
+
+location /problems {
+    limit_req zone=upsolve_problems burst=60 nodelay;
+    limit_req_status 429;
+    proxy_pass http://127.0.0.1:3010;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+Optional: `web` passes every `/api` call on to `api`, and nginx can do that itself. Publish the API to the server alone, in a `compose.override.yaml` beside `compose.yaml` (Git ignores it, and a deploy keeps it). Check first that nothing uses the port: `ss -ltn | grep 3011` prints nothing.
+
+```yaml
+services:
+  api:
+    ports: ["127.0.0.1:3011:3000"]
+```
+
+Then send `/api/presence` above to port 3011 as well, and add:
+
+```nginx
+location /api/ {
+    proxy_pass http://127.0.0.1:3011;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    gzip on;
+    gzip_proxied any;
+    gzip_types application/json;
+}
+
+# The one address under /api that the web app answers.
+location = /api/profile-image {
+    proxy_pass http://127.0.0.1:3010;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+GitHub Actions builds the image and pushes it to `ghcr.io/mohamediibra7im/upsolve-it`, tagged with the commit. The package has to be public, because the server pulls it without an account. It holds no secrets: `.env` files never enter the image.
+
+[`deploy/deploy.sh`](deploy/deploy.sh) pulls `main` and the image of that commit, restarts, and goes back to the previous image if the new one is not healthy. The server runs its own copy, so after changing the script install it again:
 
 ```bash
 sudo install -m 755 deploy/deploy.sh /usr/local/sbin/deploy-upsolve
@@ -378,7 +445,8 @@ sudo install -m 755 deploy/deploy.sh /usr/local/sbin/deploy-upsolve
 
 1. **`frontend` job**: `npm ci`, `npm run lint`, `npm test -- --runInBand`, `tsc --noEmit`, and `npm run build`.
 2. **`backend` job**: `npm ci`, `npm run lint`, `npm test -- --runInBand`, `npm run test:e2e -- --runInBand`, `npm run typecheck`, and `npm run build`.
-3. **`deploy` job**: On pushes to `main`, runs `deploy/deploy.sh` on the server over SSH once both jobs pass. It needs the repository secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` and `DEPLOY_TARGET` (`user@host`).
+3. **`image` job**: On pushes to `main`, once both jobs pass, builds the image and pushes it to the GitHub container registry.
+4. **`deploy` job**: Runs `deploy/deploy.sh` on the server over SSH. It needs the repository secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` and `DEPLOY_TARGET` (`user@host`).
 
 `npm audit --audit-level=moderate` runs in both jobs on pushes to `main` and in the weekly run, not on pull requests, so a new advisory never fails a contributor's change.
 

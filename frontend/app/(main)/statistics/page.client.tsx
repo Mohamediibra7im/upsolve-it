@@ -191,8 +191,8 @@ export default function StatisticsPage() {
               Difficulty ladder
             </h2>
             <p className="t-sm t-muted">
-              Column height is how often you met a rating; the lit part is how
-              often you solved it.
+              Each bar is how often you met a rating; the lit part is how often
+              you solved it.
             </p>
             <div className="mt-6">
               <RatingSteps steps={steps} comfort={comfort} />

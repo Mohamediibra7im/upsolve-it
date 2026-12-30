@@ -4,6 +4,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { usage } from '../../common/utils/usage';
 
 /**
  * The languages offered, and the compiler each one means at the service that
@@ -25,6 +26,11 @@ const BASE = 'https://api.onlinecompiler.io';
 /** Per run, compilation included. The no-key endpoint allows no more. */
 const TIME_LIMIT_SECONDS = 5;
 const MEMORY_LIMIT_MB = 256;
+/**
+ * For all inputs of one request together. The proxy in front of the API stops
+ * waiting after 30 seconds, so a longer run would go on with nobody to see it.
+ */
+const TOTAL_LIMIT_MS = 25_000;
 /** What one run may send back to the browser of each stream. */
 const MAX_STREAM_CHARS = 20_000;
 
@@ -66,9 +72,23 @@ export class RunnerService {
 
   /** One run per input, in order, so that all of them share one place in the service's queue. */
   async run(language: Language, code: string, inputs: string[]) {
+    const signal = AbortSignal.timeout(TOTAL_LIMIT_MS);
     const results: RunResult[] = [];
-    for (const input of inputs)
-      results.push(await this.runOnce(LANGUAGES[language], code, input));
+    try {
+      for (const input of inputs) {
+        results.push(
+          await this.runOnce(LANGUAGES[language], code, input, signal),
+        );
+        usage.runs++;
+      }
+    } catch (err) {
+      usage.runsFailed++;
+      usage.lastRunFailure = {
+        at: new Date(),
+        message: (err as Error).message,
+      };
+      throw err;
+    }
     return results;
   }
 
@@ -76,6 +96,7 @@ export class RunnerService {
     compiler: string,
     code: string,
     input: string,
+    signal: AbortSignal,
   ): Promise<RunResult> {
     const key = this.config.get<string>('ONLINECOMPILER_API_KEY');
     // Without a key the service's small public allowance does for development.
@@ -99,10 +120,11 @@ export class RunnerService {
           time_limit: TIME_LIMIT_SECONDS,
           ...(key ? { memory_limit: MEMORY_LIMIT_MB } : {}),
         }),
-        signal: AbortSignal.timeout(40_000),
+        signal,
       });
 
     let res: Response;
+    let body: Record<string, unknown> = {};
     try {
       res = await request();
       // Every run slot busy: the service says when to come back. Once is enough.
@@ -111,9 +133,12 @@ export class RunnerService {
         await sleep(wait * 1000);
         res = await request();
       }
+      if (res.ok) body = (await res.json()) as Record<string, unknown>;
     } catch {
       throw new ServiceUnavailableException(
-        'The code runner did not answer. Try again in a moment.',
+        signal.aborted
+          ? 'Running this took too long. Try again with fewer inputs.'
+          : 'The code runner did not answer. Try again in a moment.',
       );
     }
     if (res.status === 429)
@@ -127,7 +152,6 @@ export class RunnerService {
       );
     }
 
-    const body = (await res.json()) as Record<string, unknown>;
     const text = (value: unknown) => (typeof value === 'string' ? value : '');
     const number = (value: unknown) =>
       value === null || value === undefined || Number.isNaN(Number(value))

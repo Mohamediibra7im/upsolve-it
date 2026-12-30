@@ -19,10 +19,10 @@ import { AUDIENCES, type Audience } from '../schemas/announcement.schema';
 
 // Control characters, line/paragraph separators and bidi overrides.
 const UNSAFE = '\\p{Cc}\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069';
-const ONE_LINE = new RegExp(`^[^${UNSAFE}]*$`, 'u');
-const MULTI_LINE = new RegExp(`^(?:\\n|[^${UNSAFE}])*$`, 'u');
+export const ONE_LINE = new RegExp(`^[^${UNSAFE}]*$`, 'u');
+export const MULTI_LINE = new RegExp(`^(?:\\n|[^${UNSAFE}])*$`, 'u');
 
-const trim = ({ value }: TransformFnParams): unknown =>
+export const trim = ({ value }: TransformFnParams): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
 /** An empty or missing half of the action means "no action". */
@@ -123,6 +123,11 @@ export class AnnouncementDto {
   })
   endsAt?: Date | null;
 
+  @IsBoolean({ message: 'Published must be true or false.' })
+  published!: boolean;
+}
+
+export class PublishedDto {
   @IsBoolean({ message: 'Published must be true or false.' })
   published!: boolean;
 }

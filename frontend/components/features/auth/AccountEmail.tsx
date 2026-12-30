@@ -63,7 +63,7 @@ export default function AccountEmail() {
     return (
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
         <b className="truncate">{user.email}</b>
-        <Badge variant="solved">
+        <Badge variant="solved" className="u-badge--row">
           <Check />
           Confirmed
         </Badge>

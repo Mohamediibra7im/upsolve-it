@@ -12,10 +12,10 @@ const useHistory = () => {
     mutate,
   } = useSWR<Training[]>(user ? "/api/trainings" : null, swrFetcher, {
     revalidateOnFocus: false,
-    revalidateOnMount: true,
     errorRetryCount: 3,
     errorRetryInterval: 2000,
-    dedupingInterval: 3000,
+    // the largest answer we send; a session that ends asks for it again
+    dedupingInterval: 60_000,
   });
 
   const addTraining = useCallback(
@@ -24,6 +24,7 @@ const useHistory = () => {
 
       const fields = [
         "problemId",
+        "judge",
         "contestId",
         "index",
         "name",

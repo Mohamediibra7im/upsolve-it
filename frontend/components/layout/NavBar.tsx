@@ -7,28 +7,27 @@ import { ArrowUpRight } from "lucide-react";
 import ClientOnly from "@/components/shared/ClientOnly";
 import { useToast } from "@/components/providers/Toast";
 import { useUser } from "@/hooks/auth";
-import { useUpsolvedProblems } from "@/hooks/data";
+import { useUpsolveWaiting } from "@/hooks/data";
 import useDaily from "@/hooks/data/useDaily";
 import { useFriendRequests } from "@/hooks/social";
+import { ADMIN_LINKS, areaHref } from "@/components/features/admin/areas";
+import { cn } from "@/lib/utils";
 import AccountMenu from "./AccountMenu";
 import DailyStreak from "./DailyStreak";
 import Brand from "./Brand";
 import MobileMenu from "./MobileMenu";
-import { guestLinks } from "./publicLinks";
+import { visitorLinks } from "./publicLinks";
 
+/** The same on every page, public ones too: the bar never swaps under a member. */
 const memberLinks = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/training", label: "Training" },
   { href: "/upsolve", label: "Upsolve" },
+  { href: "/problems", label: "Problems" },
+  { href: "/contests", label: "Contests" },
   { href: "/statistics", label: "Statistics" },
   { href: "/training/reviews", label: "Reviews" },
   { href: "/friends", label: "Friends" },
-];
-const adminLinks = [
-  { href: "/admin/dashboard", label: "Overview" },
-  { href: "/admin/users", label: "Users" },
-  { href: "/admin/announcements", label: "Announcements" },
-  { href: "/admin/logs", label: "Logs" },
 ];
 
 /** The longest matching link wins, so /training/reviews marks Reviews, not Training. */
@@ -39,28 +38,21 @@ function activeHref(pathname: string, links: { href: string }[]) {
 }
 
 /** One bar for every surface: public pages, the app and the admin. Never a sidebar. */
-export default function NavBar({
-  admin = false,
-  app = false,
-}: {
-  admin?: boolean;
-  /** Inside the app. On public pages a signed-in visitor keeps the public
-   *  links and gets their account menu plus a way back to the dashboard. */
-  app?: boolean;
-}) {
+export default function NavBar({ admin = false }: { admin?: boolean }) {
   const pathname = usePathname() ?? "";
   const [isSyncing, setIsSyncing] = useState(false);
-  const { user, logout, syncProfile } = useUser();
+  const { user, isLoading, logout, syncProfile } = useUser();
   const { toast } = useToast();
   const { incoming } = useFriendRequests(!!user);
   const requests = incoming.length;
   // Where the member stands today, shown in the account menu.
-  const { upsolvedProblems, isLoading: queueLoading } = useUpsolvedProblems();
-  const waiting = upsolvedProblems.filter((p) => !p.solvedTime).length;
+  const { waiting, isLoading: queueLoading } = useUpsolveWaiting();
   const { daily } = useDaily();
 
-  const links = admin ? adminLinks : app && user ? memberLinks : guestLinks;
-  const current = activeHref(pathname, links);
+  const links = admin ? ADMIN_LINKS : user ? memberLinks : visitorLinks;
+  const current = admin ? areaHref(pathname) : activeHref(pathname, links);
+  // five short links fit a narrower bar than a member's eight
+  const wide = admin ? "hidden lg:flex" : "hidden xl:flex";
   const count = requests > 0 && (
     <span className="u-count" aria-label={`${requests} friend requests`}>
       {requests > 9 ? "9+" : requests}
@@ -93,7 +85,13 @@ export default function NavBar({
 
           <nav
             aria-label="Main navigation"
-            className="u-nav__links hidden xl:flex"
+            className={cn(
+              "u-nav__links",
+              wide,
+              // until it is known who this is, a member must not see a
+              // visitor's links
+              !admin && isLoading && "invisible",
+            )}
           >
             {links.map((link) => (
               <Link
@@ -111,7 +109,7 @@ export default function NavBar({
             <ClientOnly>
               {user && !admin && <DailyStreak />}
               {user ? (
-                <div className="hidden xl:block">
+                <div className={wide}>
                   <AccountMenu
                     user={user}
                     pathname={pathname}
@@ -141,7 +139,8 @@ export default function NavBar({
 
             <MobileMenu
               user={user}
-              title={admin ? "Admin" : app && user ? "Your training" : "Pages"}
+              admin={admin}
+              title={admin ? "Admin" : user ? "Your training" : "Pages"}
               links={links}
               current={current}
               pathname={pathname}

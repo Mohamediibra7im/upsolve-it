@@ -1,11 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { fetchAtcoderCatalog } from '../../common/utils/atcoder-api';
 import {
   fetchCodeforcesContestStarts,
   fetchCodeforcesProblemset,
 } from '../../common/utils/codeforces-api';
 import { AtcoderService } from '../atcoder/atcoder.service';
+import type { ProblemRefDto } from '../upsolve/dto/upsolve-problem.dto';
 import type { ContestId, Judge } from '../upsolve/schemas/judge';
+import { codeforcesProblemUrl } from '../upsolve/utils/problem-url';
 import type { CatalogQueryDto } from './dto/catalog-query.dto';
 
 export const PAGE_SIZE = 50;
@@ -58,7 +60,7 @@ export function buildCatalog(
           name: p.name,
           rating: p.rating ?? null,
           tags: p.tags ?? [],
-          url: `https://codeforces.com/problemset/problem/${contestId}/${p.index}`,
+          url: codeforcesProblemUrl(contestId, p.index),
         },
       });
   for (const p of atcoder)
@@ -165,8 +167,7 @@ export class CatalogService {
 
   /**
    * ponytail: all three lists must answer once before anything is served;
-   * after that each falls back to its last copy. Requests that arrive while
-   * the first copy is loading each ask the judges themselves.
+   * after that each falls back to its last copy.
    */
   private async load() {
     const [codeforces, starts, atcoder] = await Promise.all([
@@ -194,6 +195,18 @@ export class CatalogService {
 
   async search(query: CatalogQueryDto) {
     return searchCatalog((await this.load()).all, query);
+  }
+
+  /** One problem by its judge, contest and index, as it stands in the list. */
+  async find({ judge = 'codeforces', contestId, index }: ProblemRefDto) {
+    // both come from an address: "4" is contest 4, and "a" is problem A
+    const id = `${contestId}/${index}`.toLowerCase();
+    const found = (await this.load()).all.find(
+      (p) =>
+        p.judge === judge && `${p.contestId}/${p.index}`.toLowerCase() === id,
+    );
+    if (!found) throw new NotFoundException('That problem is not known.');
+    return found;
   }
 
   async topics() {
