@@ -40,7 +40,7 @@ export default function RoomStandings({
           <UserAvatar
             avatar={m.avatar}
             glyphAvatar={m.glyphAvatar}
-            codeforcesHandle={m.codeforcesHandle ?? m.name}
+            codeforcesHandle={m.codeforcesHandle || m.name}
             size={26}
           />
           <b className="truncate">

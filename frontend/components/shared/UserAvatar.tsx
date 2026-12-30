@@ -9,12 +9,15 @@ export default function UserAvatar({
   avatar,
   glyphAvatar,
   codeforcesHandle,
+  username,
   size = 40,
   className,
 }: {
   avatar?: string | null;
   glyphAvatar?: string | null;
   codeforcesHandle?: string | null;
+  /** For the initials of an account with no Codeforces handle. */
+  username?: string | null;
   /** Width and height in pixels. */
   size?: number;
   className?: string;
@@ -32,7 +35,7 @@ export default function UserAvatar({
         <>
           <AvatarImage src={avatar || undefined} alt="" />
           <AvatarFallback className="text-[length:inherit]">
-            {codeforcesHandle?.slice(0, 2).toUpperCase()}
+            {(codeforcesHandle || username)?.slice(0, 2).toUpperCase()}
           </AvatarFallback>
         </>
       )}

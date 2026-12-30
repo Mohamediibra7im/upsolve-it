@@ -31,6 +31,7 @@ import {
   type UserStatsDocument,
 } from '../trainings/schemas/user-stats.schema';
 import { addUtcDays, toUtcDayKey } from '../trainings/utils/date-key';
+import { provenCodeforces } from '../../common/utils/proven-codeforces';
 import {
   isValidCodeforcesHandleFormat,
   normalizeCodeforcesHandleInput,
@@ -81,11 +82,8 @@ function publicUserPick(u: {
   return {
     _id: String(u._id),
     name: nameOf(u),
-    codeforcesHandle: u.codeforcesHandle,
-    avatar: u.avatar,
     glyphAvatar: u.glyphAvatar || '',
-    rating: u.rating,
-    rank: u.rank,
+    ...provenCodeforces(u),
   };
 }
 

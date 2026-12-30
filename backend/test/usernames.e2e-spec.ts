@@ -381,12 +381,6 @@ describe('usernames for existing accounts', () => {
       const verified = await auth.verifyAtcoderProfile(id);
       expect(verified.user).toMatchObject({ atcoderVerified: true });
       expect(verified.user.codeforcesHandle).toBeUndefined();
-
-      // Another handle typed into the profile form is unproven again.
-      const edited = await auth.updateProfile(id, {
-        links: { atcoder: 'rival_ac' },
-      });
-      expect(edited.user.atcoderVerified).toBe(false);
     });
 
     it('lets an older account add an email in Settings, and log in with it once confirmed', async () => {

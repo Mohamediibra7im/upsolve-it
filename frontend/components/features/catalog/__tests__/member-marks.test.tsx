@@ -178,7 +178,7 @@ describe("solved marks", () => {
       screen
         .getByRole("link", { name: "Add your AtCoder username" })
         .getAttribute("href"),
-    ).toBe("/settings");
+    ).toBe("/settings#settings-judges");
   });
 
   it("are not there, with no error shown, when Codeforces does not answer", async () => {

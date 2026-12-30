@@ -39,6 +39,12 @@ We check that each handle is really yours. We never ask for your Codeforces or A
 
 If the code runs out of time, get a new one on the same page.
 
+### Change or remove a verified handle
+
+- Open Settings, then Judges, and choose Change. Your old handle stays verified until you verify the new one, and you can cancel at any time.
+- You need your password to add, change or remove a Codeforces handle, because a verified handle can be used to reset your password.
+- You can remove a handle while another judge is verified. Your only verified handle can be changed, not removed.
+
 ### Log in and reset your password
 
 - Log in with your username or your email, and your password.
@@ -173,7 +179,7 @@ The Contests page lists every Codeforces and AtCoder round that has not started 
 
 ## AtCoder
 
-- Connect and verify AtCoder at sign-up, or add your AtCoder username later in Settings, under Profile.
+- Connect and verify AtCoder at sign-up, or add your AtCoder handle later in Settings, under Judges.
 - With a username saved, training sets mix in AtCoder problems at random. Their ratings are estimates on the Codeforces scale, shown with a dotted underline.
 - Sets drawn by topic come from Codeforces only, because AtCoder problems have no topics. This includes Weakness mode.
 - An AtCoder result can take several hours to reach us. If you were accepted during a session and the review says unsolved, open Reviews again later. The accept is added then, and the session is scored again.
@@ -208,7 +214,8 @@ Your public profile is off until you turn it on in Settings, under Privacy.
 ### Settings
 
 - **Profile.** Display name, bio, links, and your avatar: your Codeforces photo or a drawn one.
-- **Account.** Verify your Codeforces handle, add, confirm or change your account email, and change your password. You need your current password to set a new one or to change your email. A new email gets a 6-digit code, and your old one stays until you type it.
+- **Judges.** Connect, verify, change or remove your Codeforces and AtCoder handles.
+- **Account.** Add, confirm or change your account email, and change your password. You need your current password to set a new one or to change your email. A new email gets a 6-digit code, and your old one stays until you type it.
 - **Email.** The weekly reminder.
 - **Privacy.** The public profile.
 - **Session.** Sign out on this device, or delete your account. Deleting needs your username and password, removes your sessions, queue, streaks, friends and profile, and cannot be undone.

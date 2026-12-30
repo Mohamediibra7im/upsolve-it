@@ -41,6 +41,16 @@ export const EVENTS: Record<string, Kind> = {
     () => "changed their email",
     "pending",
   ),
+  HANDLE_CHANGED: account(
+    "Judge handle changed",
+    () => "changed a judge handle",
+    "pending",
+  ),
+  HANDLE_REMOVED: account(
+    "Judge handle removed",
+    () => "removed a judge handle",
+    "pending",
+  ),
   SEND_EMAIL_CODE: account(
     "Email sent again",
     (whom) => `sent the confirmation email to ${whom} again`,

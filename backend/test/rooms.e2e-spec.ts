@@ -87,6 +87,7 @@ describe('rooms: a timed set done together', () => {
     const users = await db.model('User').create(
       Array.from({ length: 10 }, (_, i) => ({
         codeforcesHandle: `cf${i}`,
+        isVerified: true,
         ...(i === 0 ? { displayName: 'Host Hana' } : {}),
         ...(i === 1 ? { username: 'omar' } : {}),
         password: 'x',

@@ -133,8 +133,41 @@ function toPublicUser(user: any) {
     role: user.role,
     isVerified: user.isVerified,
     atcoderVerified: user.atcoderVerified === true,
+    pendingCodeforces: user.pendingCodeforces ?? null,
+    pendingAtcoder: user.pendingAtcoder ?? null,
     publicProfile: user.publicProfile === true,
     ...profileFields(user as User),
+  };
+}
+
+type Judge = 'codeforces' | 'atcoder';
+const JUDGE_NAMES = { codeforces: 'Codeforces', atcoder: 'AtCoder' } as const;
+
+const isMember = (user: UserDocument) =>
+  user.isVerified || user.atcoderVerified;
+
+const sameName = (a?: string | null, b?: string | null) =>
+  Boolean(a) && a?.toLowerCase() === b?.toLowerCase();
+
+const HANDLE_MOVED =
+  'Your handle changed while we were checking it. Reload the page and try again.';
+
+/** What a Codeforces handle brings with it onto the account. */
+function codeforcesFields(cfUser: any, typed: string) {
+  const rating: number = Number(cfUser.rating) || 0;
+  const maxRating: number = Number(cfUser.maxRating) || 0;
+  return {
+    // Codeforces answers with the handle in its own letter case.
+    codeforcesHandle: (cfUser.handle ?? typed) as string,
+    rating,
+    rank: cfUser.rank ?? getRankFromRating(rating),
+    maxRating,
+    maxRank:
+      cfUser.maxRank ??
+      (maxRating > 0 ? getRankFromRating(maxRating) : 'Unrated'),
+    organization: cfUser.organization,
+    avatar: cfUser.avatar ?? 'https://userpic.codeforces.org/no-avatar.jpg',
+    lastSyncTime: Date.now(),
   };
 }
 
@@ -622,23 +655,41 @@ export class AuthService implements OnModuleInit {
   }
 
   /**
-   * Sets the account's Codeforces handle, with its rating and photo. It can
-   * be corrected until it is proven; after that it stays.
+   * A proven Codeforces handle can reset the password (`initiateReset`), so a
+   * member who adds, changes or removes one types the password first: an open
+   * session alone must not be enough to take the account over.
    */
-  async connectCodeforces(user: UserDocument, handle: string) {
-    if (user.codeforcesHandle && user.isVerified) {
+  private async guardRecovery(user: UserDocument, password?: string) {
+    if (!isMember(user)) return;
+    if (!password) {
       throw new BadRequestException(
-        'This account already has a verified Codeforces handle.',
+        'Type your password to change your Codeforces handle.',
       );
     }
+    await this.checkPassword(user, password);
+  }
+
+  /**
+   * Sets the account's Codeforces handle, with its rating and photo. Once one
+   * is proven, a new one only waits beside it until it is proven as well.
+   */
+  async connectCodeforces(
+    user: UserDocument,
+    handle: string,
+    password?: string,
+  ) {
+    await this.guardRecovery(user, password);
     const results = await fetchCodeforcesUserInfo(handle);
     if (!results || results.length === 0) {
       throw new BadRequestException('Invalid Codeforces handle');
     }
-    const cfUser = results[0];
-    // Codeforces answers with the handle in its own letter case.
-    const codeforcesHandle: string = cfUser.handle ?? handle;
-    const taken = 'That Codeforces handle is verified on another account.';
+    const fields = codeforcesFields(results[0], handle);
+    const { codeforcesHandle } = fields;
+    if (user.isVerified && sameName(codeforcesHandle, user.codeforcesHandle)) {
+      throw new BadRequestException(
+        'That is already your verified Codeforces handle.',
+      );
+    }
     const owner = await this.userModel
       .findOne({
         codeforcesHandle,
@@ -646,36 +697,112 @@ export class AuthService implements OnModuleInit {
         _id: { $ne: user._id },
       })
       .collation(NAME_COLLATION);
-    if (owner) throw new BadRequestException(taken);
-
-    const rating: number = Number(cfUser.rating) || 0;
-    const maxRating: number = Number(cfUser.maxRating) || 0;
-    try {
-      const updated = await this.userModel.findByIdAndUpdate(
-        user._id,
-        {
-          $set: {
-            codeforcesHandle,
-            rating,
-            rank: cfUser.rank ?? getRankFromRating(rating),
-            maxRating,
-            maxRank:
-              cfUser.maxRank ??
-              (maxRating > 0 ? getRankFromRating(maxRating) : 'Unrated'),
-            organization: cfUser.organization,
-            avatar:
-              cfUser.avatar ?? 'https://userpic.codeforces.org/no-avatar.jpg',
-            lastSyncTime: Date.now(),
-          },
-        },
-        { returnDocument: 'after' },
+    if (owner) {
+      throw new BadRequestException(
+        'That Codeforces handle is verified on another account.',
       );
-      if (!updated) throw new UnauthorizedException('Unauthorized');
-      return { user: toPublicUser(updated) };
-    } catch (err) {
-      if (isDuplicateKey(err)) throw new BadRequestException(taken);
-      throw err;
     }
+    // The filter: a handle proven since this request began is not replaced.
+    const updated = await this.userModel.findOneAndUpdate(
+      { _id: user._id, isVerified: user.isVerified ? true : { $ne: true } },
+      {
+        $set: user.isVerified
+          ? { pendingCodeforces: codeforcesHandle }
+          : fields,
+      },
+      { returnDocument: 'after' },
+    );
+    if (!updated) throw new BadRequestException(HANDLE_MOVED);
+    return { user: toPublicUser(updated) };
+  }
+
+  /** Drops a change that was not proven; the proven handle was never touched. */
+  async cancelHandleChange(user: UserDocument, judge: Judge) {
+    const updated = await this.userModel.findByIdAndUpdate(
+      user._id,
+      {
+        $set: {
+          [judge === 'codeforces' ? 'pendingCodeforces' : 'pendingAtcoder']:
+            null,
+        },
+      },
+      { returnDocument: 'after' },
+    );
+    if (!updated) throw new UnauthorizedException('Unauthorized');
+    return { user: toPublicUser(updated) };
+  }
+
+  /** Takes a judge off the account. The last proven handle can only be changed. */
+  async removeHandle(user: UserDocument, judge: Judge, password?: string) {
+    const codeforces = judge === 'codeforces';
+    const [own, other] = codeforces
+      ? (['isVerified', 'atcoderVerified'] as const)
+      : (['atcoderVerified', 'isVerified'] as const);
+    if (codeforces && user.isVerified) {
+      // Without an email, this handle is the only way back into the account.
+      if (!user.email || !user.emailVerified) {
+        throw new BadRequestException(
+          'Confirm an account email first: without one, this handle is your only way to reset your password.',
+        );
+      }
+      await this.guardRecovery(user, password);
+    }
+    // One step, so removing both at once still leaves one of them.
+    const updated = await this.userModel.findOneAndUpdate(
+      { _id: user._id, $or: [{ [own]: { $ne: true } }, { [other]: true }] },
+      codeforces
+        ? {
+            $unset: { codeforcesHandle: 1, organization: 1 },
+            $set: {
+              isVerified: false,
+              pendingCodeforces: null,
+              avatar: '',
+              rating: 0,
+              rank: 'Unrated',
+              maxRating: 0,
+              maxRank: 'Unrated',
+              lastSyncTime: 0,
+            },
+          }
+        : {
+            $set: {
+              'links.atcoder': '',
+              atcoderVerified: false,
+              pendingAtcoder: null,
+            },
+          },
+      { returnDocument: 'after' },
+    );
+    if (!updated) {
+      throw new BadRequestException(
+        'This is your only verified handle. Change it instead, or verify another judge first.',
+      );
+    }
+    await this.afterHandleChange(
+      user,
+      judge,
+      codeforces ? user.codeforcesHandle : user.links?.atcoder,
+    );
+    return { user: toPublicUser(updated) };
+  }
+
+  /** Records the change, and ends a password reset begun with the old handle. */
+  private async afterHandleChange(
+    user: UserDocument,
+    judge: Judge,
+    from?: string,
+    to?: string,
+  ) {
+    if (judge === 'codeforces')
+      await this.resetChallengeModel.deleteMany({ userId: user._id });
+    await this.auditLogs.logAction(
+      to ? 'HANDLE_CHANGED' : 'HANDLE_REMOVED',
+      'User',
+      user._id,
+      user.username || user.codeforcesHandle,
+      { judge: JUDGE_NAMES[judge], from, to },
+      user._id,
+    );
   }
 
   async login(codeforcesHandle: string, password: string, ip: string) {
@@ -1108,16 +1235,11 @@ export class AuthService implements OnModuleInit {
     }
     // Paths come from our own key list, never from the request.
     for (const key of LINK_KEYS) {
+      // An AtCoder handle has its own routes, which keep a proven one safe. A
+      // page opened before it moved there still sends it: left as it is.
+      if (key === 'atcoder') continue;
       const value = dto.links?.[key];
       if (value !== undefined) set[`links.${key}`] = value;
-    }
-    // A different AtCoder handle is one nobody has proven yet.
-    const atcoder = dto.links?.atcoder;
-    if (atcoder !== undefined) {
-      const current = await this.userModel.findById(userId);
-      const stored = current?.links?.atcoder ?? '';
-      if (stored.toLowerCase() !== atcoder.toLowerCase())
-        (set as Record<string, unknown>).atcoderVerified = false;
     }
     const user = await this.userModel.findByIdAndUpdate(
       userId,
@@ -1225,26 +1347,12 @@ export class AuthService implements OnModuleInit {
     return { code, expiresAt };
   }
 
-  async verifyCodeforcesProfile(userId: string) {
-    const user = await this.userModel.findById(userId);
-    if (!user) throw new BadRequestException('User not found');
-
-    if (user.isVerified) {
-      return {
-        message: 'Profile is already verified',
-        user: toPublicUser(user),
-      };
-    }
-    if (!user.codeforcesHandle) {
-      throw new BadRequestException('Connect a Codeforces handle first.');
-    }
-
+  private liveCode(user: UserDocument) {
     if (!user.verificationCode) {
       throw new BadRequestException(
         'No verification code found. Please generate one first.',
       );
     }
-
     if (
       user.verificationCodeExpiry &&
       Date.now() > user.verificationCodeExpiry
@@ -1253,57 +1361,104 @@ export class AuthService implements OnModuleInit {
         'Verification code has expired. Please generate a new one.',
       );
     }
+    return user.verificationCode;
+  }
+
+  async verifyCodeforcesProfile(userId: string) {
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new BadRequestException('User not found');
+
+    const pending = user.isVerified ? user.pendingCodeforces : null;
+    if (user.isVerified && !pending) {
+      return {
+        message: 'Profile is already verified',
+        user: toPublicUser(user),
+      };
+    }
+    const handle = pending ?? user.codeforcesHandle;
+    if (!handle) {
+      throw new BadRequestException('Connect a Codeforces handle first.');
+    }
+    const code = this.liveCode(user);
 
     // Codeforces API may cache profile data for a few seconds after the user
     // saves. Retry up to 3 times with 1.5s gaps so a save-then-immediately-
     // verify flow succeeds without requiring a manual second attempt.
     const MAX_ATTEMPTS = 3;
     const RETRY_DELAY = 1500;
-    let firstName = '';
+    let cfUser: any;
+    let proven = false;
 
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-      const results = await fetchCodeforcesUserInfo(user.codeforcesHandle);
+      const results = await fetchCodeforcesUserInfo(handle);
       if (!results || results.length === 0) {
         throw new BadRequestException('Invalid Codeforces handle');
       }
-      firstName = (results[0].firstName ?? '').trim();
-      if (firstName === user.verificationCode) break;
+      cfUser = results[0];
+      proven = (cfUser.firstName ?? '').trim() === code;
+      if (proven) break;
       if (attempt < MAX_ATTEMPTS - 1) {
         await new Promise((r) => setTimeout(r, RETRY_DELAY));
       }
     }
 
-    if (firstName !== user.verificationCode) {
+    if (!proven) {
       throw new BadRequestException(
         'Verification code not found in your Codeforces first name. Make sure you saved the changes on Codeforces, then try again.',
       );
     }
 
-    await this.claimHandle('Codeforces', () =>
-      this.userModel.updateOne(
-        {
-          _id: userId,
-          isVerified: false,
-          verificationCode: user.verificationCode,
-        },
-        // The code stays until it runs out: the same one proves AtCoder.
-        { $set: { isVerified: true } },
-      ),
+    // The code stays until it runs out: the same one proves AtCoder.
+    const updated = await this.claimHandle(
+      'codeforces',
+      {
+        _id: user._id,
+        verificationCode: code,
+        ...(pending
+          ? { isVerified: true, pendingCodeforces: pending }
+          : { isVerified: { $ne: true }, codeforcesHandle: handle }),
+      },
+      {
+        ...(pending && codeforcesFields(cfUser, pending)),
+        isVerified: true,
+        pendingCodeforces: null,
+      },
     );
+    if (pending)
+      await this.afterHandleChange(
+        user,
+        'codeforces',
+        user.codeforcesHandle,
+        updated.codeforcesHandle,
+      );
     return {
       message: 'Profile verified successfully',
-      user: toPublicUser(await this.userModel.findById(userId)),
+      user: toPublicUser(updated),
     };
   }
 
-  /** A proven handle belongs to one account: the second to prove it is told so. */
-  private async claimHandle(judge: string, write: () => Promise<unknown>) {
+  /**
+   * Marks a handle as proven. The filter names the handle that was checked, so
+   * one swapped in meanwhile is never proven by another's profile. A proven
+   * handle belongs to one account: the second to prove it is told so.
+   */
+  private async claimHandle(
+    judge: Judge,
+    filter: Record<string, unknown>,
+    set: Record<string, unknown>,
+  ) {
     try {
-      await write();
+      const updated = await this.userModel.findOneAndUpdate(
+        filter,
+        { $set: set },
+        { returnDocument: 'after' },
+      );
+      if (!updated) throw new BadRequestException(HANDLE_MOVED);
+      return updated;
     } catch (err) {
       if (isDuplicateKey(err)) {
         throw new BadRequestException(
-          `That ${judge} handle is verified on another account.`,
+          `That ${JUDGE_NAMES[judge]} handle is verified on another account.`,
         );
       }
       throw err;
@@ -1315,18 +1470,45 @@ export class AuthService implements OnModuleInit {
     return `UpsolveIt/1.0 (handle check${site ? `; +${site}` : ''})`;
   }
 
-  /** Sets the account's AtCoder handle, once AtCoder confirms it exists. Unproven until verified. */
+  /**
+   * Sets the account's AtCoder handle, once AtCoder confirms it exists. Once
+   * one is proven, a new one only waits beside it until it is proven as well.
+   */
   async connectAtcoder(user: UserDocument, handle: string) {
     const profile = await readAtcoderProfile(handle, this.atcoderClient());
     if (!profile) {
       throw new BadRequestException('No AtCoder user has that handle.');
     }
-    const updated = await this.userModel.findByIdAndUpdate(
-      user._id,
-      { $set: { 'links.atcoder': profile.handle, atcoderVerified: false } },
+    if (user.atcoderVerified && sameName(profile.handle, user.links?.atcoder)) {
+      throw new BadRequestException(
+        'That is already your verified AtCoder handle.',
+      );
+    }
+    const owner = await this.userModel
+      .findOne({
+        'links.atcoder': profile.handle,
+        atcoderVerified: true,
+        _id: { $ne: user._id },
+      })
+      .collation(NAME_COLLATION);
+    if (owner) {
+      throw new BadRequestException(
+        'That AtCoder handle is verified on another account.',
+      );
+    }
+    const updated = await this.userModel.findOneAndUpdate(
+      {
+        _id: user._id,
+        atcoderVerified: user.atcoderVerified ? true : { $ne: true },
+      },
+      {
+        $set: user.atcoderVerified
+          ? { pendingAtcoder: profile.handle }
+          : { 'links.atcoder': profile.handle },
+      },
       { returnDocument: 'after' },
     );
-    if (!updated) throw new UnauthorizedException('Unauthorized');
+    if (!updated) throw new BadRequestException(HANDLE_MOVED);
     return { user: toPublicUser(updated) };
   }
 
@@ -1337,36 +1519,41 @@ export class AuthService implements OnModuleInit {
   async verifyAtcoderProfile(userId: string) {
     const user = await this.userModel.findById(userId);
     if (!user) throw new BadRequestException('User not found');
-    if (user.atcoderVerified) return { user: toPublicUser(user) };
-    const handle = user.links?.atcoder;
+    const pending = user.atcoderVerified ? user.pendingAtcoder : null;
+    if (user.atcoderVerified && !pending) return { user: toPublicUser(user) };
+    const handle = pending ?? user.links?.atcoder;
     if (!handle)
       throw new BadRequestException('Connect an AtCoder handle first.');
-    if (!user.verificationCode) {
-      throw new BadRequestException(
-        'No verification code found. Please generate one first.',
-      );
-    }
-    if (
-      user.verificationCodeExpiry &&
-      Date.now() > user.verificationCodeExpiry
-    ) {
-      throw new BadRequestException(
-        'Verification code has expired. Please generate a new one.',
-      );
-    }
+    const code = this.liveCode(user);
     const profile = await readAtcoderProfile(handle, this.atcoderClient());
-    if (profile?.affiliation !== user.verificationCode) {
+    if (profile?.affiliation !== code) {
       throw new BadRequestException(
         'Verification code not found in your AtCoder affiliation. Make sure you saved the changes on AtCoder, then try again.',
       );
     }
-    await this.claimHandle('AtCoder', () =>
-      this.userModel.updateOne(
-        { _id: userId, 'links.atcoder': handle },
-        { $set: { atcoderVerified: true } },
-      ),
+    const updated = await this.claimHandle(
+      'atcoder',
+      {
+        _id: user._id,
+        verificationCode: code,
+        ...(pending
+          ? { atcoderVerified: true, pendingAtcoder: pending }
+          : { atcoderVerified: { $ne: true }, 'links.atcoder': handle }),
+      },
+      {
+        'links.atcoder': handle,
+        atcoderVerified: true,
+        pendingAtcoder: null,
+      },
     );
-    return { user: toPublicUser(await this.userModel.findById(userId)) };
+    if (pending)
+      await this.afterHandleChange(
+        user,
+        'atcoder',
+        user.links?.atcoder,
+        pending,
+      );
+    return { user: toPublicUser(updated) };
   }
 
   async logout(refreshTokenValue: string) {

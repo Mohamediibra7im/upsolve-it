@@ -21,6 +21,8 @@ import {
   ConnectCodeforcesDto,
   EmailCodeDto,
   EmailDto,
+  JudgeDto,
+  RemoveHandleDto,
 } from './dto/email.dto';
 import {
   InitiateResetDto,
@@ -183,7 +185,7 @@ export class AuthController {
     @CurrentUser() user: UserDocument,
     @Body() dto: ConnectCodeforcesDto,
   ) {
-    return await this.auth.connectCodeforces(user, dto.handle);
+    return await this.auth.connectCodeforces(user, dto.handle, dto.password);
   }
 
   @Post('connect-atcoder')
@@ -193,6 +195,24 @@ export class AuthController {
     @Body() dto: ConnectAtcoderDto,
   ) {
     return await this.auth.connectAtcoder(user, dto.handle);
+  }
+
+  @Post('cancel-handle-change')
+  @UseGuards(AuthGuard)
+  async cancelHandleChange(
+    @CurrentUser() user: UserDocument,
+    @Body() dto: JudgeDto,
+  ) {
+    return await this.auth.cancelHandleChange(user, dto.judge);
+  }
+
+  @Post('remove-handle')
+  @UseGuards(AuthGuard)
+  async removeHandle(
+    @CurrentUser() user: UserDocument,
+    @Body() dto: RemoveHandleDto,
+  ) {
+    return await this.auth.removeHandle(user, dto.judge, dto.password);
   }
 
   @Post('verify-atcoder-profile')

@@ -300,7 +300,13 @@ export class AdminPeopleService {
       this.audit
         .find({
           action: {
-            $in: ['PASSWORD_RESET', 'PASSWORD_CHANGED', 'EMAIL_CHANGED'],
+            $in: [
+              'PASSWORD_RESET',
+              'PASSWORD_CHANGED',
+              'EMAIL_CHANGED',
+              'HANDLE_CHANGED',
+              'HANDLE_REMOVED',
+            ],
           },
         })
         .sort({ createdAt: -1 })

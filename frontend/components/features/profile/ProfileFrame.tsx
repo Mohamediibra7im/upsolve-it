@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import VerifyCodeforcesDialog from "@/components/shared/VerifyCodeforcesDialog";
 import ProfileHeader from "./ProfileHeader";
 import { useProfileData } from "./useProfileData";
 
@@ -19,13 +18,12 @@ const PAGES = [
 export default function ProfileFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, historyError, refreshHistory } = useProfileData();
-  const [verifying, setVerifying] = useState(false);
   if (!user) return null;
 
   return (
     <>
       <div className="mb-8">
-        <ProfileHeader user={user} onVerify={() => setVerifying(true)} />
+        <ProfileHeader user={user} />
       </div>
 
       {historyError && (
@@ -53,11 +51,6 @@ export default function ProfileFrame({ children }: { children: ReactNode }) {
       </nav>
 
       <div className="grid gap-6">{children}</div>
-
-      <VerifyCodeforcesDialog
-        isOpen={verifying}
-        onClose={() => setVerifying(false)}
-      />
     </>
   );
 }

@@ -80,15 +80,22 @@ export class RateLimiterGuard implements CanActivate {
         duration: 60 * 15,
         keyPrefix: 'auth:refresh',
       },
+      // Counted by address, before the account is known: a whole campus can
+      // share these. The code is only of use on the member's own judge profile.
       'AuthController.generateVerificationCode': {
-        points: 3,
+        points: 60,
         duration: 60 * 60,
         keyPrefix: 'auth:verify-code',
       },
       'AuthController.verifyCodeforcesProfile': {
-        points: 5,
+        points: 60,
         duration: 60 * 60,
         keyPrefix: 'auth:verify-profile',
+      },
+      'AuthController.verifyAtcoderProfile': {
+        points: 60,
+        duration: 60 * 60,
+        keyPrefix: 'auth:verify-atcoder',
       },
       'RemindersController.subscribe': {
         points: 3,

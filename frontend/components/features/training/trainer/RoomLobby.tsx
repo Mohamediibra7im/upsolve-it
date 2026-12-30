@@ -127,7 +127,7 @@ export default function RoomLobby({
             <UserAvatar
               avatar={p.avatar}
               glyphAvatar={p.glyphAvatar}
-              codeforcesHandle={p.codeforcesHandle ?? p.name}
+              codeforcesHandle={p.codeforcesHandle || p.name}
               size={44}
             />
             <b>

@@ -1,23 +1,28 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import Link from "next/link";
-import { LogOut, ShieldCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHead, Rank } from "@/components/ui/kit";
 import ChangePasswordDialog from "@/components/shared/ChangePasswordDialog";
 import DeleteAccountDialog from "@/components/shared/DeleteAccountDialog";
 import BrandIcon from "@/components/shared/BrandIcon";
 import UserAvatar from "@/components/shared/UserAvatar";
-import VerifyCodeforcesDialog from "@/components/shared/VerifyCodeforcesDialog";
 import { ReminderSettings } from "@/components/features/profile";
 import ProfileSettings from "@/components/features/profile/ProfileSettings";
 import PublicProfileSetting from "@/components/features/profile/PublicProfileSetting";
-import { AccountEmail } from "@/components/features/auth";
+import { AccountEmail, JudgeSettings } from "@/components/features/auth";
 import { useUser } from "@/hooks/auth";
 
-const SECTIONS = ["Profile", "Account", "Email", "Privacy", "Session"];
+const SECTIONS = [
+  "Profile",
+  "Judges",
+  "Account",
+  "Email",
+  "Privacy",
+  "Session",
+];
 
 function Setting({
   title,
@@ -41,7 +46,6 @@ function Setting({
 
 export default function SettingsPage() {
   const { user, logout, setUser } = useUser();
-  const [verifying, setVerifying] = useState(false);
   if (!user) return null;
 
   return (
@@ -73,31 +77,27 @@ export default function SettingsPage() {
             <ProfileSettings user={user} onSaved={setUser} />
           </section>
 
+          <section className="u-panel" aria-labelledby="settings-judges">
+            <div className="u-panel__head">
+              <div className="grid gap-1">
+                <h2 id="settings-judges" className="t-h2 scroll-mt-28">
+                  Judges
+                </h2>
+                <p className="t-sm t-muted">
+                  Your results come from these handles. Verifying one shows it
+                  is really yours.
+                </p>
+              </div>
+            </div>
+            <JudgeSettings />
+          </section>
+
           <section className="u-panel" aria-labelledby="settings-account">
             <div className="u-panel__head">
               <h2 id="settings-account" className="t-h2 scroll-mt-28">
                 Account
               </h2>
             </div>
-            <Setting
-              title="Handle verification"
-              text="Proves the Codeforces handle on this account is yours."
-            >
-              {user.isVerified ? (
-                <Badge variant="solved">
-                  <ShieldCheck />
-                  Verified
-                </Badge>
-              ) : user.codeforcesHandle ? (
-                <Button variant="outline" onClick={() => setVerifying(true)}>
-                  Verify your handle
-                </Button>
-              ) : (
-                <span className="t-sm t-muted">
-                  No Codeforces handle on this account.
-                </span>
-              )}
-            </Setting>
             <Setting
               title="Account email"
               text="Lets you log in with your email and reset your password with a code. It is never shown to anyone. Changing it needs your password and a code sent to the new address."
@@ -165,11 +165,12 @@ export default function SettingsPage() {
               avatar={user.avatar}
               glyphAvatar={user.glyphAvatar}
               codeforcesHandle={user.codeforcesHandle}
+              username={user.username}
               size={56}
             />
             <div className="grid min-w-0 gap-1">
               <b className="t-h3 truncate">
-                {user.displayName || user.codeforcesHandle}
+                {user.displayName || user.codeforcesHandle || user.username}
               </b>
               <Rank rating={user.rating} name={user.rank} showRating />
             </div>
@@ -181,7 +182,7 @@ export default function SettingsPage() {
                 Codeforces
               </span>
               <span className="truncate font-semibold">
-                {user.codeforcesHandle}
+                {user.codeforcesHandle || "Not linked"}
               </span>
             </div>
             <div className="u-kv">
@@ -216,11 +217,6 @@ export default function SettingsPage() {
           </div>
         </aside>
       </div>
-
-      <VerifyCodeforcesDialog
-        isOpen={verifying}
-        onClose={() => setVerifying(false)}
-      />
     </div>
   );
 }

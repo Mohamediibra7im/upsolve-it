@@ -23,9 +23,12 @@ describe("friends' upsolve numbers", () => {
   const user = async (codeforcesHandle: string) =>
     String(
       (
-        await db
-          .model('User')
-          .create({ codeforcesHandle, password: 'x', avatar: 'a' })
+        await db.model('User').create({
+          codeforcesHandle,
+          isVerified: true,
+          password: 'x',
+          avatar: 'a',
+        })
       )._id,
     );
   const owes = (

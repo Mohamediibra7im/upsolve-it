@@ -5,16 +5,13 @@ import Link from "next/link";
 import {
   ArrowRight,
   Check,
-  ExternalLink,
   Lock,
   Mail,
   ShieldCheck,
   User as UserIcon,
 } from "lucide-react";
 import Brand from "@/components/layout/Brand";
-import BrandIcon from "@/components/shared/BrandIcon";
 import { Button } from "@/components/ui/button";
-import { Rank } from "@/components/ui/kit";
 import { PasswordStrengthIndicator } from "@/components/ui/password-strength-indicator";
 import { useUser } from "@/hooks/auth";
 import { apiClient } from "@/lib/apiClient";
@@ -28,6 +25,7 @@ import {
   TextField,
   VerificationCode,
 } from "./AuthFrame";
+import { JudgeRow, useJudgeCode } from "./Judges";
 
 const USERNAME = /^[A-Za-z0-9_]{3,24}$/;
 const RESEND_WAIT_MS = 60_000;
@@ -339,195 +337,22 @@ function EmailForm({
 }
 
 /**
- * One judge. First its handle is typed and looked up; then the code is pasted
- * into the named field of the judge's profile and read back from there.
- */
-function JudgeRow({
-  judge,
-  name,
-  field,
-  settingsUrl,
-  handle,
-  verified,
-  detail,
-  canVerify,
-  onConnect,
-  onVerify,
-}: {
-  judge: "codeforces" | "atcoder";
-  name: string;
-  /** The profile field on the judge that takes the code. */
-  field: string;
-  settingsUrl: string;
-  handle?: string;
-  verified: boolean;
-  detail?: ReactNode;
-  /** False while there is no live code to paste. */
-  canVerify: boolean;
-  onConnect: (handle: string) => Promise<void>;
-  onVerify: () => Promise<void>;
-}) {
-  const [typed, setTyped] = useState("");
-  const [editing, setEditing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const run = async (work: () => Promise<void>) => {
-    setError(null);
-    setBusy(true);
-    try {
-      await work();
-    } catch (err) {
-      setError(reason(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const connected = Boolean(handle) && !editing;
-
-  return (
-    <li className="grid gap-3 border-b border-line py-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <label
-          htmlFor={`judge-${judge}`}
-          className="inline-flex items-center gap-2 text-[15px] font-semibold"
-        >
-          <BrandIcon name={judge} />
-          {name}
-        </label>
-        {verified ? (
-          <span className="u-badge u-badge--solved">
-            <Check aria-hidden="true" />
-            Verified
-          </span>
-        ) : (
-          connected && <span className="u-badge">Not verified yet</span>
-        )}
-      </div>
-
-      {connected ? (
-        <>
-          <p className="t-sm flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <b className="truncate text-[15px]">{handle}</b>
-            {detail}
-            {!verified && (
-              <button
-                type="button"
-                className="t-link"
-                onClick={() => {
-                  setTyped(handle ?? "");
-                  setError(null);
-                  setEditing(true);
-                }}
-              >
-                Change
-              </button>
-            )}
-          </p>
-          {!verified && (
-            <>
-              <p className="t-sm t-muted">
-                Paste the code into <b className="text-ink">{field}</b> on your{" "}
-                {name} profile and save. Then verify here and put it back.
-              </p>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Button
-                  disabled={busy || !canVerify}
-                  onClick={() => void run(onVerify)}
-                >
-                  {busy ? "Checking your profile…" : `Verify ${name}`}
-                </Button>
-                <Button asChild variant="outline">
-                  <a
-                    href={settingsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Open {name} settings
-                    <ExternalLink />
-                  </a>
-                </Button>
-              </div>
-            </>
-          )}
-        </>
-      ) : (
-        <form
-          className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(async () => {
-              await onConnect(typed.trim());
-              setEditing(false);
-            });
-          }}
-        >
-          <input
-            id={`judge-${judge}`}
-            className="u-input"
-            required
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            placeholder={`Your ${name} handle, e.g. mona_adel`}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            autoComplete="off"
-          />
-          <Button type="submit" variant="outline" disabled={busy}>
-            {busy ? "Looking it up…" : "Connect"}
-          </Button>
-        </form>
-      )}
-      {error && <FormError>{error}</FormError>}
-    </li>
-  );
-}
-
-/**
  * Step 3: connect a judge and show the handle is theirs, in one place. One
  * code serves both judges; one proven judge is enough to enter the app.
  */
 function JudgesForm({ user }: { user: User }) {
-  const { setUser, generateVerificationCode } = useUser();
+  const { setUser } = useUser();
   // What the server returned while connecting and verifying. It reaches the
   // rest of the app only on "Start training", so a second judge can be added.
   const [draft, setDraft] = useState<User>(user);
-  const [code, setCode] = useState("");
-  const [expiresAt, setExpiresAt] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
-  const [gettingCode, setGettingCode] = useState(false);
-  const [codeError, setCodeError] = useState<string | null>(null);
-
-  const requestCode = async () => {
-    setCodeError(null);
-    setGettingCode(true);
-    const res = await generateVerificationCode();
-    setGettingCode(false);
-    if (res.success) {
-      setCode(res.data.code);
-      setExpiresAt(res.data.expiresAt);
-      setNow(Date.now());
-    } else setCodeError(res.error || "We could not create a code. Try again.");
-  };
+  const code = useJudgeCode();
   // The code is asked for once when the step opens, not on every render.
   const asked = useRef(false);
   useEffect(() => {
     if (asked.current) return;
     asked.current = true;
-    void requestCode();
+    void code.request();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const secondsLeft = Math.max(0, Math.ceil((expiresAt - now) / 1000));
-  const live = Boolean(code) && secondsLeft > 0;
-
-  const post = async (path: string, body?: object) => {
-    const res = await apiClient.post<{ user: User }>(path, body);
-    setDraft(res.user);
-  };
   const ready = draft.isVerified || draft.atcoderVerified;
 
   return (
@@ -559,53 +384,37 @@ function JudgesForm({ user }: { user: User }) {
         </span>
       </div>
 
-      {live ? (
-        <VerificationCode code={code} secondsLeft={secondsLeft} />
+      {code.live ? (
+        <VerificationCode code={code.code} secondsLeft={code.secondsLeft} />
       ) : (
         <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
-            disabled={gettingCode}
-            onClick={requestCode}
+            disabled={code.loading}
+            onClick={code.request}
           >
-            {gettingCode ? "Getting your code…" : "Get a new code"}
+            {code.loading ? "Getting your code…" : "Get a new code"}
           </Button>
-          {code && <p className="t-sm t-muted">That code ran out of time.</p>}
+          {code.code && (
+            <p className="t-sm t-muted">That code ran out of time.</p>
+          )}
         </div>
       )}
-      {codeError && <FormError>{codeError}</FormError>}
+      {code.error && <FormError>{code.error}</FormError>}
       <p className="t-sm t-muted -mt-2">
         The same code works for both judges, for as long as the clock runs.
       </p>
 
       <ul className="border-t border-line">
-        <JudgeRow
-          judge="codeforces"
-          name="Codeforces"
-          field="First name"
-          settingsUrl="https://codeforces.com/settings/social"
-          handle={draft.codeforcesHandle}
-          verified={draft.isVerified}
-          detail={
-            draft.codeforcesHandle && <Rank rating={draft.rating} showRating />
-          }
-          canVerify={live}
-          onConnect={(handle) =>
-            post("/api/auth/connect-codeforces", { handle })
-          }
-          onVerify={() => post("/api/auth/verify-codeforces-profile")}
-        />
-        <JudgeRow
-          judge="atcoder"
-          name="AtCoder"
-          field="Affiliation"
-          settingsUrl="https://atcoder.jp/settings"
-          handle={draft.links?.atcoder || undefined}
-          verified={draft.atcoderVerified}
-          canVerify={live}
-          onConnect={(handle) => post("/api/auth/connect-atcoder", { handle })}
-          onVerify={() => post("/api/auth/verify-atcoder-profile")}
-        />
+        {(["codeforces", "atcoder"] as const).map((judge) => (
+          <JudgeRow
+            key={judge}
+            judge={judge}
+            user={draft}
+            onUser={setDraft}
+            code={code}
+          />
+        ))}
       </ul>
 
       <div className="flex flex-wrap items-center gap-3">

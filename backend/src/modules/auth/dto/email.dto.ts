@@ -1,4 +1,11 @@
-import { IsEmail, IsString, Matches, MaxLength } from 'class-validator';
+import {
+  IsEmail,
+  IsIn,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 export class EmailDto {
   @IsEmail({}, { message: 'Enter a full email address, like you@example.com.' })
@@ -23,6 +30,12 @@ export class ConnectCodeforcesDto {
     message: 'That does not look like a Codeforces handle.',
   })
   handle!: string;
+
+  /** Asked of members: a proven Codeforces handle can reset the password. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  password?: string;
 }
 
 export class ConnectAtcoderDto {
@@ -31,4 +44,16 @@ export class ConnectAtcoderDto {
     message: 'An AtCoder handle is 3 to 16 letters, digits or underscores.',
   })
   handle!: string;
+}
+
+export class JudgeDto {
+  @IsIn(['codeforces', 'atcoder'])
+  judge!: 'codeforces' | 'atcoder';
+}
+
+export class RemoveHandleDto extends JudgeDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  password?: string;
 }

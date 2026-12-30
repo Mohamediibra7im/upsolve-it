@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { provenCodeforces } from '../../common/utils/proven-codeforces';
 import { User, type UserDocument } from '../auth/schemas/user.schema';
 import type { TrainingProblemDto } from '../trainings/dto/create-training.dto';
 import { PresenceService } from '../presence/presence.service';
@@ -371,10 +372,13 @@ export class RoomsService {
     const status = statusAt(room, now);
     const people = await this.users
       .find({ _id: { $in: room.members.map((m) => m.user) } })
-      .select('username displayName codeforcesHandle avatar glyphAvatar rating')
+      .select(
+        'username displayName codeforcesHandle isVerified avatar glyphAvatar rating',
+      )
       .lean();
     const person = (id: Types.ObjectId) => {
       const u = people.find((p) => p._id.equals(id));
+      const codeforces = provenCodeforces(u);
       return {
         id: String(id),
         // nobody behind the id any more: the account was deleted
@@ -383,10 +387,10 @@ export class RoomsService {
           u?.username ||
           u?.codeforcesHandle ||
           'Deleted account',
-        codeforcesHandle: u?.codeforcesHandle ?? '',
-        avatar: u?.avatar ?? '',
+        codeforcesHandle: codeforces.codeforcesHandle ?? '',
+        avatar: codeforces.avatar,
         glyphAvatar: u?.glyphAvatar ?? '',
-        rating: u?.rating ?? 0,
+        rating: codeforces.rating,
         isHost: room.host.equals(id),
       };
     };

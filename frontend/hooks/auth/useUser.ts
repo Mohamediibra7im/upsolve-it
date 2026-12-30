@@ -211,34 +211,6 @@ const useUser = () => {
     }
   }, []);
 
-  const verifyCodeforcesProfile = useCallback(async (): Promise<
-    Response<null>
-  > => {
-    try {
-      const res = await fetch(
-        resolveApiUrl("/api/auth/verify-codeforces-profile"),
-        {
-          method: "POST",
-          credentials: "include",
-        },
-      );
-      const data = await res.json();
-      if (!res.ok) {
-        return ErrorResponse(data.message);
-      }
-      const updatedUser = { ...user, isVerified: true };
-      localStorage.setItem("user", JSON.stringify(updatedUser));
-      await mutate(
-        (current) => (current ? { ...current, isVerified: true } : current),
-        false,
-      );
-      return SuccessResponse(null);
-    } catch (error) {
-      console.error("Verify Codeforces profile failed:", error);
-      return ErrorResponse("Failed to verify profile");
-    }
-  }, [mutate, user]);
-
   return {
     user: user ?? null,
     isLoading: !isReady,
@@ -250,7 +222,6 @@ const useUser = () => {
     resetPassword,
     syncProfile,
     generateVerificationCode,
-    verifyCodeforcesProfile,
   };
 };
 

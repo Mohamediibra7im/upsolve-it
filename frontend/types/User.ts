@@ -39,6 +39,9 @@ export interface User {
   lastSeenAt?: string | null;
   /** The AtCoder handle in `links.atcoder` was shown to be theirs. */
   atcoderVerified: boolean;
+  /** A handle a verified one is being changed to. The verified one stays until this is verified. */
+  pendingCodeforces?: string | null;
+  pendingAtcoder?: string | null;
   /** Opt-in: true when their page under /u/ is visible to anyone. */
   publicProfile?: boolean;
   displayName?: string;

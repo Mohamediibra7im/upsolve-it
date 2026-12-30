@@ -61,7 +61,7 @@ export function SolvedNote() {
         "A problem you just solved on AtCoder can take several hours to show as solved. To mark it now, open it and press “Check my result”."
       ) : (
         <>
-          <Link href="/settings" className="t-link">
+          <Link href="/settings#settings-judges" className="t-link">
             Add your AtCoder username
           </Link>{" "}
           in Settings to see which AtCoder problems you solved.

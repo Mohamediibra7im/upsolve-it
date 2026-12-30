@@ -25,21 +25,23 @@ import {
 
 const BIO_MAX = 280;
 
-type Form = { displayName: string; bio: string; links: ProfileLinks };
+// AtCoder is not among the links typed here: it is a judge handle, with its
+// own section in Settings.
+type EditableLinks = Omit<ProfileLinks, "atcoder">;
+type EditableKey = keyof EditableLinks;
+const isEditable = (key: LinkKey): key is EditableKey => key !== "atcoder";
+const FIELDS = PLATFORMS.flatMap((platform) =>
+  isEditable(platform.key) ? [{ ...platform, key: platform.key }] : [],
+);
 
-const NO_LINKS: ProfileLinks = {
-  github: "",
-  linkedin: "",
-  x: "",
-  website: "",
-  atcoder: "",
-  leetcode: "",
-};
+type Form = { displayName: string; bio: string; links: EditableLinks };
 
 const formOf = (user: User): Form => ({
   displayName: user.displayName ?? "",
   bio: user.bio ?? "",
-  links: { ...NO_LINKS, ...user.links },
+  links: Object.fromEntries(
+    FIELDS.map(({ key }) => [key, user.links?.[key] ?? ""]),
+  ) as unknown as EditableLinks,
 });
 
 /** The Profile group of the settings page: avatar, name, bio and links. */
@@ -54,7 +56,7 @@ export default function ProfileSettings({
   const { toast } = useToast();
   const [form, setForm] = useState(() => formOf(user));
   const [linkErrors, setLinkErrors] = useState<
-    Partial<Record<LinkKey, string>>
+    Partial<Record<EditableKey, string>>
   >({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -93,7 +95,11 @@ export default function ProfileSettings({
     }
   };
 
-  const setLink = (key: LinkKey, value: string, message?: string | null) => {
+  const setLink = (
+    key: EditableKey,
+    value: string,
+    message?: string | null,
+  ) => {
     setForm((f) => ({ ...f, links: { ...f.links, [key]: value } }));
     setLinkErrors((errors) => ({ ...errors, [key]: message ?? undefined }));
   };
@@ -101,8 +107,8 @@ export default function ProfileSettings({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const links = { ...form.links };
-    const found: Partial<Record<LinkKey, string>> = {};
-    for (const { key } of PLATFORMS) {
+    const found: Partial<Record<EditableKey, string>> = {};
+    for (const { key } of FIELDS) {
       links[key] = normalizeLink(key, links[key]);
       const message = linkError(key, links[key]);
       if (message) found[key] = message;
@@ -202,7 +208,7 @@ export default function ProfileSettings({
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {PLATFORMS.map(({ key, label, placeholder, base }) => {
+              {FIELDS.map(({ key, label, placeholder, base }) => {
                 const id = `profile-link-${key}`;
                 const message = linkErrors[key];
                 return (
@@ -231,12 +237,6 @@ export default function ProfileSettings({
                     {message && (
                       <p id={`${id}-error`} className="u-error">
                         {message}
-                      </p>
-                    )}
-                    {key === "atcoder" && !message && (
-                      <p className="u-hint">
-                        Also brings your AtCoder contests into the upsolve
-                        queue.
                       </p>
                     )}
                   </div>
@@ -270,7 +270,9 @@ export default function ProfileSettings({
             title=""
             description=""
             saveLabel="Save avatar"
-            defaultValue={user.glyphAvatar || user.codeforcesHandle}
+            defaultValue={
+              user.glyphAvatar || user.codeforcesHandle || user.username
+            }
             onSave={async (glyphAvatar) => {
               if (await save({ glyphAvatar }, "Avatar saved")) {
                 setPicking(false);

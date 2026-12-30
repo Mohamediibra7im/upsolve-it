@@ -190,6 +190,8 @@ describe('PATCH /users/me/profile', () => {
         emailVerified: false,
         pendingEmail: null,
         atcoderVerified: false,
+        pendingCodeforces: null,
+        pendingAtcoder: null,
         codeforcesHandle: 'Open_User',
         rating: 1342,
         avatar: caller.avatar,

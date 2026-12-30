@@ -1,18 +1,11 @@
 import Link from "next/link";
 import { Eye, Pencil, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ownPublicPage, profileLinkList } from "@/utils/profileLinks";
 import type { User } from "@/types/User";
 import ProfileHero from "./ProfileHero";
 
-export default function ProfileHeader({
-  user,
-  onVerify,
-}: {
-  user: User;
-  onVerify: () => void;
-}) {
+export default function ProfileHeader({ user }: { user: User }) {
   const since = user.createdAt && new Date(user.createdAt);
   const nothingAdded =
     !user.displayName && !user.bio && profileLinkList(user.links).length === 0;
@@ -38,9 +31,9 @@ export default function ProfileHeader({
                 <ShieldAlert />
                 Not verified
               </Badge>
-              <Button variant="link" onClick={onVerify}>
+              <Link href="/settings#settings-judges" className="t-link t-sm">
                 Verify your handle
-              </Button>
+              </Link>
             </>
           )}
           {user.role === "admin" && <Badge variant="line">Admin</Badge>}

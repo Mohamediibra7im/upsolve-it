@@ -51,6 +51,8 @@ An account has its own username and email. A Codeforces or AtCoder handle is con
 4. `POST /api/auth/generate-verification-code` gives a code that lasts 10 minutes. The user saves it in the **First name** field of their Codeforces profile, or the **Affiliation** field of their AtCoder profile.
 5. `POST /api/auth/verify-codeforces-profile` or `POST /api/auth/verify-atcoder-profile` reads the code back from the judge and marks the handle as verified.
 
+A verified handle is changed with the same calls. The new one is kept as `pendingCodeforces` or `pendingAtcoder`, and the old one stays verified until step 5 passes. `POST /api/auth/cancel-handle-change` drops the change. `POST /api/auth/remove-handle` takes a judge off, never the last verified one. A member sends `password` to add, change or remove a verified Codeforces handle, because it can reset the password.
+
 Login (`POST /api/auth/login`) takes the username or the confirmed email.
 
 ## Password reset

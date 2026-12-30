@@ -94,6 +94,17 @@ export class User {
   @Prop({ default: false })
   atcoderVerified!: boolean;
 
+  /**
+   * A handle a proven one is being changed to. The proven one stays the
+   * account's until this one is proven too, so a change left half-way never
+   * costs a member their place. It reserves nothing.
+   */
+  @Prop({ type: String, default: null })
+  pendingCodeforces?: string | null;
+
+  @Prop({ type: String, default: null })
+  pendingAtcoder?: string | null;
+
   @Prop({ type: String, default: null })
   verificationCode!: string | null;
 
