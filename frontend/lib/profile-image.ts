@@ -29,6 +29,17 @@ export function trustedImageUrl(value: string): string | null {
   }
 }
 
+/**
+ * How long a browser keeps a photo, for an address `trustedImageUrl` gave.
+ * A new Codeforces photo gets a new address, so one that was seen is kept for
+ * a year: it stays through our updates and while their photo server is down.
+ * A GitHub photo and the "no photo" picture change under the same address.
+ */
+export const photoCacheControl = (url: string) =>
+  /^https:\/\/userpic\.codeforces\.org\/\d+\//.test(url)
+    ? "public, max-age=31536000, immutable"
+    : "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800";
+
 export function profileImageSrc(value?: string): string | undefined {
   if (!value) return undefined;
   const trusted = trustedImageUrl(value);

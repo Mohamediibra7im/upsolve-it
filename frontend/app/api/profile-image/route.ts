@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { trustedImageUrl } from "@/lib/profile-image";
+import { photoCacheControl, trustedImageUrl } from "@/lib/profile-image";
 import { fetchProfileImage } from "@/lib/profile-image-fetch";
 
 export const runtime = "nodejs";
@@ -30,8 +30,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse(Buffer.from(image.base64, "base64"), {
       headers: {
         "Content-Type": image.contentType,
-        "Cache-Control":
-          "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800",
+        "Cache-Control": photoCacheControl(url),
         "X-Content-Type-Options": "nosniff",
       },
     });

@@ -1,4 +1,8 @@
-import { trustedImageUrl, profileImageSrc } from "../profile-image";
+import {
+  photoCacheControl,
+  profileImageSrc,
+  trustedImageUrl,
+} from "../profile-image";
 import { fetchProfileImage } from "../profile-image-fetch";
 
 const image = "https://userpic.codeforces.org/422/avatar/2b5dbe87f0d859a2.jpg";
@@ -67,6 +71,17 @@ it("accepts GitHub photos by account number only, at one size", () => {
     "https://github.com/octocat.png",
   ])
     expect(trustedImageUrl(value)).toBeNull();
+});
+it("lets a browser keep a photo for good only when a new one gets a new address", () => {
+  for (const kept of [image, image.replace("avatar", "title")])
+    expect(photoCacheControl(kept)).toBe("public, max-age=31536000, immutable");
+  // these addresses stay the same when the picture changes
+  for (const reused of [
+    "https://userpic.codeforces.org/no-avatar.jpg",
+    "https://userpic.codeforces.org/no-title.jpg",
+    "https://avatars.githubusercontent.com/u/583231?s=160",
+  ])
+    expect(photoCacheControl(reused)).toMatch(/^public, max-age=86400,/);
 });
 it("fetches verified image bytes without cookies or redirects", async () => {
   const fetcher = jest.fn(
