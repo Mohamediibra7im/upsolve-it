@@ -9,6 +9,7 @@ import Loader from "@/components/shared/Loader";
 
 const protectedRoots = [
   "/dashboard",
+  "/daily",
   "/profile",
   "/settings",
   "/training",

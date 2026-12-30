@@ -1,11 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { RefreshCw } from "lucide-react";
-import { EmptyState, PageHead } from "@/components/ui/kit";
+import { RefreshCw, X } from "lucide-react";
+import { EmptyState } from "@/components/ui/kit";
+import { Panels, SoloLead } from "@/components/features/solve/Solo";
 import { useToast } from "@/components/providers/Toast";
 import { timeLeft } from "@/components/features/daily/calendar";
 import { notFoundYet } from "@/components/features/daily/notFound";
@@ -19,27 +26,62 @@ const Workspace = dynamic(
   () => import("@/components/features/solve/Workspace"),
   {
     ssr: false,
-    loading: () => (
-      <div
-        role="status"
-        aria-label="Loading the workspace"
-        className="h-[max(560px,calc(100dvh-172px))] animate-pulse rounded-lg bg-surface-sunk"
-      />
-    ),
+    loading: () => <Panels />,
   },
 );
 
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 const noop = () => {};
+
+const leave = (
+  <Link href="/dashboard" className="u-btn u-btn--sm">
+    <X aria-hidden="true" />
+    Leave
+  </Link>
+);
+const toToday = (
+  <Link href="/daily" className="u-btn u-btn--primary u-btn--sm">
+    Go to today
+  </Link>
+);
+
+/** Nothing to solve: why, and the way out, since this page has no site bar. */
+function Nothing({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: string;
+  action?: ReactNode;
+}) {
+  return (
+    <main id="main-content" className="sw-solo grid place-items-center">
+      <EmptyState
+        title={title}
+        action={
+          <span className="flex flex-wrap justify-center gap-2">
+            {action}
+            {leave}
+          </span>
+        }
+      >
+        {children}
+      </EmptyState>
+    </main>
+  );
+}
+
 /**
  * A check made without being asked (on arriving, on coming back to the tab)
  * is not sent more often than this: each one reads the judges, and the
- * member's own "Check my submission" must never find the allowance used up.
+ * member's own "Check my result" must never find the allowance used up.
  */
 const CHECK_GAP_MS = 120_000;
 
 /**
- * /daily: the two problems of a day in the solve workspace. Solving either
+ * /daily: the two problems of a day in the solve workspace, with nothing else
+ * on screen, as one problem of the catalogue is. Solving either
  * one on its judge, on that UTC day, keeps the daily streak. With ?day= an
  * earlier day's problems are shown, for practice only.
  */
@@ -122,17 +164,30 @@ export default function DailyClient() {
 
   if (isLoading || !user)
     return (
-      <div
+      <main
+        id="main-content"
+        className="sw-solo"
         role="status"
         aria-label="Loading the daily problems"
-        className="h-[max(560px,calc(100dvh-172px))] animate-pulse rounded-lg bg-surface-sunk"
-      />
+      >
+        <Panels />
+      </main>
     );
   if (error || !daily)
     return (
-      <EmptyState title="The daily problems did not load.">
+      <Nothing title="The daily problems did not load.">
         Check your connection and open the page again.
-      </EmptyState>
+      </Nothing>
+    );
+  if (daily.problems.length === 0)
+    return isToday ? (
+      <Nothing title="Today’s problems could not be reached.">
+        The judges did not answer. Open the page again in a minute.
+      </Nothing>
+    ) : (
+      <Nothing title="No problems were drawn on this day." action={toToday}>
+        Nobody opened the daily problems that day.
+      </Nothing>
     );
 
   const date = new Date(`${daily.day}T00:00:00Z`).toLocaleDateString("en-GB", {
@@ -152,105 +207,83 @@ export default function DailyClient() {
   const solved = daily.problems.find((p) => p.judge === daily.solvedJudge);
 
   return (
-    <>
-      <PageHead
-        eyebrow={isToday ? "Daily problems" : "An earlier day"}
-        title={date}
-        description={
-          isToday
-            ? "One problem from each judge, the same for everyone, with a rating drawn at random. Solve either one today to keep your streak."
-            : kept
-              ? "You kept this day. The problems stay open for practice."
-              : "For practice only: solving an earlier day’s problem does not change your streak."
+    <main id="main-content" className="sw-solo">
+      <Workspace
+        title="Daily"
+        lead={
+          <SoloLead
+            eyebrow={
+              kept ? "Day kept" : isToday ? "Daily problems" : "Practice only"
+            }
+            title={date}
+          />
         }
-      >
-        {!isToday && (
-          <Link href="/daily" className="u-btn u-btn--primary">
-            Go to today
-          </Link>
-        )}
-      </PageHead>
-
-      {problems.length === 0 ? (
-        <EmptyState
-          title={
-            isToday
-              ? "Today’s problems could not be reached."
-              : "No problems were drawn on this day."
-          }
-        >
-          {isToday
-            ? "The judges did not answer. Open the page again in a minute."
-            : "Nobody opened the daily problems that day."}
-        </EmptyState>
-      ) : (
-        <Workspace
-          title="Daily"
-          afterSubmit={
-            open
-              ? "Come back here and press “Check my submission” to see your result."
-              : null
-          }
-          problems={problems}
-          statuses={
-            solved
-              ? [
-                  {
-                    problemId: `${solved.contestId}_${solved.index}`,
-                    status: "AC",
-                  },
-                ]
-              : []
-          }
-          hideDetails={false}
-          onProblemOpen={noop}
-          notice={
-            !connected && isToday ? (
-              <>
-                Connect a Codeforces or AtCoder handle in{" "}
-                <Link href="/settings" className="t-link">
-                  Settings
-                </Link>{" "}
-                to keep a streak.
-              </>
-            ) : waiting && open ? (
-              <>
-                Still looking for your accept: this page checks again every two
-                minutes. An AtCoder accept can take several hours to reach us,
-                and it counts for the day it was accepted.
-              </>
-            ) : undefined
-          }
-          session={
-            !isToday ? undefined : daily.done ? (
-              <span className="t-sm text-solved">
-                Done for today. Next pair in{" "}
-                <b className="t-num">{timeLeft(daily.resetsAt - now)}</b>.
+        afterSubmit={
+          open
+            ? "Come back here and press “Check my result” to see your result."
+            : null
+        }
+        problems={problems}
+        statuses={
+          solved
+            ? [
+                {
+                  problemId: `${solved.contestId}_${solved.index}`,
+                  status: "AC",
+                },
+              ]
+            : []
+        }
+        hideDetails={false}
+        onProblemOpen={noop}
+        notice={
+          !connected && isToday ? (
+            <p className="t-sm t-muted">
+              Connect a Codeforces or AtCoder handle in{" "}
+              <Link href="/settings" className="t-link">
+                Settings
+              </Link>{" "}
+              to keep a streak.
+            </p>
+          ) : waiting && open ? (
+            <p className="t-sm t-muted">
+              Still looking for your accept: this page checks again every two
+              minutes. An AtCoder accept can take several hours to reach us, and
+              it counts for the day it was accepted.
+            </p>
+          ) : undefined
+        }
+        session={
+          <>
+            {isToday ? (
+              <span className="t-sm t-muted mr-2 whitespace-nowrap">
+                {daily.done && "Next pair in "}
+                <b className="t-num text-ink">
+                  {timeLeft(daily.resetsAt - now)}
+                </b>
+                {!daily.done && " left"}
               </span>
             ) : (
-              <>
-                <span className="t-sm t-muted">
-                  Day ends in{" "}
-                  <b className="t-num text-ink">
-                    {timeLeft(daily.resetsAt - now)}
-                  </b>
-                </span>
-                {connected && (
-                  <button
-                    type="button"
-                    className="u-btn u-btn--sm"
-                    disabled={checking}
-                    onClick={() => void run(true)}
-                  >
-                    <RefreshCw className={cn(checking && "animate-spin")} />
-                    {checking ? "Checking…" : "Check my submission"}
-                  </button>
-                )}
-              </>
-            )
-          }
-        />
-      )}
-    </>
+              toToday
+            )}
+            {open && (
+              <button
+                type="button"
+                className="u-btn u-btn--sm"
+                disabled={checking}
+                onClick={() => void run(true)}
+              >
+                <RefreshCw
+                  className={cn(checking && "animate-spin")}
+                  aria-hidden="true"
+                />
+                {checking ? "Checking…" : "Check my result"}
+              </button>
+            )}
+            {leave}
+          </>
+        }
+      />
+    </main>
   );
 }
