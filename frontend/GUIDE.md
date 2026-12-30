@@ -131,7 +131,7 @@ Every day there is one problem from Codeforces and one from AtCoder. They are th
 
 - Solve either one on that day to keep your streak. A day is a UTC day.
 - You need a connected Codeforces or AtCoder handle.
-- The page looks for your accepted submission every two minutes. An AtCoder accept can reach us ten minutes or more later. It still counts for the day it was accepted.
+- The page looks for your accepted submission every two minutes. An AtCoder accept can take several hours to reach us. It still counts for the day it was accepted.
 - The flame menu has a calendar of the days you kept. You can open an earlier day for practice. That does not change your streak.
 
 ## Rooms
@@ -176,8 +176,9 @@ The Contests page lists every Codeforces and AtCoder round that has not started 
 - Connect and verify AtCoder at sign-up, or add your AtCoder username later in Settings, under Profile.
 - With a username saved, training sets mix in AtCoder problems at random. Their ratings are estimates on the Codeforces scale, shown with a dotted underline.
 - Sets drawn by topic come from Codeforces only, because AtCoder problems have no topics. This includes Weakness mode.
-- An AtCoder result can reach us an hour late. If you were accepted during a session and the review says unsolved, open Reviews again later. The accept is added then, and the session is scored again.
-- Problems you solved on AtCoder are marked Solved in the Problems list, like the ones from Codeforces.
+- An AtCoder result can take several hours to reach us. If you were accepted during a session and the review says unsolved, open Reviews again later. The accept is added then, and the session is scored again.
+- Problems you solved on AtCoder are marked Solved in the Problems list, like the ones from Codeforces. A new one gets its mark when AtCoder's result reaches us.
+- You do not have to wait for that mark. Open the problem, press Check my result, then I got AC. The problem shows Solved, waiting for AtCoder until the real result takes over. If none comes in two days, the mark goes away. It is only a mark: streaks, sessions and statistics count real results alone.
 - Your AtCoder contests feed the upsolve queue.
 - One of the two daily problems is from AtCoder.
 

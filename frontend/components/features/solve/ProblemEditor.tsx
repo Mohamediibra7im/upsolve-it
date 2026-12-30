@@ -3,7 +3,8 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Check, RefreshCw, X } from "lucide-react";
+import { useSWRConfig } from "swr";
+import { Check, Clock, RefreshCw, Undo2, X } from "lucide-react";
 import "./workspace.css";
 import { VisitorCard } from "./SolveLink";
 import { BrandMark } from "@/components/layout/Brand";
@@ -11,6 +12,7 @@ import NavBar from "@/components/layout/NavBar";
 import { useToast } from "@/components/providers/Toast";
 import { Badge } from "@/components/ui/badge";
 import { useUser } from "@/hooks/auth";
+import useAtcoderMark from "@/hooks/data/useAtcoderMark";
 import { JUDGE_NAME, problemId, type CatalogProblem } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import getTrainingSubmissionStatus, {
@@ -73,6 +75,11 @@ export default function ProblemEditor({
   const { toast } = useToast();
   const [status, setStatus] = useState<SubmissionStatus>();
   const [checking, setChecking] = useState(false);
+  // whatever the judge said: the button for a missing accept comes after a look
+  const [checked, setChecked] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const { mark, say } = useAtcoderMark(problem);
+  const { mutate } = useSWRConfig();
   const judge = JUDGE_NAME[problem.judge];
   const id = `${judge} ${problemId(problem)}`;
 
@@ -115,6 +122,10 @@ export default function ProblemEditor({
     solvedTime: null,
   };
 
+  const solved = status?.status === "AC" || mark === "solved";
+  // over an older wrong answer too: the accept is what has not reached us
+  const waiting = !solved && mark === "waiting";
+
   const check = async () => {
     if (!connected)
       return toast({
@@ -124,6 +135,7 @@ export default function ProblemEditor({
     setChecking(true);
     const res = await getTrainingSubmissionStatus(user, [solving], 0);
     setChecking(false);
+    setChecked(true);
     if (!res.success)
       return toast({
         title: "Could not check.",
@@ -132,20 +144,56 @@ export default function ProblemEditor({
       });
     const [found] = res.data;
     setStatus(found);
-    if (found.status === "AC")
+    if (found.status === "AC") {
+      // the Problems list reads these once in a while: it shows this one now
+      if (problem.judge === "atcoder") void mutate("/api/atcoder/submissions");
       toast({
         title: "Accepted.",
         description: `${judge} has your solution to ${problem.name}.`,
         variant: "success",
       });
-    else if (found.status === "none")
+    } else if (found.status === "none")
+      toast(
+        waiting
+          ? {
+              title: "Still waiting for AtCoder.",
+              description:
+                "Its result can take several hours to reach us. Your mark is kept for two days.",
+            }
+          : {
+              title: "No submission found yet.",
+              description:
+                problem.judge === "atcoder"
+                  ? "An AtCoder result can take several hours to reach us. If AtCoder accepted it, press “I got AC” to mark it now."
+                  : `Submit your code on ${judge} first, then check again.`,
+            },
+      );
+  };
+
+  /** Takes the member's word for an accept that has not reached us, or gives it back. */
+  const tell = async (accepted: boolean) => {
+    setSaving(true);
+    try {
+      await say(accepted);
+      if (accepted)
+        toast({
+          title: "Marked as solved.",
+          description:
+            "AtCoder’s own result takes over when it reaches us. If none comes in two days, the mark goes away.",
+          variant: "success",
+        });
+    } catch (err) {
       toast({
-        title: "No submission found yet.",
+        title: "That was not saved.",
         description:
-          problem.judge === "atcoder"
-            ? "An AtCoder result reaches us later, sometimes after ten minutes or more."
-            : `Submit your code on ${judge} first, then check again.`,
+          err instanceof Error && err.message
+            ? err.message
+            : "Try again in a moment.",
+        variant: "destructive",
       });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -165,19 +213,25 @@ export default function ProblemEditor({
                 Practice
               </h1>
             </span>
-            {status?.status === "AC" && (
+            {solved && (
               <Badge variant="solved">
                 <Check aria-hidden="true" />
                 Solved
               </Badge>
             )}
-            {status?.status === "WA" && (
+            {waiting && (
+              <Badge variant="pending">
+                <Clock aria-hidden="true" />
+                Solved, waiting for AtCoder
+              </Badge>
+            )}
+            {!solved && !waiting && status?.status === "WA" && (
               <Badge variant="failed">
                 <X aria-hidden="true" />
                 Not accepted
               </Badge>
             )}
-            {status?.status === "TESTING" && (
+            {!solved && !waiting && status?.status === "TESTING" && (
               <Badge variant="pending">Being judged</Badge>
             )}
           </>
@@ -201,6 +255,26 @@ export default function ProblemEditor({
               />
               {checking ? "Checking…" : "Check my result"}
             </button>
+            {problem.judge === "atcoder" && !solved && (waiting || checked) && (
+              <button
+                type="button"
+                className="u-btn u-btn--sm"
+                disabled={saving}
+                title={
+                  waiting
+                    ? "Takes back “I got AC”"
+                    : "Marks this problem solved until AtCoder’s own result reaches us"
+                }
+                onClick={() => void tell(!waiting)}
+              >
+                {waiting ? (
+                  <Undo2 aria-hidden="true" />
+                ) : (
+                  <Check aria-hidden="true" />
+                )}
+                {waiting ? "Undo" : "I got AC"}
+              </button>
+            )}
             <Link href={back} className="u-btn u-btn--sm">
               <X aria-hidden="true" />
               Leave

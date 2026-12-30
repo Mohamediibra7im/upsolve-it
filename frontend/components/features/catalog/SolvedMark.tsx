@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check, Clock } from "lucide-react";
 import { useUser } from "@/hooks/auth";
-import useAtcoderSubmissions from "@/hooks/data/useAtcoderSubmissions";
+import useAtcoderMark from "@/hooks/data/useAtcoderMark";
 import useSolvedProblems from "@/hooks/data/useSolvedProblems";
 import type { CatalogProblem } from "@/lib/catalog";
 
 /**
- * "Solved" on a problem the signed-in member solved. Every row asks the same
- * two hooks, which read each judge once for all of them. With no answer from
- * a judge, its problems have no mark.
+ * "Solved" on a problem the signed-in member solved, or that it waits for
+ * AtCoder while there is only their word for it. Every row asks the same two
+ * hooks, which read each judge once for all of them. With no answer from a
+ * judge, its problems are not marked solved.
  */
 export default function SolvedMark({
   problem,
@@ -19,14 +20,28 @@ export default function SolvedMark({
 }) {
   const { user } = useUser();
   const { solvedProblems } = useSolvedProblems(user);
-  const submissions = useAtcoderSubmissions(user);
+  const { mark } = useAtcoderMark(problem);
   const isThis = (p: { contestId?: number | string; index: string }) =>
     String(p.contestId) === String(problem.contestId) &&
     p.index === problem.index;
   const solved =
     problem.judge === "atcoder"
-      ? submissions?.some((s) => s.verdict === "OK" && isThis(s.problem))
+      ? mark === "solved"
       : solvedProblems.some(isThis);
+  if (mark === "waiting")
+    return (
+      <span
+        className="u-badge u-badge--pending lg:px-[5px]"
+        title="Solved, waiting for AtCoder"
+      >
+        <Clock aria-hidden="true" />
+        {/* the row of a phone has room for one word beside the ID */}
+        <span aria-hidden="true" className="lg:hidden">
+          Waiting
+        </span>
+        <span className="sr-only">Solved, waiting for AtCoder</span>
+      </span>
+    );
   if (!solved) return null;
   return (
     <span className="u-badge u-badge--solved lg:px-[5px]" title="Solved">
@@ -43,7 +58,7 @@ export function SolvedNote() {
   return (
     <p className="t-sm t-muted pt-5">
       {user.links?.atcoder?.trim() ? (
-        "A problem you just solved on AtCoder can take an hour to show as solved."
+        "A problem you just solved on AtCoder can take several hours to show as solved. To mark it now, open it and press “Check my result”."
       ) : (
         <>
           <Link href="/settings" className="t-link">

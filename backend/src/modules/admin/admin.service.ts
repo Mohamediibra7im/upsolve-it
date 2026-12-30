@@ -34,6 +34,7 @@ import { Friendship } from '../friends/schemas/friendship.schema';
 import { FriendRequest } from '../friends/schemas/friend-request.schema';
 import { RefreshToken } from '../auth/schemas/refresh-token.schema';
 import { PasswordResetChallenge } from '../auth/schemas/password-reset-challenge.schema';
+import { AtcoderClaim } from '../atcoder/atcoder-claim.schema';
 import { DailySolve } from '../daily/daily.schema';
 import { Feedback } from '../feedback/feedback.schema';
 import { Room } from '../rooms/schemas/room.schema';
@@ -60,6 +61,7 @@ const OWNED_BY_USER: [model: string, filter: (id: Types.ObjectId) => object][] =
     [RefreshToken.name, (id) => ({ userId: id })],
     [PasswordResetChallenge.name, (id) => ({ userId: id })],
     [DailySolve.name, (id) => ({ user: id })],
+    [AtcoderClaim.name, (id) => ({ user: id })],
     [Feedback.name, (id) => ({ user: id })],
   ];
 

@@ -68,7 +68,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           <>
             <B>Your training.</B> Every session you run here: the problems, the
             times, what you solved, the daily problems you solved, your streaks
-            and the statistics built from them.
+            and the statistics built from them. An AtCoder problem you mark as
+            solved yourself is kept for two days.
           </>,
           <>
             <B>Your upsolve queue.</B> The problems you missed in sessions and

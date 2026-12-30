@@ -16,6 +16,8 @@ let queue: object[];
 let refuse: string | null;
 /** Results for "Dice Product 3", as our own API sends them; null when it fails. */
 let atcoder: string[] | null;
+/** AtCoder problems the member says they solved, as the server holds them. */
+let claims: object[];
 const asked: string[] = [];
 jest.mock("@/lib/apiClient", () => {
   const ask = async (url: string, init?: RequestInit) => {
@@ -29,6 +31,7 @@ jest.mock("@/lib/apiClient", () => {
         })),
       };
     }
+    if (url === "/api/atcoder/claims") return { claims };
     if (!init) return { items: queue, dismissed: [] };
     if (refuse) throw new Error(refuse);
     const problem = PROBLEMS.find(
@@ -87,6 +90,7 @@ beforeEach(() => {
   queue = [];
   refuse = null;
   atcoder = [];
+  claims = [];
   asked.length = 0;
   codeforces.mockReset().mockResolvedValue({
     json: async () => ({
@@ -115,8 +119,38 @@ describe("solved marks", () => {
     await waitFor(() =>
       expect(solvedRows()).toEqual(["Decode", "Dice Product 3"]),
     );
-    expect(asked.filter((a) => a.includes("atcoder"))).toHaveLength(1);
-    expect(screen.getByText(/can take an hour to show/)).toBeTruthy();
+    expect(asked.filter((a) => a.includes("atcoder/submissions"))).toHaveLength(
+      1,
+    );
+    expect(screen.getByText(/can take several hours to show/)).toBeTruthy();
+  });
+
+  it("say an AtCoder problem waits while there is only the member's word", async () => {
+    user = { codeforcesHandle: "tourist", links: { atcoder: "tourist" } };
+    claims = [{ contestId: "abc300", index: "E" }];
+    show();
+    const mark = await screen.findByText("Solved, waiting for AtCoder");
+    expect(mark.closest("li")?.getAttribute("aria-label")).toBe(
+      "Dice Product 3",
+    );
+    await waitFor(() => expect(solvedRows()).toEqual(["Decode"]));
+  });
+
+  it("still say so when AtCoder does not answer", async () => {
+    user = { links: { atcoder: "tourist" } };
+    claims = [{ contestId: "abc300", index: "E" }];
+    atcoder = null;
+    show();
+    expect(await screen.findByText("Solved, waiting for AtCoder")).toBeTruthy();
+  });
+
+  it("stop waiting once AtCoder has the accept", async () => {
+    user = { links: { atcoder: "tourist" } };
+    claims = [{ contestId: "abc300", index: "E" }];
+    atcoder = ["OK"];
+    show();
+    await waitFor(() => expect(solvedRows()).toEqual(["Dice Product 3"]));
+    expect(screen.queryByText("Solved, waiting for AtCoder")).toBeNull();
   });
 
   it("are not there for an AtCoder problem only tried", async () => {

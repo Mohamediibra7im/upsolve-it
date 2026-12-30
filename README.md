@@ -313,7 +313,7 @@ All API endpoints are served under `/api`, and interactive OpenAPI documentation
 | `/api/presence` | WebSocket: who is online, pushed to that account’s friends and to admins, and word to the members of a room that it changed |
 | `/api/problems` | Public problem catalogue and topic list, and a problem's statement and samples |
 | `/api/run` | Runs a user's code on sample inputs in an outside sandbox (`/api/run/try` is the public version) |
-| `/api/atcoder` | AtCoder problems for training sets and the caller's own AtCoder submissions |
+| `/api/atcoder` | AtCoder problems for training sets, the caller's own AtCoder submissions, and the problems they say they solved while the result is on its way (`/claims`, kept two days) |
 | `/api/contests` | Upcoming Codeforces and AtCoder rounds (public) |
 | `/api/reminders` | Weekly email subscription status, opt-in/out & signed link redemption (`POST /api/reminders/redeem`) |
 | `/api/users/me/*` | Streaks & consistency (`/streaks`), weak-topic analysis (`/weaknesses`), profile editing (`PATCH /profile`) and deleting your own account (`POST /delete`) |

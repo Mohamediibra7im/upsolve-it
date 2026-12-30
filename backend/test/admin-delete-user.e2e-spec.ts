@@ -62,6 +62,10 @@ import {
   DailySolve,
   DailySolveSchema,
 } from '../src/modules/daily/daily.schema';
+import {
+  AtcoderClaim,
+  AtcoderClaimSchema,
+} from '../src/modules/atcoder/atcoder-claim.schema';
 import { Room, RoomSchema } from '../src/modules/rooms/schemas/room.schema';
 
 jest.setTimeout(120_000);
@@ -75,6 +79,7 @@ const OWNED: [string, string[]][] = [
   [RefreshToken.name, ['userId']],
   [PasswordResetChallenge.name, ['userId']],
   [DailySolve.name, ['user']],
+  [AtcoderClaim.name, ['user']],
   [Feedback.name, ['user']],
 ];
 
@@ -125,6 +130,7 @@ describe('admin deletes a user', () => {
           { name: Friendship.name, schema: FriendshipSchema },
           { name: FriendRequest.name, schema: FriendRequestSchema },
           { name: DailySolve.name, schema: DailySolveSchema },
+          { name: AtcoderClaim.name, schema: AtcoderClaimSchema },
           { name: Feedback.name, schema: FeedbackSchema },
           { name: Room.name, schema: RoomSchema },
         ]),
