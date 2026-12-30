@@ -161,17 +161,42 @@ describe('AtcoderService', () => {
     expect(await service.submissionsOf('someone', t0 + 5_000)).toHaveLength(2);
     expect(asked).toHaveLength(1);
 
-    // after it: asked from the last known second, without repeating that one
+    // after it: asked again from a day before the last one, repeating none
     submissions = [
       submission(2, 'abc300_a', 'AC', 200),
       submission(3, 'abc300_b', 'WJ', 300),
     ];
     const later = await service.submissionsOf('someone', t0 + 20_000);
-    expect(asked[1]).toBe('?user=someone&from_second=200');
+    expect(asked[1]).toBe('?user=someone&from_second=0');
     expect(later.map((s) => s.verdict)).toEqual([
       'WRONG_ANSWER',
       'OK',
       'TESTING',
+    ]);
+  });
+
+  it('takes the result of a submission it first saw waiting for the judge', async () => {
+    submissions = [submission(1, 'abc300_a', 'WJ', 100)];
+    await service.submissionsOf('someone', 0);
+    submissions = [submission(1, 'abc300_a', 'AC', 100)];
+    const later = await service.submissionsOf('someone', 3_600_000);
+    expect(later.map((s) => s.verdict)).toEqual(['OK']);
+  });
+
+  it('finds an accept AtCoder Problems collected after a newer submission', async () => {
+    const newest = 1_000_000;
+    submissions = [submission(2, 'abc300_b', 'WA', newest)];
+    await service.submissionsOf('someone', 0);
+    submissions = [
+      submission(1, 'abc300_a', 'AC', newest - 3600),
+      submission(2, 'abc300_b', 'WA', newest),
+    ];
+    const later = await service.submissionsOf('someone', 3_600_000);
+    // a day back is enough: the whole history is not read again
+    expect(asked[1]).toBe(`?user=someone&from_second=${newest - 86_400}`);
+    expect(later.map((s) => `${s.problem.index} ${s.verdict}`)).toEqual([
+      'A OK',
+      'B WRONG_ANSWER',
     ]);
   });
 

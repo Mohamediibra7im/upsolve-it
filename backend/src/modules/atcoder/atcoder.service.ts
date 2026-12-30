@@ -8,6 +8,13 @@ import {
 
 /** The newest submissions are asked for at most this often per handle. */
 const MIN_GAP_MS = 15_000;
+/**
+ * How far before the last known submission a later read starts, in seconds.
+ * AtCoder Problems collects some submissions out of order and stores some
+ * before they are judged; both were seen to take most of an hour to settle
+ * (December 2026). A day leaves room and is still one request.
+ */
+const SETTLES_WITHIN = 24 * 60 * 60;
 /** A first read goes back through the whole history: up to 10,000 submissions. */
 const HISTORY_PAGES = 20;
 /**
@@ -89,8 +96,9 @@ export class AtcoderService {
 
   /**
    * Every submission of a handle, oldest first. The first call reads the whole
-   * history; later ones only ask for what came after, and not more often than
-   * every 15 seconds. If AtCoder Problems cannot be reached, what is already
+   * history; later ones only ask again from a day before the last one known,
+   * and not more often than every 15 seconds. A submission read again takes
+   * its newest result. If AtCoder Problems cannot be reached, what is already
    * known is returned rather than nothing. With `since` (in seconds) only what
    * was sent from then on is returned.
    */
@@ -105,14 +113,15 @@ export class AtcoderService {
     if (!known || nowMs - known.fetchedAt >= MIN_GAP_MS) {
       const last = submissions[submissions.length - 1];
       try {
-        // From the last known second itself: two submissions can share one.
         const fresh = await fetchAtcoderSubmissions(
           key,
-          last?.epoch_second ?? 0,
+          last ? Math.max(0, last.epoch_second - SETTLES_WITHIN) : 0,
           known ? undefined : HISTORY_PAGES,
         );
-        const seen = new Set(submissions.map((s) => s.id));
-        submissions = [...submissions, ...fresh.filter((s) => !seen.has(s.id))];
+        const byId = new Map([...submissions, ...fresh].map((s) => [s.id, s]));
+        submissions = [...byId.values()].sort(
+          (a, b) => a.epoch_second - b.epoch_second || a.id - b.id,
+        );
       } catch (err) {
         if (!known) throw err;
       }
