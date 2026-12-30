@@ -16,6 +16,7 @@ import AccountMenu from "./AccountMenu";
 import DailyStreak from "./DailyStreak";
 import Brand from "./Brand";
 import MobileMenu from "./MobileMenu";
+import ReplyBell from "./ReplyBell";
 import { visitorLinks } from "./publicLinks";
 
 /** The same on every page, public ones too: the bar never swaps under a member. */
@@ -108,6 +109,7 @@ export default function NavBar({ admin = false }: { admin?: boolean }) {
           <div className="u-nav__end">
             <ClientOnly>
               {user && !admin && <DailyStreak />}
+              {user && !admin && <ReplyBell />}
               {user ? (
                 <div className={wide}>
                   <AccountMenu

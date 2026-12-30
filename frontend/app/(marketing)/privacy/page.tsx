@@ -106,7 +106,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
           </>,
           <>
             <B>What you write to us.</B> The message, the page you sent it from,
-            and your account or the email address you leave.
+            and your account or the email address you leave. If we answer you on
+            the site: our reply, and when you opened it.
           </>,
         ]}
       />

@@ -82,7 +82,7 @@ Pick a mode on the training page and its lane opens with everything it needs. Se
 - **Handle Ownership Verification**: An expiring code placed in the *First name* field of your Codeforces profile, or the *Affiliation* field of your AtCoder profile, proves a handle is yours. The Codeforces proof also resets the password of an account with no confirmed email.
 - **Hardened HTTP Layer**: Helmet CSP, exact-origin CORS allowlist (no wildcard preview origins), global DTO whitelist validation, Zod startup env validation, and per-endpoint rate limiting (`X-RateLimit-*` & `Retry-After` headers).
 - **Admin Console (`/admin`)**: Five areas. *Today*: what needs a look and how the site is used. *People*: search, one page per account, roles, locks, sign-ins, stuck sign-ups and security. *Training*: sessions (end one, the chosen ones or all left open), rooms, the daily problem and which problems people fail. *Messages*: announcements, weekly reminders and feedback. *System*: health and the audit log, with how long it is kept (7 days to a year). On a phone every row is a card.
-- **Feedback**: Anyone can write from any page (footer, account menu, `/contact`); messages land in the admin area, and one address may send five an hour.
+- **Feedback**: Anyone can write from any page (footer, account menu, `/contact`); messages land in the admin area, and one address may send five an hour. An admin answers a member there in Markdown: the member's bell shows it at once, and it opens over the page they are on. No email is sent. A visitor who left an address is answered by email.
 - **Announcements**: Admins write an announcement with an optional start and end time and a call to action; every live one takes its turn in a bar under the menu, for visitors, members, or both, and its title opens the whole message. Each change is audit-logged.
 
 ---
@@ -321,7 +321,7 @@ All API endpoints are served under `/api`, and interactive OpenAPI documentation
 | `/api/announcements` | The announcements currently on show (`GET /current`) |
 | `/api/friends` | Friend requests lifecycle, friend list & friend statistics |
 | `/api/admin` | One endpoint per admin page (`/today`, `/users`, `/stuck`, `/security`, `/sessions`, `/rooms`, `/daily`, `/problems`, `/reminders`, `/feedback`, `/health`), user roles/lock/unlock, batch CF sync, announcements & audit logs |
-| `/api/feedback` | Takes a message from anyone (`POST`, five an hour per address) |
+| `/api/feedback` | Takes a message from anyone (`POST`, five an hour per address); a member's own answers (`GET /replies`, `POST /replies/:id/read`) |
 | `/api/health` | Liveness (`/live`), readiness (`/ready`) & combined health checks (exempt from rate limits) |
 
 ---

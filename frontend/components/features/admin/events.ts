@@ -98,6 +98,16 @@ export const EVENTS: Record<string, Kind> = {
     text: () => "deleted an announcement",
     tone: "failed",
   },
+  ANSWER_FEEDBACK: {
+    area: "Feedback",
+    label: "Answered",
+    text: () => "answered a message",
+  },
+  EDIT_FEEDBACK_REPLY: {
+    area: "Feedback",
+    label: "Reply edited",
+    text: () => "edited the reply to a message",
+  },
   END_SESSION: {
     area: "Training",
     label: "Session ended by an admin",
@@ -152,6 +162,7 @@ export const EVENT_AREAS = [
   ["", "Everything"],
   ["User", "Accounts"],
   ["Announcement", "Announcements"],
+  ["Feedback", "Feedback"],
   ["Training", "Sessions"],
   ["ProblemStatement", "Problems"],
   ["FriendRequest", "Friend requests"],

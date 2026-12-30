@@ -23,6 +23,7 @@ jest.mock("@/components/providers/Toast", () => ({
   ToastProvider: ({ children }: { children: React.ReactNode }) => (
     <>{children}</>
   ),
+  useToast: () => ({ toast: jest.fn() }),
 }));
 
 jest.mock("@/components/shared/PageTransition", () => ({

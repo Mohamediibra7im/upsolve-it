@@ -8,7 +8,7 @@ const config = {
   },
   testMatch: ['**/__tests__/**/*.test.{ts,tsx}', '**/*.test.{ts,tsx}'],
   transformIgnorePatterns: [
-    '/node_modules/(?!(@testing-library|@wasm-fmt|react-markdown|remark-|rehype-|unified|bail|is-plain-obj|trough|micromark|decode-named-character-reference|character-entities|property-information|comma-separated-tokens|space-separated-tokens|hast-util-|mdast-util-)/)',
+    '/node_modules/(?!(@testing-library|@wasm-fmt|react-markdown|remark-[^/]*|rehype-[^/]*|unified|unist-util-[^/]*|bail|is-plain-obj|trough|micromark[^/]*|decode-named-character-reference|character-entities|property-information|comma-separated-tokens|space-separated-tokens|devlop|ccount|markdown-table|escape-string-regexp|longest-streak|zwitch|estree-util-[^/]*|html-url-attributes|vfile[^/]*|trim-lines|hast-util-[^/]*|mdast-util-[^/]*)/)',
   ],
 };
 

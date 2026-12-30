@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import FeedbackPage from "@/components/features/admin/FeedbackPage";
 
 export const metadata = {
@@ -6,5 +7,10 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <FeedbackPage />;
+  // it reads which message is open from the address
+  return (
+    <Suspense>
+      <FeedbackPage />
+    </Suspense>
+  );
 }
