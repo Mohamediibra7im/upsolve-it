@@ -62,6 +62,20 @@ it("sends supported fields and returns the saved server record", async () => {
   expect(saved?.performance).toBe(1500);
 });
 
+it("keeps the judge of a problem, so an AtCoder one is not filed as Codeforces", async () => {
+  available = true;
+  const { result } = renderHook(() => useHistory());
+  const [problem] = training.problems;
+  let saved: any;
+  await act(async () => {
+    saved = await result.current.addTraining({
+      ...training,
+      problems: [{ ...problem, judge: "atcoder", contestId: "abc300" }],
+    });
+  });
+  expect(saved.problems[0].judge).toBe("atcoder");
+});
+
 it("propagates a failed save so callers can retain and retry the training", async () => {
   available = false;
   const { result } = renderHook(() => useHistory());

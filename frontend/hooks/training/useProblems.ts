@@ -227,15 +227,19 @@ const useProblems = (user: User | null | undefined) => {
         };
       });
 
-      // Until its list has loaded, AtCoder gives nothing and the set stays Codeforces.
+      // Until its list and what was solved there have loaded, AtCoder gives
+      // nothing and the set stays Codeforces.
       const mixed =
-        atcoderCount > 0 && tags.length === 0 && atcoder
+        atcoderCount > 0 &&
+        tags.length === 0 &&
+        atcoder &&
+        atcoderSubmissions
           ? withAtcoderProblems(
               newProblems,
               ratings,
               atcoder.problems,
               new Set(
-                (atcoderSubmissions?.submissions ?? [])
+                atcoderSubmissions.submissions
                   .filter((s) => s.verdict === "OK")
                   .map((s) => atcoderKey(s.problem)),
               ),

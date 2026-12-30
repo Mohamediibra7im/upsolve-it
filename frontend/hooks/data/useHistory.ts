@@ -24,6 +24,7 @@ const useHistory = () => {
 
       const fields = [
         "problemId",
+        "judge",
         "contestId",
         "index",
         "name",

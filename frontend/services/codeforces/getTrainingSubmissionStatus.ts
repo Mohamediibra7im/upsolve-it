@@ -19,15 +19,24 @@ export type SubmissionStatus = {
   attempts?: number;
 };
 
+/**
+ * Where each problem of a session stands with its judge. When AtCoder cannot
+ * be read its problems are left out of the answer, because no answer is not
+ * the same as no submission. It fails when nothing could be read.
+ */
 const getTrainingSubmissionStatus = async (
   user: User,
   problems: TrainingProblem[],
   trainingStartTime: number,
 ): Promise<Response<SubmissionStatus[]>> => {
   try {
-    const res = await getSubmissions(user);
-    if (!res.success) {
-      return ErrorResponse(res.error);
+    let submissions: SessionSubmission[] = [];
+    if (problems.some((p) => p.judge !== "atcoder")) {
+      const res = await getSubmissions(user);
+      if (!res.success) {
+        return ErrorResponse(res.error);
+      }
+      submissions = res.data;
     }
 
     // AtCoder submissions come through our own API in the same shape. If they
@@ -37,12 +46,17 @@ const getTrainingSubmissionStatus = async (
           `/api/atcoder/submissions?since=${Math.floor(trainingStartTime / 1000)}`,
         )
           .then((r) => r.submissions)
-          .catch(() => [])
+          .catch(() => null)
       : [];
-    const submissions: SessionSubmission[] = [...res.data, ...atcoder];
+    submissions = submissions.concat(atcoder ?? []);
+    const readable = problems.filter((p) => atcoder || p.judge !== "atcoder");
+    if (problems.length > 0 && readable.length === 0)
+      return ErrorResponse(
+        "AtCoder results could not be read. Try again in a minute.",
+      );
     const submissionStatuses: SubmissionStatus[] = [];
 
-    for (const problem of problems) {
+    for (const problem of readable) {
       const problemId = `${problem.contestId}_${problem.index}`;
 
       // Filter submissions for this specific problem that happened during training
