@@ -78,7 +78,7 @@ describe("ContestCalendar", () => {
 
   it("features the next round in the visitor's time zone and counts down to it", () => {
     show();
-    expect(screen.getByText("Asia/Tokyo (GMT+9)")).toBeTruthy();
+    expect(screen.getByText("Tokyo time, GMT+9")).toBeTruthy();
 
     const next = screen.getByRole("region", {
       name: "Codeforces Round (Div. 3)",
@@ -97,30 +97,64 @@ describe("ContestCalendar", () => {
     );
   });
 
-  it("groups the rest by the visitor's own days", () => {
-    const { container } = show();
-    const saturday = container.querySelector("#day-2026-11-28")!;
-    expect(within(saturday as HTMLElement).getByText("21:00")).toBeTruthy();
-    expect(saturday.textContent).toContain("AtCoder Beginner Contest 486");
-    expect(saturday.textContent).not.toContain("Kotlin Heroes");
-    const sunday = container.querySelector("#day-2026-11-29")!;
-    expect(sunday.textContent).toContain("01:00");
-    expect(sunday.textContent).toContain("7 days");
-    expect(sunday.textContent).toContain("in 4d 16h");
-    // the calendar shows the same rounds on the visitor's days, each a link
-    // to its judge
+  it("lists every round on the visitor's own days, and opens the one pressed", () => {
+    show();
+    const lines = within(
+      screen.getByRole("list", { name: "Rounds, soonest first" }),
+    ).getAllByRole("button");
+    expect(lines).toHaveLength(3);
+    expect(lines[1].textContent).toContain("Sat 28 Nov");
+    expect(lines[1].textContent).toContain("21:00");
+    expect(lines[2].textContent).toContain("Sun 29 Nov");
+    expect(lines[2].textContent).toContain("01:00");
+    expect(lines[2].textContent).toContain("in 4d 16h");
+
+    fireEvent.click(lines[2]);
+    const kotlin = screen.getByRole("region", {
+      name: "Kotlin Heroes: Practice 15",
+    });
+    expect(within(kotlin).getByText("7 days")).toBeTruthy();
     expect(
-      screen
-        .getByRole("link", {
-          name: "Sun 29 Nov, 01:00: Kotlin Heroes: Practice 15 on Codeforces",
-        })
+      within(kotlin)
+        .getByRole("link", { name: "Open on Codeforces" })
         .getAttribute("href"),
     ).toBe("https://example.test/2286");
+    // one round open at a time, and a second press closes it
+    expect(screen.getAllByRole("timer")).toHaveLength(1);
+    fireEvent.click(lines[2]);
+    expect(screen.queryByRole("timer")).toBeNull();
+  });
+
+  it("opens a day's rounds from the month, one after the other", () => {
+    show(
+      [],
+      [
+        ...contests,
+        round("codeforces", "2300", "Early", "2026-12-04T10:00:00.000Z", 60),
+        round("atcoder", "arc1", "Late", "2026-12-04T12:00:00.000Z", 60),
+      ],
+    );
+    expect(screen.getByRole("heading", { name: "November" })).toBeTruthy();
     expect(
-      screen.getByRole("link", {
-        name: "Fri 27 Nov, 23:35: Codeforces Round (Div. 3) on Codeforces",
-      }),
-    ).toBeTruthy();
+      screen
+        .getByRole("button", { name: "27 November, 1 round" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      screen.getByRole("button", { name: "Previous month" }),
+    ).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+    expect(screen.getByRole("heading", { name: "December" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Next month" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    const day = screen.getByRole("button", { name: "4 December, 2 rounds" });
+    fireEvent.click(day);
+    expect(screen.getByRole("region", { name: "Early" })).toBeTruthy();
+    fireEvent.click(day);
+    expect(screen.getByRole("region", { name: "Late" })).toBeTruthy();
+    expect(day.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("writes UTC on the server, and the browser takes it over without a mismatch", () => {
@@ -129,9 +163,9 @@ describe("ContestCalendar", () => {
     );
     const html = renderToString(calendar);
     expect(html).toContain("14:35");
-    expect(html).toContain('id="day-2026-11-28"');
-    expect(html).not.toContain("day-2026-11-29");
-    expect(html).not.toContain("Asia/Tokyo");
+    expect(html).toContain("28 November, 2 rounds");
+    expect(html).not.toContain("29 November");
+    expect(html).not.toContain("Tokyo");
 
     const page = document.createElement("div");
     page.innerHTML = html;
@@ -143,8 +177,10 @@ describe("ContestCalendar", () => {
     });
     expect(mismatch).not.toHaveBeenCalled();
     expect(errors).not.toHaveBeenCalled();
-    expect(page.textContent).toContain("Asia/Tokyo (GMT+9)");
-    expect(page.querySelector("#day-2026-11-29")).not.toBeNull();
+    expect(page.textContent).toContain("Tokyo time, GMT+9");
+    expect(
+      page.querySelector('[aria-label="29 November, 1 round"]'),
+    ).not.toBeNull();
   });
 
   it("keeps to the judge named in the address", () => {
@@ -173,13 +209,15 @@ describe("ContestCalendar", () => {
       contests.filter((c) => c.judge === "codeforces"),
     );
     expect(screen.getByRole("status").textContent).toContain(
-      "The AtCoder schedule could not be read just now",
+      "AtCoder rounds are missing: its schedule could not be read",
     );
     expect(screen.getByText("No rounds to show")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Show every judge" })).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "How it works" }).getAttribute("href"),
-    ).toBe("/how-it-works");
+      screen
+        .getByRole("link", { name: "Open your queue" })
+        .getAttribute("href"),
+    ).toBe("/upsolve");
   });
 
   it("drops a round once it has started", () => {

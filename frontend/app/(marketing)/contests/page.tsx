@@ -28,27 +28,15 @@ export default async function Page() {
   await connection();
   const { contests, unavailable, readAt } = await loadSchedule();
   return (
-    <>
-      <div className="wrap pb-[88px]">
-        <header className="grid items-end gap-x-12 gap-y-6 pb-10 pt-16 lg:grid-cols-2 lg:pt-[72px]">
-          <div>
-            <p className="t-eyebrow">Contest calendar</p>
-            <h1 className="t-d2 mt-4">Upcoming rounds.</h1>
-          </div>
-          <p className="t-lg t-muted">
-            Every Codeforces and AtCoder round that has not started yet, with
-            start times in your own time zone.
-          </p>
-        </header>
-        {/* it reads ?judge= from the address */}
-        <Suspense>
-          <ContestCalendar
-            contests={contests}
-            unavailable={unavailable}
-            renderedAt={readAt}
-          />
-        </Suspense>
-      </div>
-    </>
+    <div className="wrap pb-[88px]">
+      {/* it reads ?judge= from the address */}
+      <Suspense>
+        <ContestCalendar
+          contests={contests}
+          unavailable={unavailable}
+          renderedAt={readAt}
+        />
+      </Suspense>
+    </div>
   );
 }
