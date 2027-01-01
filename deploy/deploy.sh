@@ -7,6 +7,8 @@
 # Other people can read the Jenkins logs: never print container logs or
 # .env.api from here.
 set -euo pipefail
+# The image keeps the modes of the files it copies, and its user must read them.
+umask 022
 
 exec 9>/run/deploy-upsolve.lock
 flock 9
