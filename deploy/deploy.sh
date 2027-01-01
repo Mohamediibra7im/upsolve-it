@@ -4,7 +4,7 @@
 #
 # It runs as root, so the server uses its own copy: changing this file does
 # nothing until someone installs it again (see "Deployment" in README.md).
-# Other people can read the Jenkins logs: never print container logs or
+# The output is kept in the Jenkins log: never print container logs or
 # .env.api from here.
 set -euo pipefail
 # The image keeps the modes of the files it copies, and its user must read them.

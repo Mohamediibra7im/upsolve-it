@@ -445,7 +445,7 @@ Jenkins runs on the same server. Its job `upsolve-it` looks for a new commit on 
 2. **Checks the backend**: `npm ci`, `npm run lint`, `npm test -- --runInBand`, `npm run test:e2e -- --runInBand`, `npm run typecheck`, and `npm audit`.
 3. **Deploys**, only when every check passed: runs `deploy/deploy.sh` over SSH, with a key that can run nothing else. Both production builds happen here.
 
-The job is `/var/lib/jenkins/pipelines/upsolve-it.groovy` on the server. Jenkins reads it when it starts. It runs one build at a time for every project on the server, so a deploy can wait in the queue.
+The job is `/var/lib/mohamed-jenkins/pipelines/upsolve-it.groovy` on the server. Jenkins reads it when it starts. It runs one build at a time, so a deploy can wait for another project.
 
 ### GitHub Actions Checks Pull Requests
 
