@@ -58,8 +58,10 @@ the moment the new secret is in effect.
 **Was:** 5 failed logins set `locked:true` permanently in the DB. Anyone knowing
 a handle could permanently lock any account (admins included); only an admin
 could unlock.
-**Now:** Failed logins use the existing per-user in-memory throttle with a
-**temporary** block that auto-clears. Permanent `locked` is reserved for
+**Now:** Every try is counted in memory before the password is looked at: 5 wrong
+ones per account and address, and 50 per account from all addresses, in 15
+minutes. Past that even the right password is refused, in a **temporary** block
+that auto-clears. Permanent `locked` is reserved for
 deliberate admin action.
 
 ### 3. HIGH: Client-spoofable IP / broken rate limiting behind proxy
@@ -92,7 +94,8 @@ escaping via `esc()` was already present).
 
 ### 7. MED: Endpoints with no rate limit
 **Was:** Only ~9 hand-listed routes were throttled.
-**Now:** Guard returns a broad default (120 req/min/IP) for any unlisted route,
+**Now:** Guard returns a broad default (120 req/min per signed-in account, or per
+IP for visitors) for any unlisted route,
 so nothing is completely unthrottled. Specific routes keep their tighter limits.
 
 ### 8. MED: Env validation didn't match code
