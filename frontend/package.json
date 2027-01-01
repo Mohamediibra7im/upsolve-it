@@ -73,6 +73,7 @@
   },
   "overrides": {
     "glob": "^15.0.14",
+    "js-yaml": "^4.4.0",
     "react": "$react",
     "react-dom": "$react-dom",
     "@types/react": "$@types/react",
