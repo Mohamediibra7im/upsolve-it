@@ -72,6 +72,7 @@
     "typescript": "^5"
   },
   "overrides": {
+    "glob": "^15.0.14",
     "react": "$react",
     "react-dom": "$react-dom",
     "@types/react": "$@types/react",
