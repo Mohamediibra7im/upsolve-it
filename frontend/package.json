@@ -72,6 +72,8 @@
     "typescript": "^5"
   },
   "overrides": {
+    "glob": "^15.0.14",
+    "js-yaml": "^4.4.0",
     "react": "$react",
     "react-dom": "$react-dom",
     "@types/react": "$@types/react",
@@ -87,9 +89,9 @@
     },
     "test-exclude": "^8.0.0",
     "brace-expansion@1": "^1.1.21",
-    "js-yaml": "^4.3.3",
+    "js-yaml@3": "^4.3.2",
     "braces": "$braces",
-    "glob@13": "^15.0.21",
+    "glob@13": "^14.0.6",
     "minimatch@10": "^11.0.8",
     "parse5": "^8.1.1"
   },
