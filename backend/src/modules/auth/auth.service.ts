@@ -13,7 +13,7 @@ import { ConfigService } from '@nestjs/config';
 import { Model } from 'mongoose';
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
-import { RateLimiterMemory, RateLimiterRes } from 'rate-limiter-flexible';
+import { RateLimiterMemory } from 'rate-limiter-flexible';
 import {
   RefreshToken,
   type RefreshTokenDocument,
@@ -46,18 +46,26 @@ import {
   PasswordResetChallengeDocument,
 } from './schemas/password-reset-challenge.schema';
 
+// Log-ins from one address. A whole campus can share one, so this only slows
+// a flood down; guessing at one account is stopped by the two limits below.
 const loginLimiter = new RateLimiterMemory({
-  points: 5,
+  points: 30,
   duration: 60,
   blockDuration: 180,
 });
 
-// Per-user failed-login throttle: 5 wrong within window → temporary block
-// (auto-clears after blockDuration). Not a permanent lock.
+// Wrong passwords for one account from one address: five, then a temporary
+// block. Counted per address so a stranger cannot keep the owner out.
 const loginUserLimiter = new RateLimiterMemory({
   points: 5,
   duration: 900,
   blockDuration: 900,
+});
+
+// Wrong passwords for one account from every address together.
+const loginAccountLimiter = new RateLimiterMemory({
+  points: 50,
+  duration: 900,
 });
 
 // Asking a signed-in account for its password again: five tries in fifteen
@@ -72,7 +80,7 @@ const passwordCheckLimiter = new RateLimiterMemory({
 const RESET_LIFETIME_MS = 10 * 60 * 1000;
 
 // Sign-ups from one address: each one sends an email to whoever was typed in.
-const registerLimiter = new RateLimiterMemory({ points: 5, duration: 3600 });
+const registerLimiter = new RateLimiterMemory({ points: 30, duration: 3600 });
 
 // One confirmation email a minute per account.
 const emailCodeLimiter = new RateLimiterMemory({ points: 1, duration: 60 });
@@ -820,22 +828,25 @@ export class AuthService implements OnModuleInit {
       throw new HttpException('Account is locked', 423);
     }
 
+    // Every try is counted before the password is looked at, so once the tries
+    // are used up even the right password is refused. The block is TEMPORARY:
+    // a permanent DB lock here would let anyone who knows a handle lock that
+    // account. Permanent `locked` is reserved for admin action.
+    const account = String(user?._id);
+    if (user) {
+      const here = await this.rateLimit(`${account}:${ip}`, loginUserLimiter);
+      if (
+        !here.success ||
+        !(await this.rateLimit(account, loginAccountLimiter)).success
+      )
+        throw new UnauthorizedException(
+          'Too many failed attempts. Try again later.',
+        );
+    }
+
     const ok = user ? await bcrypt.compare(password, user.password) : false;
     if (!user || !ok) {
-      // Throttle repeated failures per-user with a TEMPORARY block (auto-clears
-      // after blockDuration). We intentionally do NOT set a permanent DB lock
-      // here: an attacker who knows a handle could otherwise lock any account
-      // indefinitely (DoS). Permanent `locked` is reserved for admin action.
       if (user) {
-        try {
-          await loginUserLimiter.consume(String(user._id));
-        } catch (err) {
-          if (err instanceof RateLimiterRes) {
-            throw new UnauthorizedException(
-              'Too many failed attempts. Try again later.',
-            );
-          }
-        }
         // Only for an account that exists, and never what was typed. The
         // limit above keeps a long attack from filling the log.
         await this.auditLogs.logAction(
@@ -850,8 +861,11 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // ponytail: successful login, reset per-user fail counter.
-    await loginUserLimiter.delete(String(user._id));
+    // The right password: this try was not a failure. The account's own count
+    // only gets this one back, so the owner logging in does not wipe out the
+    // tries of someone guessing elsewhere.
+    await loginUserLimiter.delete(`${account}:${ip}`);
+    await loginAccountLimiter.reward(account, 1);
 
     await this.auditLogs.logAction(
       'LOGIN',
@@ -1113,8 +1127,7 @@ export class AuthService implements OnModuleInit {
     const user = await this.userModel.findById(targetId);
     if (!user || user.locked)
       throw new BadRequestException('Account unavailable');
-    if (!decoded && !(await bcrypt.compare(body.oldPassword!, user.password)))
-      throw new UnauthorizedException('Incorrect current password.');
+    if (!decoded) await this.checkPassword(user, body.oldPassword!);
     const password = await bcrypt.hash(body.newPassword, 10);
     await this.transactions.run(async () => {
       if (decoded) {

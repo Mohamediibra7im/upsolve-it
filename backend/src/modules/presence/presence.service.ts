@@ -20,6 +20,8 @@ import {
 } from '../friends/schemas/friendship.schema';
 
 export const PRESENCE_PATH = '/api/presence';
+/** Open tabs and devices of one account. Each socket costs memory. */
+export const SOCKETS_PER_ACCOUNT = 20;
 
 type Live = WebSocket & { alive?: boolean };
 
@@ -136,6 +138,8 @@ export class PresenceService
     )?.[1];
     const user = await this.auth.getUserFromAuthHeader(undefined, token);
     if (!user) return refuse('401 Unauthorized');
+    if ((this.sockets.get(String(user._id))?.size ?? 0) >= SOCKETS_PER_ACCOUNT)
+      return refuse('429 Too Many Requests');
 
     this.wss.handleUpgrade(req, socket, head, (ws: Live) =>
       this.join(String(user._id), user.role === 'admin', ws),

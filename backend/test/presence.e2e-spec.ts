@@ -11,7 +11,10 @@ import { WebSocket } from 'ws';
 import { AdminService } from '../src/modules/admin/admin.service';
 import { FriendsModule } from '../src/modules/friends/friends.module';
 import { FriendsService } from '../src/modules/friends/friends.service';
-import { PresenceService } from '../src/modules/presence/presence.service';
+import {
+  PresenceService,
+  SOCKETS_PER_ACCOUNT,
+} from '../src/modules/presence/presence.service';
 
 jest.setTimeout(120_000);
 
@@ -162,6 +165,23 @@ describe('presence socket', () => {
     expect(after.lastSeenAt).toBeInstanceOf(Date);
 
     expect(about(strangerSees)).toHaveLength(0);
+  });
+
+  it('stops one account from opening sockets without end', async () => {
+    const [me, other] = await Promise.all([user('hoarder'), user('other')]);
+    const headers = { origin: ORIGIN, cookie: me.cookie };
+    const tabs = await Promise.all(
+      Array.from({ length: SOCKETS_PER_ACCOUNT + 5 }, () => connect(headers)),
+    );
+    expect(tabs.filter((t) => t.ws)).toHaveLength(SOCKETS_PER_ACCOUNT);
+    expect(tabs.filter((t) => t.status === 429)).toHaveLength(5);
+    expect(
+      (await connect({ origin: ORIGIN, cookie: other.cookie })).ws,
+    ).toBeDefined();
+    // closing a tab makes room again
+    tabs.find((t) => t.ws)!.ws!.close();
+    await new Promise((r) => setTimeout(r, 100));
+    expect((await connect(headers)).ws).toBeDefined();
   });
 
   it('drops the sockets of an account that is signed out', async () => {

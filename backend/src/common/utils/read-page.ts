@@ -20,6 +20,8 @@ export function readPage(
       {
         headers: { 'User-Agent': userAgent, Accept: 'text/html' },
         timeout: 12_000,
+        // the line above is about silence; this is for the whole page
+        signal: AbortSignal.timeout(30_000),
       },
       (res) => {
         const status = res.statusCode ?? 0;
@@ -49,6 +51,8 @@ export function readPage(
           if (body.length > 4_000_000) req.destroy(new Error('page too large'));
         });
         res.on('end', () => resolve(body));
+        // a connection cut in the middle of the page is told to `res` only
+        res.on('error', reject);
       },
     );
     req.on('timeout', () => req.destroy(new Error('timed out')));

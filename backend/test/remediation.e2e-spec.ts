@@ -283,6 +283,43 @@ describe('backend regression contracts (disposable replica set)', () => {
     ).toBeNull();
   });
 
+  it('refuses even the right password once an address has used its tries', async () => {
+    const auth = app.get(AuthService);
+    const here = `guess-${++ip}`;
+    for (let i = 0; i < 5; i++)
+      await expect(auth.login('tourist', 'wrong', here)).rejects.toThrow(
+        'Invalid credentials',
+      );
+    await expect(auth.login('tourist', 'OriginalP@ss1', here)).rejects.toThrow(
+      'Too many failed attempts',
+    );
+    // the owner, somewhere else, is not kept out by it
+    await expect(
+      auth.login('tourist', 'OriginalP@ss1', `owner-${++ip}`),
+    ).resolves.toHaveProperty('token');
+  });
+
+  it('stops guesses at one account that come from many addresses', async () => {
+    const auth = app.get(AuthService);
+    let refused = '';
+    for (let i = 0; i < 60 && !refused.startsWith('Too many'); i++)
+      refused = await auth.login('tourist', 'wrong', `many-${++ip}`).then(
+        () => 'logged in',
+        (err: Error) => err.message,
+      );
+    expect(refused).toBe('Too many failed attempts. Try again later.');
+  });
+
+  it('counts the tries at the current password when changing it', async () => {
+    const attempt = (oldPassword: string) =>
+      post('auth/reset-password', {
+        oldPassword,
+        newPassword: 'ReplacementP@ss2',
+      });
+    for (let i = 0; i < 5; i++) await attempt('wrong').expect(400);
+    await attempt('OriginalP@ss1').expect(429);
+  });
+
   it('blocks locked sessions and refresh, including after an unlock', async () => {
     const login = await app
       .get(AuthService)

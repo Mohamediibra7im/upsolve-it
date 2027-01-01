@@ -8,6 +8,8 @@ import {
 import { RateLimiterMemory, RateLimiterRes } from 'rate-limiter-flexible';
 import { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
+import { ModuleRef } from '@nestjs/core';
+import { AuthService } from '../../modules/auth/auth.service';
 
 interface RateLimitOptions {
   points: number;
@@ -21,9 +23,12 @@ interface RateLimitOptions {
 export class RateLimiterGuard implements CanActivate {
   private limiters: Map<string, RateLimiterMemory> = new Map();
 
-  constructor(@Inject(ConfigService) private configService: ConfigService) {}
+  constructor(
+    @Inject(ConfigService) private configService: ConfigService,
+    private readonly moduleRef: ModuleRef,
+  ) {}
 
-  canActivate(context: ExecutionContext): boolean | Promise<boolean> {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
     const response = context.switchToHttp().getResponse<Response>();
 
@@ -36,7 +41,7 @@ export class RateLimiterGuard implements CanActivate {
       return true;
     }
 
-    const key = this.getKey(request, rateLimitOptions.keyPrefix);
+    const key = await this.getKey(request, rateLimitOptions.keyPrefix);
     const limiter = this.getLimiter(rateLimitOptions);
 
     return this.consume(limiter, key, response, rateLimitOptions.message);
@@ -63,13 +68,16 @@ export class RateLimiterGuard implements CanActivate {
         message:
           'You have sent a few messages already. Try again in an hour, or write on GitHub.',
       },
+      // A whole campus can share one address. Guessing at one account is
+      // stopped in AuthService.login, which counts the tries per account.
       'AuthController.login': {
-        points: 5,
+        points: 100,
         duration: 60 * 15,
         keyPrefix: 'auth:login',
       },
+      // A club session signs up together, from one address.
       'AuthController.register': {
-        points: 3,
+        points: 30,
         duration: 60 * 60,
         keyPrefix: 'auth:register',
       },
@@ -319,11 +327,25 @@ export class RateLimiterGuard implements CanActivate {
     );
   }
 
-  private getKey(request: Request, prefix?: string): string {
+  /**
+   * Who is being counted: the account when the request carries a valid session,
+   * the address otherwise. This guard runs before AuthGuard, so it reads the
+   * token itself; that checks a signature and never asks the database. Routes
+   * of the log-in family always count the address, or an attacker could bring
+   * a fresh account for each round of guesses.
+   */
+  private async getKey(request: Request, prefix = 'global'): Promise<string> {
     const ip = request.ip || request.socket.remoteAddress || 'unknown';
-    const user = (request as any).user;
-    const userId = user?._id?.toString() || user?.id || 'anonymous';
-    return `${prefix || 'global'}:${ip}:${userId}`;
+    const token =
+      request.headers.authorization?.split(' ')[1] ??
+      (request.cookies as Record<string, string> | undefined)?.accessToken;
+    if (token && !prefix.startsWith('auth:')) {
+      const session = await this.moduleRef
+        .get(AuthService, { strict: false })
+        .verifyAccessToken(token);
+      if (session) return `${prefix}:user:${session.userId}`;
+    }
+    return `${prefix}:${ip}`;
   }
 
   private getLimiter(options: RateLimitOptions): RateLimiterMemory {
