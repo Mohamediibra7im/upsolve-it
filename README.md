@@ -11,7 +11,7 @@
 Timed problem sets built around your rating, an upsolve queue that keeps every problem you miss, weekly email reminders, and progress analytics, built for competitive programmers who want every attempt to pay off. Works with Codeforces and AtCoder.
 
 [![Live App](https://img.shields.io/badge/Live-upsolve--it.hnuicpc.tech-c8f52a?style=flat-square&labelColor=0b0c0a)](https://upsolve-it.hnuicpc.tech)
-[![CI/CD](https://github.com/Mohamediibra7im/upsolve-it/actions/workflows/ci.yml/badge.svg)](https://github.com/Mohamediibra7im/upsolve-it/actions/workflows/ci.yml)
+[![CI](https://github.com/Mohamediibra7im/upsolve-it/actions/workflows/ci.yml/badge.svg)](https://github.com/Mohamediibra7im/upsolve-it/actions/workflows/ci.yml)
 ![Node 24](https://img.shields.io/badge/Node.js-24-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white)
 ![NestJS 11](https://img.shields.io/badge/NestJS-11-E0234E?style=flat-square&logo=nestjs&logoColor=white)
@@ -131,7 +131,7 @@ In production, the browser only talks to one origin. Next.js rewrites `/api/*` t
 | [`Dockerfile`](Dockerfile) | Multi-stage `node:24-slim` image containing both services | Docker |
 | [`compose.yaml`](compose.yaml) | Runs the image as `web` and `api` on the server | Docker Compose |
 | [`deploy/deploy.sh`](deploy/deploy.sh) | Updates the server to the newest `main` | Bash |
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Parallel frontend/backend CI checks + auto-deploy on `main` | GitHub Actions |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Parallel frontend/backend checks on pull requests | GitHub Actions |
 
 <details>
 <summary><strong>Explore directory structure</strong></summary>
@@ -193,7 +193,7 @@ upsolve-it/
 | **Frontend** | Next.js 16 (App Router, Turbopack, standalone output), React 19, TypeScript 5, Tailwind CSS 3, Radix UI, SWR 2, Recharts 3, Lucide React, glyph-avatar |
 | **Backend** | NestJS 11, TypeScript 5.9, Mongoose 9, `@nestjs/jwt`, Zod 4, `class-validator`, `nestjs-pino`, Helmet, `rate-limiter-flexible`, Nodemailer 10, Swagger |
 | **Testing & Quality** | Jest 30, React Testing Library, Supertest, `mongodb-memory-server` (isolated replica set), ESLint 9, Prettier, `npm audit` |
-| **Infrastructure** | Docker (`node:24-slim`), Docker Compose, nginx, GitHub Actions, Cloudflare Web Analytics |
+| **Infrastructure** | Docker (`node:24-slim`), Docker Compose, nginx, Jenkins, GitHub Actions, Cloudflare Web Analytics |
 
 ---
 
@@ -431,24 +431,27 @@ location = /api/profile-image {
 }
 ```
 
-GitHub Actions builds the image and pushes it to `ghcr.io/mohamediibra7im/upsolve-it`, tagged with the commit. The package has to be public, because the server pulls it without an account. It holds no secrets: `.env` files never enter the image.
-
-[`deploy/deploy.sh`](deploy/deploy.sh) pulls `main` and the image of that commit, restarts, and goes back to the previous image if the new one is not healthy. The server runs its own copy, so after changing the script install it again:
+[`deploy/deploy.sh`](deploy/deploy.sh) pulls `main`, builds the image on the server, restarts, and goes back to the previous image if the new one is not healthy. A failed build leaves the running site as it was. The image holds no secrets: `.env` files never enter it. The server runs its own copy of the script, so after changing it install it again:
 
 ```bash
 sudo install -m 755 deploy/deploy.sh /usr/local/sbin/deploy-upsolve
 ```
 
-### GitHub Actions Pipeline
+### Jenkins Deploys `main`
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request, on every push to `main`, and once a week:
+Jenkins runs on the same server. Its job `upsolve-it` looks for a new commit on `main` every two minutes and then:
 
-1. **`frontend` job**: `npm ci`, `npm run lint`, `npm test -- --runInBand`, `tsc --noEmit`, and `npm run build`.
-2. **`backend` job**: `npm ci`, `npm run lint`, `npm test -- --runInBand`, `npm run test:e2e -- --runInBand`, `npm run typecheck`, and `npm run build`.
-3. **`image` job**: On pushes to `main`, once both jobs pass, builds the image and pushes it to the GitHub container registry.
-4. **`deploy` job**: Runs `deploy/deploy.sh` on the server over SSH. It needs the repository secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` and `DEPLOY_TARGET` (`user@host`).
+1. **Checks the frontend**: `npm ci`, `npm audit`, `npm run lint`, `npm test -- --runInBand`, and `tsc --noEmit`.
+2. **Checks the backend**: `npm ci`, `npm run lint`, `npm test -- --runInBand`, `npm run test:e2e -- --runInBand`, `npm run typecheck`, and `npm audit`.
+3. **Deploys**, only when every check passed: runs `deploy/deploy.sh` over SSH, with a key that can run nothing else. Both production builds happen here.
 
-`npm audit --audit-level=moderate` runs in both jobs on pushes to `main` and in the weekly run, not on pull requests, so a new advisory never fails a contributor's change.
+The job is `/var/lib/jenkins/pipelines/upsolve-it.groovy` on the server. Jenkins reads it when it starts. It runs one build at a time for every project on the server, so a deploy can wait in the queue.
+
+### GitHub Actions Checks Pull Requests
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs the same checks and both builds on every pull request and once a week. It deploys nothing.
+
+`npm audit --audit-level=moderate` runs in Jenkins and in the weekly run, not on pull requests, so a new advisory never fails a contributor's change.
 
 ---
 

@@ -1,19 +1,18 @@
-name: CI/CD
+# Checks pull requests. Jenkins on our server runs the same checks on every push
+# to main and deploys it (see "Deployment" in README.md): keep the two in step.
+name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   # Weekly, so a new advisory in a dependency is seen even in a quiet week.
   schedule:
     - cron: '0 6 * * 1'
 
-# The checks only read the code. Deploying uses its own SSH key, not this token.
 permissions:
   contents: read
 
-# A new push to a pull request stops the run it replaces. Runs on main never cancel.
+# A new push to a pull request stops the run it replaces.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
@@ -93,53 +92,3 @@ jobs:
 
       - name: Build NestJS app
         run: npm run build
-
-  # Frontend and backend ship as one image, so they deploy together and only
-  # when both sets of checks pass. It is built here because the server also
-  # runs other sites, and a build would take its processor and memory from them.
-  image:
-    name: Build the image
-    runs-on: ubuntu-latest
-    needs: [frontend, backend]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: write
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Build and push
-        env:
-          GHCR_TOKEN: ${{ github.token }}
-          IMAGE: ghcr.io/mohamediibra7im/upsolve-it:${{ github.sha }}
-        run: |
-          touch .env.api # compose.yaml names it; the real one is only on the server
-          docker compose build
-          docker tag upsolve-it "$IMAGE"
-          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE"
-
-  # The key can do one thing on the server: run its copy of deploy/deploy.sh.
-  deploy:
-    name: Deploy to the server
-    runs-on: ubuntu-latest
-    needs: image
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    concurrency: deploy-production
-    timeout-minutes: 20
-
-    steps:
-      - name: Run the deploy script over SSH
-        env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          DEPLOY_TARGET: ${{ secrets.DEPLOY_TARGET }}
-        run: |
-          umask 077
-          mkdir -p ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy -o BatchMode=yes -o IdentitiesOnly=yes \
-            -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "$DEPLOY_TARGET"
