@@ -11,6 +11,7 @@ import {
 
 type StreakPayload = {
   trainingStreak: number;
+  bestTrainingStreak: number;
   upsolveStreak: number;
   bestStreak: number;
   consistencyScore: number;
@@ -74,6 +75,13 @@ export function useProfileData() {
       value: streaks?.consistencyScore ?? 0,
       target: 80,
       unit: "%",
+    },
+    {
+      name: "Week streak",
+      desc: "Reach a 7-day training streak.",
+      value: streaks?.bestTrainingStreak ?? 0,
+      target: 7,
+      unit: " days",
     },
   ];
 
