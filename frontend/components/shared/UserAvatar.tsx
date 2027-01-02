@@ -29,8 +29,13 @@ export default function UserAvatar({
     >
       {glyphAvatar ? (
         // An SVG drawn from the saved value; as an <img> it cannot run anything.
+        // Drawn to the edges: the frame cuts it round or square.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={avatarDataUri(glyphAvatar)} alt="" className="size-full" />
+        <img
+          src={avatarDataUri(glyphAvatar, { shape: "square", radius: 0 })}
+          alt=""
+          className="size-full"
+        />
       ) : (
         <>
           <AvatarImage src={avatar || undefined} alt="" />
