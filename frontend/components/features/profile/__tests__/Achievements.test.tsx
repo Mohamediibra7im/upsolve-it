@@ -25,7 +25,7 @@ describe("trainingAchievements", () => {
       ["Queue Cleaner", 10],
       ["Upsolve Master", 50],
       ["Performance Titan", 1200],
-      ["Grandmaster Pace", 1600],
+      ["Performance Legend", 1600],
     ]);
   });
 

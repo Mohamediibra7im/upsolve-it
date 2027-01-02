@@ -68,7 +68,7 @@ export const trainingAchievements = (s: {
     target: 1200,
   },
   {
-    name: "Grandmaster Pace",
+    name: "Performance Legend",
     desc: "Average a performance of 1600 or more.",
     value: s.avgPerformance,
     target: 1600,
